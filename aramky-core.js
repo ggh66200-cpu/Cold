@@ -1,18 +1,20 @@
 (function (global) {
   'use strict';
 
-  const SUPABASE_URL = global.ARAMKY_SUPABASE_URL || '';
-  const SUPABASE_ANON_KEY = global.ARAMKY_SUPABASE_ANON_KEY || '';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
-  const ADMIN_PASSWORDS = ['waadsdsd', 'ARAMKY2026', 'ADMIN123'];
+  const DEFAULT_ADMIN_PASSWORDS = ['waadsdsd', 'ARAMKY-ADMIN-2026', 'ARAMKY2026', 'ADMIN123'];
 
   const KEYS = {
     activeTenant: 'aramky_active_tenant',
     adminSession: 'aramky_admin_session_v28',
+    adminAuthV28_3: 'ARAMKY_ADMIN_AUTH_V28_3',
+    adminConfig: 'aramky_admin_config_v28',
+    cloudConfig: 'aramky_cloud_config_v28',
     subscriberSession: 'aramky_subscriber_session_v28',
     tenantsRegistry: 'aramky_tenants_registry_v28',
+    subscribersMaster: 'aramky_subscribers_master_v28',
     supportTickets: 'aramky_support_tickets_v28',
     lang: 'aramky_lang_v28'
   };
@@ -70,6 +72,9 @@
     const base = {
       code: cleanCode,
       status: 'نشط',
+      planType: 'monthly',
+      expiryDate: '',
+      expiry: '',
       cash: 0,
       usd: 0,
       zain: 0,
@@ -103,31 +108,60 @@
     return merged;
   }
 
+  function getAdminConfig() {
+    const stored = readSecureStorage(KEYS.adminConfig, 'ADMIN_CFG', {});
+    return Object.assign({ password: 'ARAMKY-ADMIN-2026' }, stored || {});
+  }
+
+  function saveAdminConfig(cfg) {
+    const next = Object.assign({}, getAdminConfig(), cfg || {});
+    if (next.password) next.password = String(next.password).trim();
+    return writeSecureStorage(KEYS.adminConfig, next, 'ADMIN_CFG');
+  }
+
   function verifyAdminPassword(pass) {
     const clean = String(pass || '').trim();
-    return ADMIN_PASSWORDS.includes(clean);
+    if (!clean) return false;
+    const cfg = getAdminConfig();
+    const allowed = new Set([...DEFAULT_ADMIN_PASSWORDS, String(cfg.password || '').trim()].filter(Boolean));
+    return allowed.has(clean);
   }
 
   function setAdminSession(active) {
     try {
-      if (active) global.localStorage.setItem(KEYS.adminSession, '1');
-      else global.localStorage.removeItem(KEYS.adminSession);
+      if (active) {
+        global.localStorage.setItem(KEYS.adminSession, '1');
+        global.sessionStorage.setItem(KEYS.adminAuthV28_3, '1');
+      } else {
+        global.localStorage.removeItem(KEYS.adminSession);
+        global.sessionStorage.removeItem(KEYS.adminAuthV28_3);
+      }
     } catch (_) {}
     syncAdminUiVisibility();
   }
 
   function hasAdminSession() {
     try {
-      return global.localStorage.getItem(KEYS.adminSession) === '1';
+      return global.localStorage.getItem(KEYS.adminSession) === '1'
+        || global.sessionStorage.getItem(KEYS.adminAuthV28_3) === '1';
     } catch (_) {
       return false;
     }
   }
 
+  function setAdminSessionActive(active) {
+    setAdminSession(Boolean(active));
+  }
+
+  function isAdminSessionActive() {
+    return hasAdminSession();
+  }
+
   function setActiveSubscriberSession(code) {
     try {
-      global.localStorage.setItem(KEYS.subscriberSession, String(code || 'ARAMKY').trim().toUpperCase());
-      global.localStorage.setItem(KEYS.activeTenant, String(code || 'ARAMKY').trim().toUpperCase());
+      const clean = String(code || 'ARAMKY').trim().toUpperCase();
+      global.localStorage.setItem(KEYS.subscriberSession, clean);
+      global.localStorage.setItem(KEYS.activeTenant, clean);
     } catch (_) {}
   }
 
@@ -153,11 +187,44 @@
     return writeSecureStorage(KEYS.tenantsRegistry, Array.isArray(list) ? list : [], 'REG');
   }
 
+  function getSubscribersMaster() {
+    const master = readSecureStorage(KEYS.subscribersMaster, 'SUBSCRIBERS', []);
+    if (Array.isArray(master) && master.length) return master;
+    const reg = getTenantsRegistry();
+    return reg.map(t => ({
+      code: String(t.code || '').toUpperCase(),
+      name: t.storeName || t.name || t.code,
+      phone: t.phone || '',
+      pass: t.password || t.pass || '1234',
+      planType: t.planType || 'monthly',
+      expiresAt: t.expiresAt || '',
+      disabled: String(t.status || '') === 'متوقف',
+      updatedAt: t.updatedAt || new Date().toISOString()
+    }));
+  }
+
+  function saveSubscribersMaster(list) {
+    const cleanList = Array.isArray(list) ? list : [];
+    writeSecureStorage(KEYS.subscribersMaster, cleanList, 'SUBSCRIBERS');
+    const reg = cleanList.map(s => ({
+      code: String(s.code || '').toUpperCase(),
+      storeName: s.name || s.code,
+      phone: s.phone || '',
+      password: s.pass || '1234',
+      planType: s.planType || 'monthly',
+      expiresAt: s.expiresAt || '',
+      status: s.disabled ? 'متوقف' : 'نشط',
+      updatedAt: s.updatedAt || new Date().toISOString()
+    }));
+    saveTenantsRegistry(reg);
+    return true;
+  }
+
   function authenticateSubscriber(code, phone, pass) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const cleanPhone = String(phone || '').replace(/\D+/g, '');
     const cleanPass = String(pass || '').trim();
-    const reg = getTenantsRegistry();
+    const reg = getSubscribersMaster();
     const found = reg.find(t => String(t.code || '').toUpperCase() === cleanCode);
     if (!found) {
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
@@ -166,17 +233,31 @@
     if (foundPhone && cleanPhone && foundPhone !== cleanPhone) {
       return { ok: false, message: 'رقم الهاتف لا يطابق الحساب' };
     }
-    if (found.password && cleanPass !== String(found.password)) {
+    if (found.pass && cleanPass !== String(found.pass)) {
       return { ok: false, message: 'كلمة المرور غير صحيحة' };
     }
-    return { ok: true, tenant: found };
+    return {
+      ok: true,
+      tenant: {
+        code: found.code,
+        storeName: found.name,
+        phone: found.phone,
+        password: found.pass,
+        expiresAt: found.expiresAt,
+        status: found.disabled ? 'متوقف' : 'نشط'
+      }
+    };
   }
 
   function isSubscriptionExpired(obj) {
     if (!obj) return false;
-    if (String(obj.status || '').trim() === 'متوقف') return true;
-    if (obj.expiresAt) {
-      const exp = new Date(obj.expiresAt).getTime();
+    if (obj.disabled || String(obj.status || '').trim() === 'متوقف') return true;
+    const rawExp = obj.expiresAt || obj.expiryDate || obj.expiry;
+    if (rawExp) {
+      const normalized = /^\d{4}-\d{2}-\d{2}$/.test(String(rawExp).trim())
+        ? `${String(rawExp).trim()}T23:59:59`
+        : String(rawExp);
+      const exp = Date.parse(normalized);
       if (!isNaN(exp) && Date.now() > exp) return true;
     }
     return false;
@@ -201,6 +282,96 @@
   function getAdminSupportTickets() {
     const current = readSecureStorage(KEYS.supportTickets, 'SUP', []);
     return Array.isArray(current) ? current : [];
+  }
+
+  function getCloudConfig() {
+    const stored = readSecureStorage(KEYS.cloudConfig, 'CLOUD_CFG', {});
+    return Object.assign({
+      supabaseUrl: global.ARAMKY_SUPABASE_URL || '',
+      supabaseKey: global.ARAMKY_SUPABASE_ANON_KEY || '',
+      supabaseTable: 'aramky_stores_data',
+      renderApiBase: global.ARAMKY_RENDER_API_BASE || ''
+    }, stored || {});
+  }
+
+  function saveCloudConfig(cfg) {
+    const next = Object.assign({}, getCloudConfig(), cfg || {});
+    next.supabaseUrl = String(next.supabaseUrl || '').trim().replace(/\/+$/, '');
+    next.supabaseKey = String(next.supabaseKey || '').trim();
+    next.supabaseTable = String(next.supabaseTable || 'aramky_stores_data').trim() || 'aramky_stores_data';
+    next.renderApiBase = String(next.renderApiBase || '').trim().replace(/\/+$/, '');
+    return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
+  }
+
+  function isSupabaseReady() {
+    const cfg = getCloudConfig();
+    return Boolean(cfg.supabaseUrl && cfg.supabaseKey && cfg.supabaseTable);
+  }
+
+  async function hydrateCloudConfigFromServer() {
+    const cfg = getCloudConfig();
+    if (!cfg.renderApiBase) return false;
+    try {
+      const res = await fetch(`${cfg.renderApiBase}/api/cloud-config`, { method: 'GET' });
+      if (!res.ok) return false;
+      const data = await res.json().catch(() => null);
+      if (data && (data.supabaseUrl || data.supabaseKey || data.supabaseTable)) {
+        saveCloudConfig(data);
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function syncTenantToSupabase(code, payload) {
+    if (!isSupabaseReady()) return false;
+    const cfg = getCloudConfig();
+    try {
+      const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(cfg.supabaseTable)}?on_conflict=code`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.supabaseKey,
+          'Authorization': `Bearer ${cfg.supabaseKey}`,
+          'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({
+          code: cleanCode,
+          data: payload,
+          updated_at: new Date().toISOString()
+        })
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function testSupabaseConnection() {
+    const cfg = getCloudConfig();
+    if (!cfg.supabaseUrl || !cfg.supabaseKey) {
+      return { ok: false, message: 'يرجى إدخال Supabase Project URL و Anon Key أولاً' };
+    }
+    const table = encodeURIComponent(cfg.supabaseTable || 'aramky_stores_data');
+    try {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=code&limit=1`, {
+        method: 'GET',
+        headers: {
+          'apikey': cfg.supabaseKey,
+          'Authorization': `Bearer ${cfg.supabaseKey}`
+        }
+      });
+      if (res.ok) {
+        return { ok: true, message: 'الاتصال بـ Supabase ناجح' };
+      }
+      const errText = await res.text().catch(() => '');
+      return { ok: false, message: `فشل الاتصال (${res.status}): ${errText.slice(0, 120) || 'تحقق من صلاحيات الجدول'}` };
+    } catch (err) {
+      return { ok: false, message: `تعذر الوصول للسحابة: ${(err && err.message) || 'خطأ شبكة'}` };
+    }
   }
 
   function applyImageFallback(img, _variant) {
@@ -290,34 +461,6 @@
     global.print();
   }
 
-  function isSupabaseReady() {
-    return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-  }
-
-  async function syncTenantToSupabase(code, payload) {
-    if (!isSupabaseReady()) return false;
-    try {
-      const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/tenants?on_conflict=code`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({
-          code: cleanCode,
-          data: payload,
-          updated_at: new Date().toISOString()
-        })
-      });
-      return res.ok;
-    } catch (_) {
-      return false;
-    }
-  }
-
   function ensureAdminModalDom() {
     if (global.document.getElementById('aramky-admin-dashboard-modal')) return;
     const modal = global.document.createElement('div');
@@ -325,12 +468,15 @@
     modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[330] flex items-center justify-center hidden p-4';
     modal.innerHTML = `
       <div class="bg-slate-900 border border-amber-400/50 rounded-3xl w-full max-w-3xl p-6 space-y-5 text-right shadow-2xl max-h-[88vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
           <div>
             <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown"></i> لوحة إدارة الأدمن — ARAMKY Gold OS</h3>
             <p class="text-[11px] text-slate-400">إدارة الحسابات، حالة الاشتراك، ورسائل الدعم الفني الواردة</p>
           </div>
-          <button type="button" onclick="closeAdminDashboard()" class="bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+          <div class="flex items-center gap-2">
+            <a href="./admin_2.html" class="bg-amber-400/20 border border-amber-400/50 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold">لوحة السحابة والمشتركين ☁️</a>
+            <button type="button" onclick="closeAdminDashboard()" class="bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
@@ -357,19 +503,19 @@
   function renderAdminDashboardContent() {
     const subsEl = global.document.getElementById('adm-subscribers-list');
     const tixEl = global.document.getElementById('adm-tickets-list');
-    const reg = getTenantsRegistry();
+    const reg = getSubscribersMaster();
 
     if (subsEl) {
       if (!reg.length) {
-        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">الحساب الافتراضي النشط: ARAMKY (أدمن / رئيسي). يمكنك إضافة حسابات جديدة من الأعلى.</div>';
+        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">الحساب الافتراضي النشط: ARAMKY (أدمن / رئيسي). يمكنك إضافة حسابات جديدة من الأعلى أو من لوحة السحابة.</div>';
       } else {
         subsEl.innerHTML = reg.map((t, idx) => {
-          const isLocked = String(t.status || '') === 'متوقف';
+          const isLocked = Boolean(t.disabled);
           return `
             <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2">
               <div>
                 <strong class="text-amber-300 font-mono">${t.code}</strong>
-                <span class="text-slate-200 mr-2">${t.storeName || '--'}</span>
+                <span class="text-slate-200 mr-2">${t.name || '--'}</span>
                 <span class="text-[11px] text-slate-400 font-mono mr-2">${t.phone || ''}</span>
               </div>
               <div class="flex items-center gap-2">
@@ -406,18 +552,18 @@
     const nameInp = global.document.getElementById('adm-new-name');
     const phoneInp = global.document.getElementById('adm-new-phone');
     const code = (codeInp && codeInp.value || '').trim().toUpperCase();
-    const storeName = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
+    const name = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
     const phone = (phoneInp && phoneInp.value || '').trim();
     if (!code) {
       if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
       return;
     }
-    const reg = getTenantsRegistry();
+    const reg = getSubscribersMaster();
     const idx = reg.findIndex(t => String(t.code || '').toUpperCase() === code);
-    const record = { code, storeName, phone, status: 'نشط', updatedAt: new Date().toISOString() };
+    const record = { code, name, phone, pass: idx !== -1 && reg[idx].pass ? reg[idx].pass : '1234', planType: 'monthly', disabled: false, updatedAt: new Date().toISOString() };
     if (idx !== -1) reg[idx] = Object.assign({}, reg[idx], record);
     else reg.push(record);
-    saveTenantsRegistry(reg);
+    saveSubscribersMaster(reg);
     if (codeInp) codeInp.value = '';
     if (nameInp) nameInp.value = '';
     if (phoneInp) phoneInp.value = '';
@@ -426,11 +572,11 @@
   };
 
   global.aramkyAdminToggleTenantStatus = function (idx) {
-    const reg = getTenantsRegistry();
+    const reg = getSubscribersMaster();
     if (!reg[idx]) return;
-    const nextStatus = reg[idx].status === 'متوقف' ? 'نشط' : 'متوقف';
-    reg[idx].status = nextStatus;
-    saveTenantsRegistry(reg);
+    reg[idx].disabled = !reg[idx].disabled;
+    const nextStatus = reg[idx].disabled ? 'متوقف' : 'نشط';
+    saveSubscribersMaster(reg);
     const tKey = getTenantDataKey(reg[idx].code);
     const tData = readSecureStorage(tKey, `TENANT_${reg[idx].code}`, null);
     if (tData) {
@@ -480,25 +626,35 @@
     getCustomerLedgerKey,
     encodeCatalogRef,
     normalizeTenantPayload,
+    getAdminConfig,
+    saveAdminConfig,
     verifyAdminPassword,
     setAdminSession,
     hasAdminSession,
+    setAdminSessionActive,
+    isAdminSessionActive,
     setActiveSubscriberSession,
     syncAdminUiVisibility,
     getTenantsRegistry,
     saveTenantsRegistry,
+    getSubscribersMaster,
+    saveSubscribersMaster,
     authenticateSubscriber,
     isSubscriptionExpired,
     getContactInfo,
     pushSupportTicketToAdmin,
     getAdminSupportTickets,
+    getCloudConfig,
+    saveCloudConfig,
+    isSupabaseReady,
+    hydrateCloudConfigFromServer,
+    syncTenantToSupabase,
+    testSupabaseConnection,
     applyImageFallback,
     filesToDataUrls,
     renderGalleryThumbnails,
     openLightbox,
     closeLightbox,
-    printReceiptOnly,
-    isSupabaseReady,
-    syncTenantToSupabase
+    printReceiptOnly
   };
 })(window);
