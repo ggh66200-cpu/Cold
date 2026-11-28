@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#070a12" />
   <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS v28.3</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <script>
@@ -250,7 +249,7 @@
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">رمز مرور الأدمن الجديد</label>
-              <input id="cfg-admin-pass" type="text" placeholder="ARAMKY-ADMIN-2026" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="cfg-admin-pass" type="text" placeholder="waadsdsd" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
           </div>
 
@@ -282,7 +281,6 @@
               <th class="py-3 px-3">الكود</th>
               <th class="py-3 px-3">اسم المحل</th>
               <th class="py-3 px-3">الهاتف</th>
-              <th class="py-3 px-3">كلمة المرور</th>
               <th class="py-3 px-3">الباقة والعدّاد</th>
               <th class="py-3 px-3">الانتهاء</th>
               <th class="py-3 px-3">الحالة</th>
@@ -308,7 +306,6 @@
   <script src="./aramky-core.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
-    const ADMIN_AUTH_SESSION_KEY = 'ARAMKY_ADMIN_AUTH_V28_3';
     let subCountdownTimer = null;
 
     function showAdminToast(message, type = 'info') {
@@ -438,17 +435,12 @@
     }
 
     function isAdminAuthenticated() {
-      return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) === '1'
-        || Boolean(CORE && typeof CORE.hasAdminSession === 'function' && CORE.hasAdminSession());
+      return Boolean(CORE && CORE.hasAdminSession && CORE.hasAdminSession());
     }
 
     function setAdminAuthenticated(val) {
-      if (val) {
-        sessionStorage.setItem(ADMIN_AUTH_SESSION_KEY, '1');
-        if (CORE && typeof CORE.setAdminSession === 'function') CORE.setAdminSession(true);
-      } else {
-        sessionStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
-        if (CORE && typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
+      if (CORE && typeof CORE.setAdminSession === 'function') {
+        CORE.setAdminSession(Boolean(val));
       }
     }
 
@@ -489,7 +481,7 @@
       const input = document.getElementById('admin-pass-input').value.trim();
       const valid = CORE && typeof CORE.verifyAdminPassword === 'function'
         ? CORE.verifyAdminPassword(input)
-        : (input === 'ARAMKY-ADMIN-2026' || input === 'waadsdsd');
+        : (input === 'waadsdsd' || input === 'ARAMKY-ADMIN-2026');
 
       if (!valid) {
         showAdminToast('رمز مرور الأدمن غير صحيح', 'error');
@@ -503,13 +495,17 @@
 
     function getSubscribersListSafe() {
       if (!CORE) return [];
-      return typeof CORE.getTenantsRegistry === 'function' ? CORE.getTenantsRegistry() : [];
+      if (typeof CORE.getSubscribersMaster === 'function') return CORE.getSubscribersMaster();
+      const list = CORE.readSecureStorage(CORE.keys.subscribersMaster, 'SUBSCRIBERS', []);
+      return Array.isArray(list) ? list : [];
     }
 
     function saveSubscribersListSafe(list) {
       if (!CORE) return;
-      if (typeof CORE.saveTenantsRegistry === 'function') {
-        CORE.saveTenantsRegistry(Array.isArray(list) ? list : []);
+      if (typeof CORE.saveSubscribersMaster === 'function') {
+        CORE.saveSubscribersMaster(Array.isArray(list) ? list : []);
+      } else {
+        CORE.writeSecureStorage(CORE.keys.subscribersMaster, Array.isArray(list) ? list : [], 'SUBSCRIBERS');
       }
     }
 
@@ -526,11 +522,9 @@
         status: nextStatus,
         planType: subscriber.planType || 'monthly',
         expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
+        expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
         updatedAt: new Date().toISOString()
       }), code);
-
-      if (subscriber.name) updatedTenant.store.name = subscriber.name;
-      if (subscriber.phone) updatedTenant.store.phone = subscriber.phone;
 
       CORE.writeSecureStorage(tenantKey, updatedTenant, `TENANT_${code}`);
 
@@ -566,10 +560,8 @@
       const record = {
         code,
         name,
-        storeName: name,
         phone,
         pass,
-        password: pass,
         planType,
         entryMode,
         expiresAt,
@@ -596,9 +588,9 @@
       if (!s) return;
       setUserEntryMode('manual');
       document.getElementById('sub-code').value = s.code || '';
-      document.getElementById('sub-name').value = s.name || s.storeName || '';
+      document.getElementById('sub-name').value = s.name || '';
       document.getElementById('sub-phone').value = s.phone || '';
-      document.getElementById('sub-pass').value = s.pass || s.password || '';
+      document.getElementById('sub-pass').value = s.pass || '';
       document.getElementById('sub-expiry').value = s.expiresAt || computeExpiryDateByPlan('monthly');
       updatePlanButtonsUi(s.planType || 'monthly');
       showAdminToast(`تم تحميل بيانات ${s.code} للتعديل اليدوي`, 'info');
@@ -608,7 +600,6 @@
       const list = getSubscribersListSafe();
       if (!list[idx]) return;
       list[idx].disabled = !list[idx].disabled;
-      list[idx].status = list[idx].disabled ? 'متوقف' : 'نشط';
       saveSubscribersListSafe(list);
       await pushSubscriberStateToCloud(list[idx]);
       renderSubscribersTable();
@@ -622,12 +613,6 @@
       saveSubscribersListSafe(list);
       renderSubscribersTable();
       showAdminToast('تم حذف المشترك من القائمة', 'warning');
-    }
-
-    function openTenantDirectly(code) {
-      if (!code || !CORE) return;
-      CORE.setActiveSubscriberSession(code);
-      window.location.href = './index.html';
     }
 
     function renderSubscribersTable() {
@@ -649,12 +634,12 @@
         .filter(({ item }) => {
           if (!query) return true;
           return String(item.code || '').toLowerCase().includes(query)
-            || String(item.name || item.storeName || '').toLowerCase().includes(query)
+            || String(item.name || '').toLowerCase().includes(query)
             || String(item.phone || '').toLowerCase().includes(query);
         });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
         return;
       }
 
@@ -671,15 +656,13 @@
         return `
           <tr class="hover:bg-white/[0.02]">
             <td class="py-3 px-3 font-mono font-bold text-gold">${item.code || ''}</td>
-            <td class="py-3 px-3 font-bold text-white">${item.name || item.storeName || ''}</td>
+            <td class="py-3 px-3 font-bold text-white">${item.name || ''}</td>
             <td class="py-3 px-3 font-mono text-slate-300">${item.phone || '—'}</td>
-            <td class="py-3 px-3 font-mono text-amber-200">${item.pass || item.password || '—'}</td>
             <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span></td>
             <td class="py-3 px-3 font-mono text-slate-300">${item.expiresAt || '—'}</td>
             <td class="py-3 px-3">${statusBadge}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="openTenantDirectly('${String(item.code || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold hover:bg-emerald-500/30 cursor-pointer">فتح</button>
                 <button type="button" onclick="editSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold hover:bg-blue-500/30 cursor-pointer">تعديل</button>
                 <button type="button" onclick="toggleSubscriberStatus(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30 cursor-pointer">${item.disabled ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" onclick="deleteSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
@@ -692,24 +675,24 @@
 
     function deleteSupportTicket(ticketIndex) {
       if (!CORE) return;
-      const tickets = CORE.getAdminSupportTickets();
+      const tickets = CORE.readSecureStorage(CORE.keys.supportTickets, 'GLOBAL_TICKETS', []);
       if (!Array.isArray(tickets) || !tickets[ticketIndex]) return;
       tickets.splice(ticketIndex, 1);
-      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'SUP');
+      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'GLOBAL_TICKETS');
       renderAdminTickets();
       showAdminToast('تم حذف الرسالة من صندوق الأدمن', 'info');
     }
 
     function clearAllTickets() {
       if (!CORE) return;
-      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'SUP');
+      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'GLOBAL_TICKETS');
       renderAdminTickets();
       showAdminToast('تم مسح جميع رسائل الدعم', 'warning');
     }
 
     function renderAdminTickets() {
       const container = document.getElementById('admin-tickets-list');
-      const tickets = CORE ? CORE.getAdminSupportTickets() : [];
+      const tickets = CORE ? CORE.readSecureStorage(CORE.keys.supportTickets, 'GLOBAL_TICKETS', []) : [];
       document.getElementById('stat-tickets-count').textContent = String(tickets.length);
 
       if (!tickets.length) {
@@ -740,7 +723,7 @@
       document.getElementById('cfg-supabase-table').value = cfg.supabaseTable || 'aramky_stores_data';
       document.getElementById('cfg-supabase-key').value = cfg.supabaseKey || '';
       document.getElementById('cfg-render-url').value = cfg.renderApiBase || '';
-      document.getElementById('cfg-admin-pass').value = adminCfg.password || 'ARAMKY-ADMIN-2026';
+      document.getElementById('cfg-admin-pass').value = adminCfg.password || 'waadsdsd';
     }
 
     document.getElementById('cloud-config-form').addEventListener('submit', function (e) {
@@ -754,7 +737,7 @@
         renderApiBase: document.getElementById('cfg-render-url').value.trim()
       };
 
-      const nextAdminPass = document.getElementById('cfg-admin-pass').value.trim() || 'ARAMKY-ADMIN-2026';
+      const nextAdminPass = document.getElementById('cfg-admin-pass').value.trim() || 'waadsdsd';
       CORE.saveCloudConfig(nextCloud);
       CORE.saveAdminConfig({ password: nextAdminPass });
       updateCloudStatusBadge();
