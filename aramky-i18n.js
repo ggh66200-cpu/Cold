@@ -255,8 +255,6 @@
     }
   };
 
-  const originalTextMap = new WeakMap();
-
   function getLanguage() {
     try {
       const saved = global.localStorage.getItem(STORAGE_KEY);
@@ -312,7 +310,7 @@
       if (el) el.textContent = dict[id];
     });
 
-    if (global.document && global.document.body) {
+    if (global.document && global.document.body && active !== 'ar') {
       const walker = global.document.createTreeWalker(
         global.document.body,
         NodeFilter.SHOW_TEXT,
@@ -323,36 +321,22 @@
       while ((node = walker.nextNode())) {
         const parentTag = node.parentElement && node.parentElement.tagName;
         if (!parentTag || ['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT'].includes(parentTag)) continue;
-        if (!originalTextMap.has(node)) {
-          originalTextMap.set(node, node.nodeValue);
-        }
-        const baseText = originalTextMap.get(node);
-        const translated = active === 'ar' ? baseText : translateTextValue(baseText, active);
+        const translated = translateTextValue(node.nodeValue, active);
         if (translated !== node.nodeValue) {
           node.nodeValue = translated;
         }
       }
 
       global.document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(inp => {
-        if (!inp.dataset.origPlaceholder) {
-          inp.dataset.origPlaceholder = inp.getAttribute('placeholder') || '';
-        }
-        const basePh = inp.dataset.origPlaceholder;
-        const translatedPh = active === 'ar' ? basePh : translateTextValue(basePh, active);
-        if (translatedPh !== inp.getAttribute('placeholder')) {
-          inp.setAttribute('placeholder', translatedPh);
-        }
+        const ph = inp.getAttribute('placeholder');
+        const translatedPh = translateTextValue(ph, active);
+        if (translatedPh !== ph) inp.setAttribute('placeholder', translatedPh);
       });
 
       global.document.querySelectorAll('[title]').forEach(el => {
-        if (!el.dataset.origTitle) {
-          el.dataset.origTitle = el.getAttribute('title') || '';
-        }
-        const baseTitle = el.dataset.origTitle;
-        const translatedTitle = active === 'ar' ? baseTitle : translateTextValue(baseTitle, active);
-        if (translatedTitle !== el.getAttribute('title')) {
-          el.setAttribute('title', translatedTitle);
-        }
+        const titleVal = el.getAttribute('title');
+        const translatedTitle = translateTextValue(titleVal, active);
+        if (translatedTitle !== titleVal) el.setAttribute('title', translatedTitle);
       });
     }
   }
