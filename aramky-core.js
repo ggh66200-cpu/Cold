@@ -390,10 +390,33 @@
   async function syncTenantToSupabase(code, payload) {
     if (!isSupabaseReady()) return false;
     const cfg = getCloudConfig();
-    const table = encodeURIComponent(cfg.supabaseTable || 'aramky_stores_data');
+    const tableName = cfg.supabaseTable || 'aramky_stores_data';
+    const table = encodeURIComponent(tableName);
     const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
+    const isStoresDataTable = tableName === 'aramky_stores_data';
+    const isSubscribersTable = tableName === 'aramky_subscribers';
+
+    let conflictCol = 'code';
+    let bodyPayload = {
+      code: cleanCode,
+      data: payload,
+      updated_at: new Date().toISOString()
+    };
+
+    if (isStoresDataTable) {
+      conflictCol = 'store_code';
+      bodyPayload = {
+        store_code: cleanCode,
+        store_data: payload,
+        updated_at: new Date().toISOString()
+      };
+    } else if (isSubscribersTable) {
+      conflictCol = 'code';
+      bodyPayload = Object.assign({ code: cleanCode }, payload || {});
+    }
+
     try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?on_conflict=code`, {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?on_conflict=${conflictCol}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -401,11 +424,7 @@
           'Authorization': `Bearer ${cfg.supabaseKey}`,
           'Prefer': 'resolution=merge-duplicates'
         },
-        body: JSON.stringify({
-          code: cleanCode,
-          data: payload,
-          updated_at: new Date().toISOString()
-        })
+        body: JSON.stringify(bodyPayload)
       });
       return res.ok;
     } catch (_) {
@@ -418,9 +437,14 @@
     if (!cfg.supabaseUrl || !cfg.supabaseKey) {
       return { ok: false, message: 'يرجى إدخال Supabase URL و Anon Key أولاً' };
     }
-    const table = encodeURIComponent(cfg.supabaseTable || 'aramky_stores_data');
+    const tableName = cfg.supabaseTable || 'aramky_stores_data';
+    const table = encodeURIComponent(tableName);
+    const selectCol = tableName === 'aramky_stores_data' || tableName === 'aramky_customers_ledger'
+      ? 'store_code'
+      : 'code';
+
     try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=code&limit=1`, {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=${selectCol}&limit=1`, {
         method: 'GET',
         headers: {
           'apikey': cfg.supabaseKey,
@@ -428,10 +452,10 @@
         }
       });
       if (res.ok) {
-        return { ok: true, message: `الاتصال بجدول ${cfg.supabaseTable} ناجح` };
+        return { ok: true, message: `الاتصال بجدول ${tableName} ناجح` };
       }
       const errText = await res.text().catch(() => '');
-      return { ok: false, message: `فشل الاتصال (${res.status}): ${errText.slice(0, 120) || 'تحقق من اسم الجدول والصلاحيات'}` };
+      return { ok: false, message: `فشل الاتصال (${res.status}): ${errText.slice(0, 140) || 'تحقق من اسم الجدول والصلاحيات'}` };
     } catch (err) {
       return { ok: false, message: `تعذر الوصول إلى Supabase: ${err && err.message ? err.message : 'خطأ شبكة'}` };
     }
