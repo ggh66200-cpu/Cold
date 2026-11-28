@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#070a12" />
   <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS v28.3</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <script>
@@ -85,7 +86,7 @@
         </button>
       </form>
       <div class="text-center pt-1">
-        <a href="./index_5.html" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
+        <a href="./index.html" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
       </div>
     </div>
   </div>
@@ -107,7 +108,7 @@
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
         </button>
-        <a href="./index_5.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
+        <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
           فتح واجهة التطبيق
         </a>
         <button type="button" onclick="logoutAdminSession()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-extrabold hover:bg-rose-500/25 transition cursor-pointer">
@@ -281,6 +282,7 @@
               <th class="py-3 px-3">الكود</th>
               <th class="py-3 px-3">اسم المحل</th>
               <th class="py-3 px-3">الهاتف</th>
+              <th class="py-3 px-3">كلمة المرور</th>
               <th class="py-3 px-3">الباقة والعدّاد</th>
               <th class="py-3 px-3">الانتهاء</th>
               <th class="py-3 px-3">الحالة</th>
@@ -303,30 +305,11 @@
     </section>
   </div>
 
-  <div id="image-lightbox-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[340] flex items-center justify-center hidden p-4" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.closeLightbox('image-lightbox-modal')">
-    <div class="max-w-3xl w-full space-y-3 text-center" onclick="event.stopPropagation()">
-      <div class="flex justify-between items-center text-xs text-slate-300">
-        <span id="lightbox-title" class="font-bold text-gold">معاينة الصورة</span>
-        <button type="button" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.closeLightbox('image-lightbox-modal')" class="bg-slate-800 text-white px-3.5 py-1.5 rounded-xl font-bold">إغلاق ✕</button>
-      </div>
-      <img id="lightbox-img" src="" class="w-full max-h-[75vh] object-contain rounded-3xl border border-gold/40 bg-darkbg mx-auto shadow-2xl">
-    </div>
-  </div>
-
-  <script src="./aramky-core_4.js"></script>
+  <script src="./aramky-core.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
     const ADMIN_AUTH_SESSION_KEY = 'ARAMKY_ADMIN_AUTH_V28_3';
     let subCountdownTimer = null;
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
 
     function showAdminToast(message, type = 'info') {
       const host = document.getElementById('admin-toast-host');
@@ -357,11 +340,8 @@
 
     function formatCountdownDetailed(expiresAtStr) {
       if (!expiresAtStr) return 'غير محدد';
-      const raw = String(expiresAtStr).trim();
-      const endMs = /^\d{4}-\d{2}-\d{2}$/.test(raw)
-        ? Date.parse(`${raw}T23:59:59`)
-        : Date.parse(raw);
-      if (isNaN(endMs)) return raw;
+      const endMs = Date.parse(`${String(expiresAtStr).slice(0, 10)}T23:59:59`);
+      if (isNaN(endMs)) return String(expiresAtStr);
       const diff = endMs - Date.now();
       if (diff <= 0) return 'منتهي (00ي 00س 00د 00ث)';
       const totalSec = Math.floor(diff / 1000);
@@ -459,16 +439,16 @@
 
     function isAdminAuthenticated() {
       return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) === '1'
-        || Boolean(CORE && typeof CORE.isAdminSessionActive === 'function' && CORE.isAdminSessionActive());
+        || Boolean(CORE && typeof CORE.hasAdminSession === 'function' && CORE.hasAdminSession());
     }
 
     function setAdminAuthenticated(val) {
       if (val) {
         sessionStorage.setItem(ADMIN_AUTH_SESSION_KEY, '1');
-        if (CORE && typeof CORE.setAdminSessionActive === 'function') CORE.setAdminSessionActive(true);
+        if (CORE && typeof CORE.setAdminSession === 'function') CORE.setAdminSession(true);
       } else {
         sessionStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
-        if (CORE && typeof CORE.setAdminSessionActive === 'function') CORE.setAdminSessionActive(false);
+        if (CORE && typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
       }
     }
 
@@ -523,25 +503,20 @@
 
     function getSubscribersListSafe() {
       if (!CORE) return [];
-      const list = CORE.readSecureStorage(CORE.keys.subscribersMaster, 'SUBSCRIBERS', null);
-      if (Array.isArray(list) && list.length) return list;
-      return typeof CORE.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
+      return typeof CORE.getTenantsRegistry === 'function' ? CORE.getTenantsRegistry() : [];
     }
 
     function saveSubscribersListSafe(list) {
       if (!CORE) return;
-      if (typeof CORE.saveSubscribersMaster === 'function') {
-        CORE.saveSubscribersMaster(Array.isArray(list) ? list : []);
-      } else {
-        CORE.writeSecureStorage(CORE.keys.subscribersMaster, Array.isArray(list) ? list : [], 'SUBSCRIBERS');
+      if (typeof CORE.saveTenantsRegistry === 'function') {
+        CORE.saveTenantsRegistry(Array.isArray(list) ? list : []);
       }
     }
 
     async function pushSubscriberStateToCloud(subscriber) {
       if (!CORE || !subscriber || !subscriber.code) return;
       const code = String(subscriber.code).trim().toUpperCase();
-      const expMs = subscriber.expiresAt ? Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : Infinity;
-      const isExpired = !isNaN(expMs) && Date.now() > expMs;
+      const isExpired = subscriber.expiresAt ? Date.now() > Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : false;
       const nextStatus = (subscriber.disabled || isExpired) ? 'متوقف' : 'نشط';
 
       const tenantKey = CORE.getTenantDataKey(code);
@@ -551,13 +526,11 @@
         status: nextStatus,
         planType: subscriber.planType || 'monthly',
         expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
-        expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
-        store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
-          name: subscriber.name || ((existingTenant && existingTenant.store && existingTenant.store.name) || code),
-          phone: subscriber.phone || ((existingTenant && existingTenant.store && existingTenant.store.phone) || '')
-        }),
         updatedAt: new Date().toISOString()
       }), code);
+
+      if (subscriber.name) updatedTenant.store.name = subscriber.name;
+      if (subscriber.phone) updatedTenant.store.phone = subscriber.phone;
 
       CORE.writeSecureStorage(tenantKey, updatedTenant, `TENANT_${code}`);
 
@@ -593,8 +566,10 @@
       const record = {
         code,
         name,
+        storeName: name,
         phone,
         pass,
+        password: pass,
         planType,
         entryMode,
         expiresAt,
@@ -621,9 +596,9 @@
       if (!s) return;
       setUserEntryMode('manual');
       document.getElementById('sub-code').value = s.code || '';
-      document.getElementById('sub-name').value = s.name || '';
+      document.getElementById('sub-name').value = s.name || s.storeName || '';
       document.getElementById('sub-phone').value = s.phone || '';
-      document.getElementById('sub-pass').value = s.pass || '';
+      document.getElementById('sub-pass').value = s.pass || s.password || '';
       document.getElementById('sub-expiry').value = s.expiresAt || computeExpiryDateByPlan('monthly');
       updatePlanButtonsUi(s.planType || 'monthly');
       showAdminToast(`تم تحميل بيانات ${s.code} للتعديل اليدوي`, 'info');
@@ -633,6 +608,7 @@
       const list = getSubscribersListSafe();
       if (!list[idx]) return;
       list[idx].disabled = !list[idx].disabled;
+      list[idx].status = list[idx].disabled ? 'متوقف' : 'نشط';
       saveSubscribersListSafe(list);
       await pushSubscriberStateToCloud(list[idx]);
       renderSubscribersTable();
@@ -646,6 +622,12 @@
       saveSubscribersListSafe(list);
       renderSubscribersTable();
       showAdminToast('تم حذف المشترك من القائمة', 'warning');
+    }
+
+    function openTenantDirectly(code) {
+      if (!code || !CORE) return;
+      CORE.setActiveSubscriberSession(code);
+      window.location.href = './index.html';
     }
 
     function renderSubscribersTable() {
@@ -667,12 +649,12 @@
         .filter(({ item }) => {
           if (!query) return true;
           return String(item.code || '').toLowerCase().includes(query)
-            || String(item.name || '').toLowerCase().includes(query)
+            || String(item.name || item.storeName || '').toLowerCase().includes(query)
             || String(item.phone || '').toLowerCase().includes(query);
         });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
         return;
       }
 
@@ -688,14 +670,16 @@
 
         return `
           <tr class="hover:bg-white/[0.02]">
-            <td class="py-3 px-3 font-mono font-bold text-gold">${escapeHtml(item.code || '')}</td>
-            <td class="py-3 px-3 font-bold text-white">${escapeHtml(item.name || '')}</td>
-            <td class="py-3 px-3 font-mono text-slate-300">${escapeHtml(item.phone || '—')}</td>
-            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${escapeHtml(timerTxt)}</span></td>
-            <td class="py-3 px-3 font-mono text-slate-300">${escapeHtml(item.expiresAt || '—')}</td>
+            <td class="py-3 px-3 font-mono font-bold text-gold">${item.code || ''}</td>
+            <td class="py-3 px-3 font-bold text-white">${item.name || item.storeName || ''}</td>
+            <td class="py-3 px-3 font-mono text-slate-300">${item.phone || '—'}</td>
+            <td class="py-3 px-3 font-mono text-amber-200">${item.pass || item.password || '—'}</td>
+            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span></td>
+            <td class="py-3 px-3 font-mono text-slate-300">${item.expiresAt || '—'}</td>
             <td class="py-3 px-3">${statusBadge}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openTenantDirectly('${String(item.code || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold hover:bg-emerald-500/30 cursor-pointer">فتح</button>
                 <button type="button" onclick="editSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold hover:bg-blue-500/30 cursor-pointer">تعديل</button>
                 <button type="button" onclick="toggleSubscriberStatus(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30 cursor-pointer">${item.disabled ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" onclick="deleteSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
@@ -708,24 +692,24 @@
 
     function deleteSupportTicket(ticketIndex) {
       if (!CORE) return;
-      const tickets = CORE.readSecureStorage(CORE.keys.supportTickets, 'GLOBAL_TICKETS', []);
+      const tickets = CORE.getAdminSupportTickets();
       if (!Array.isArray(tickets) || !tickets[ticketIndex]) return;
       tickets.splice(ticketIndex, 1);
-      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'GLOBAL_TICKETS');
+      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'SUP');
       renderAdminTickets();
       showAdminToast('تم حذف الرسالة من صندوق الأدمن', 'info');
     }
 
     function clearAllTickets() {
       if (!CORE) return;
-      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'GLOBAL_TICKETS');
+      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'SUP');
       renderAdminTickets();
       showAdminToast('تم مسح جميع رسائل الدعم', 'warning');
     }
 
     function renderAdminTickets() {
       const container = document.getElementById('admin-tickets-list');
-      const tickets = CORE ? CORE.readSecureStorage(CORE.keys.supportTickets, 'GLOBAL_TICKETS', []) : [];
+      const tickets = CORE ? CORE.getAdminSupportTickets() : [];
       document.getElementById('stat-tickets-count').textContent = String(tickets.length);
 
       if (!tickets.length) {
@@ -736,15 +720,15 @@
       container.innerHTML = tickets.map((t, idx) => `
         <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-1.5">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-gold">${escapeHtml(t.storeName || t.tenant || 'حساب')} — <span class="text-blue-300">${escapeHtml(t.method || 'رسالة')}</span></strong>
+            <strong class="text-gold">${t.storeName || t.tenant || 'حساب'} — <span class="text-blue-300">${t.method || 'رسالة'}</span></strong>
             <div class="flex items-center gap-2">
-              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(t.time || t.date || '')}</span>
+              <span class="font-mono text-[11px] text-slate-400">${t.time || t.date || ''}</span>
               <button type="button" onclick="deleteSupportTicket(${idx})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer">حذف</button>
             </div>
           </div>
-          ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${escapeHtml(t.ref)}</div>` : ''}
-          ${t.msg || t.message ? `<p class="text-slate-200">${escapeHtml(t.msg || t.message)}</p>` : ''}
-          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', '${escapeHtml(t.method || 'مرفق رسالة')}')" class="w-24 h-24 rounded-xl object-cover border border-gold/40 cursor-pointer">` : ''}
+          ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
+          ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
+          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق رسالة')" class="w-24 h-24 rounded-xl object-cover border border-gold/40 cursor-pointer">` : ''}
         </div>
       `).join('');
     }
