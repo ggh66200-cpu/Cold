@@ -312,24 +312,79 @@
   async function hydrateCloudConfigFromServer() {
     const cfg = getCloudConfig();
     const base = cfg.renderApiBase || (global.location && global.location.origin ? global.location.origin : '');
-    if (!base) return cfg;
-    try {
-      const res = await fetch(`${base}/api/cloud-config`, { method: 'GET', headers: { 'Accept': 'application/json' } });
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data && (data.supabaseUrl || data.supabaseKey || data.supabaseTable)) {
-          const merged = {
-            supabaseUrl: cfg.supabaseUrl || data.supabaseUrl || '',
-            supabaseKey: cfg.supabaseKey || data.supabaseKey || '',
-            supabaseTable: cfg.supabaseTable || data.supabaseTable || 'aramky_stores_data',
-            renderApiBase: cfg.renderApiBase || base
-          };
-          saveCloudConfig(merged);
-          return merged;
+
+    const fromWindow = {
+      supabaseUrl: String(
+        global.ARAMKY_SUPABASE_URL || global.SUPABASE_URL || global.NEXT_PUBLIC_SUPABASE_URL || ''
+      ).trim(),
+      supabaseKey: String(
+        global.ARAMKY_SUPABASE_ANON_KEY || global.SUPABASE_ANON_KEY || global.SUPABASE_KEY || global.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+      ).trim(),
+      supabaseTable: String(
+        global.ARAMKY_SUPABASE_TABLE || global.SUPABASE_TABLE || ''
+      ).trim()
+    };
+
+    const endpoints = ['/api/cloud-config', '/api/config', '/config', '/env.json'];
+    let remote = {};
+
+    for (const ep of endpoints) {
+      if (!base) break;
+      try {
+        const res = await fetch(`${base}${ep}`, { method: 'GET', headers: { 'Accept': 'application/json' } });
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            remote = Object.assign({}, remote, data);
+            if (remote.supabaseUrl || remote.supabase_url || remote.url) break;
+          }
         }
-      }
-    } catch (_) {}
-    return cfg;
+      } catch (_) {}
+    }
+
+    const resolvedUrl = String(
+      cfg.supabaseUrl ||
+      fromWindow.supabaseUrl ||
+      remote.supabaseUrl ||
+      remote.supabase_url ||
+      remote.SUPABASE_URL ||
+      remote.url ||
+      ''
+    ).trim().replace(/\/+$/, '');
+
+    const resolvedKey = String(
+      cfg.supabaseKey ||
+      fromWindow.supabaseKey ||
+      remote.supabaseKey ||
+      remote.supabase_key ||
+      remote.supabaseAnonKey ||
+      remote.supabase_anon_key ||
+      remote.SUPABASE_ANON_KEY ||
+      remote.anonKey ||
+      remote.key ||
+      ''
+    ).trim();
+
+    const resolvedTable = String(
+      cfg.supabaseTable ||
+      fromWindow.supabaseTable ||
+      remote.supabaseTable ||
+      remote.supabase_table ||
+      remote.table ||
+      'aramky_stores_data'
+    ).trim() || 'aramky_stores_data';
+
+    const merged = {
+      supabaseUrl: resolvedUrl,
+      supabaseKey: resolvedKey,
+      supabaseTable: resolvedTable,
+      renderApiBase: cfg.renderApiBase || base
+    };
+
+    if (merged.supabaseUrl || merged.supabaseKey) {
+      saveCloudConfig(merged);
+    }
+    return merged;
   }
 
   async function syncTenantToSupabase(code, payload) {
