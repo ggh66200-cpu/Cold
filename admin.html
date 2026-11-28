@@ -85,7 +85,7 @@
         </button>
       </form>
       <div class="text-center pt-1">
-        <a href="./index.html" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
+        <a href="./index_5.html" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
       </div>
     </div>
   </div>
@@ -107,7 +107,7 @@
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
         </button>
-        <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
+        <a href="./index_5.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
           فتح واجهة التطبيق
         </a>
         <button type="button" onclick="logoutAdminSession()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-extrabold hover:bg-rose-500/25 transition cursor-pointer">
@@ -303,11 +303,30 @@
     </section>
   </div>
 
-  <script src="./aramky-core.js"></script>
+  <div id="image-lightbox-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[340] flex items-center justify-center hidden p-4" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.closeLightbox('image-lightbox-modal')">
+    <div class="max-w-3xl w-full space-y-3 text-center" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center text-xs text-slate-300">
+        <span id="lightbox-title" class="font-bold text-gold">معاينة الصورة</span>
+        <button type="button" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.closeLightbox('image-lightbox-modal')" class="bg-slate-800 text-white px-3.5 py-1.5 rounded-xl font-bold">إغلاق ✕</button>
+      </div>
+      <img id="lightbox-img" src="" class="w-full max-h-[75vh] object-contain rounded-3xl border border-gold/40 bg-darkbg mx-auto shadow-2xl">
+    </div>
+  </div>
+
+  <script src="./aramky-core_4.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
     const ADMIN_AUTH_SESSION_KEY = 'ARAMKY_ADMIN_AUTH_V28_3';
     let subCountdownTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function showAdminToast(message, type = 'info') {
       const host = document.getElementById('admin-toast-host');
@@ -338,8 +357,11 @@
 
     function formatCountdownDetailed(expiresAtStr) {
       if (!expiresAtStr) return 'غير محدد';
-      const endMs = Date.parse(`${String(expiresAtStr).slice(0, 10)}T23:59:59`);
-      if (isNaN(endMs)) return String(expiresAtStr);
+      const raw = String(expiresAtStr).trim();
+      const endMs = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+        ? Date.parse(`${raw}T23:59:59`)
+        : Date.parse(raw);
+      if (isNaN(endMs)) return raw;
       const diff = endMs - Date.now();
       if (diff <= 0) return 'منتهي (00ي 00س 00د 00ث)';
       const totalSec = Math.floor(diff / 1000);
@@ -436,7 +458,8 @@
     }
 
     function isAdminAuthenticated() {
-      return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) === '1' || Boolean(CORE && CORE.isAdminSessionActive && CORE.isAdminSessionActive());
+      return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) === '1'
+        || Boolean(CORE && typeof CORE.isAdminSessionActive === 'function' && CORE.isAdminSessionActive());
     }
 
     function setAdminAuthenticated(val) {
@@ -486,7 +509,7 @@
       const input = document.getElementById('admin-pass-input').value.trim();
       const valid = CORE && typeof CORE.verifyAdminPassword === 'function'
         ? CORE.verifyAdminPassword(input)
-        : (input === 'ARAMKY-ADMIN-2026' || input === 'waadsdsd' || input === 'waad sdsd');
+        : (input === 'ARAMKY-ADMIN-2026' || input === 'waadsdsd');
 
       if (!valid) {
         showAdminToast('رمز مرور الأدمن غير صحيح', 'error');
@@ -517,7 +540,8 @@
     async function pushSubscriberStateToCloud(subscriber) {
       if (!CORE || !subscriber || !subscriber.code) return;
       const code = String(subscriber.code).trim().toUpperCase();
-      const isExpired = subscriber.expiresAt ? Date.now() > Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : false;
+      const expMs = subscriber.expiresAt ? Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : Infinity;
+      const isExpired = !isNaN(expMs) && Date.now() > expMs;
       const nextStatus = (subscriber.disabled || isExpired) ? 'متوقف' : 'نشط';
 
       const tenantKey = CORE.getTenantDataKey(code);
@@ -528,6 +552,10 @@
         planType: subscriber.planType || 'monthly',
         expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
         expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
+        store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
+          name: subscriber.name || ((existingTenant && existingTenant.store && existingTenant.store.name) || code),
+          phone: subscriber.phone || ((existingTenant && existingTenant.store && existingTenant.store.phone) || '')
+        }),
         updatedAt: new Date().toISOString()
       }), code);
 
@@ -660,11 +688,11 @@
 
         return `
           <tr class="hover:bg-white/[0.02]">
-            <td class="py-3 px-3 font-mono font-bold text-gold">${item.code || ''}</td>
-            <td class="py-3 px-3 font-bold text-white">${item.name || ''}</td>
-            <td class="py-3 px-3 font-mono text-slate-300">${item.phone || '—'}</td>
-            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span></td>
-            <td class="py-3 px-3 font-mono text-slate-300">${item.expiresAt || '—'}</td>
+            <td class="py-3 px-3 font-mono font-bold text-gold">${escapeHtml(item.code || '')}</td>
+            <td class="py-3 px-3 font-bold text-white">${escapeHtml(item.name || '')}</td>
+            <td class="py-3 px-3 font-mono text-slate-300">${escapeHtml(item.phone || '—')}</td>
+            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${escapeHtml(timerTxt)}</span></td>
+            <td class="py-3 px-3 font-mono text-slate-300">${escapeHtml(item.expiresAt || '—')}</td>
             <td class="py-3 px-3">${statusBadge}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -708,15 +736,15 @@
       container.innerHTML = tickets.map((t, idx) => `
         <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-1.5">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-gold">${t.storeName || t.tenant || 'حساب'} — <span class="text-blue-300">${t.method || 'رسالة'}</span></strong>
+            <strong class="text-gold">${escapeHtml(t.storeName || t.tenant || 'حساب')} — <span class="text-blue-300">${escapeHtml(t.method || 'رسالة')}</span></strong>
             <div class="flex items-center gap-2">
-              <span class="font-mono text-[11px] text-slate-400">${t.time || t.date || ''}</span>
+              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(t.time || t.date || '')}</span>
               <button type="button" onclick="deleteSupportTicket(${idx})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer">حذف</button>
             </div>
           </div>
-          ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
-          ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
-          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق رسالة')" class="w-24 h-24 rounded-xl object-cover border border-gold/40 cursor-pointer">` : ''}
+          ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${escapeHtml(t.ref)}</div>` : ''}
+          ${t.msg || t.message ? `<p class="text-slate-200">${escapeHtml(t.msg || t.message)}</p>` : ''}
+          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', '${escapeHtml(t.method || 'مرفق رسالة')}')" class="w-24 h-24 rounded-xl object-cover border border-gold/40 cursor-pointer">` : ''}
         </div>
       `).join('');
     }
