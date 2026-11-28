@@ -255,6 +255,8 @@
     }
   };
 
+  const originalTextMap = new WeakMap();
+
   function getLanguage() {
     try {
       const saved = global.localStorage.getItem(STORAGE_KEY);
@@ -288,20 +290,9 @@
 
   function translateTextValue(text, lang) {
     if (!text) return text;
-    const trimmed = String(text).trim();
-    if (!trimmed) return text;
-    if (lang === 'ar') {
-      for (const l of ['ku', 'en']) {
-        const revMap = PHRASES[l] || {};
-        for (const [arKey, foreignVal] of Object.entries(revMap)) {
-          if (foreignVal === trimmed) {
-            return String(text).replace(trimmed, arKey);
-          }
-        }
-      }
-      return text;
-    }
+    if (lang === 'ar') return text;
     const map = PHRASES[lang] || {};
+    const trimmed = String(text).trim();
     if (map[trimmed]) {
       return String(text).replace(trimmed, map[trimmed]);
     }
@@ -332,22 +323,36 @@
       while ((node = walker.nextNode())) {
         const parentTag = node.parentElement && node.parentElement.tagName;
         if (!parentTag || ['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT'].includes(parentTag)) continue;
-        const translated = translateTextValue(node.nodeValue, active);
+        if (!originalTextMap.has(node)) {
+          originalTextMap.set(node, node.nodeValue);
+        }
+        const baseText = originalTextMap.get(node);
+        const translated = active === 'ar' ? baseText : translateTextValue(baseText, active);
         if (translated !== node.nodeValue) {
           node.nodeValue = translated;
         }
       }
 
       global.document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(inp => {
-        const ph = inp.getAttribute('placeholder');
-        const translatedPh = translateTextValue(ph, active);
-        if (translatedPh !== ph) inp.setAttribute('placeholder', translatedPh);
+        if (!inp.dataset.origPlaceholder) {
+          inp.dataset.origPlaceholder = inp.getAttribute('placeholder') || '';
+        }
+        const basePh = inp.dataset.origPlaceholder;
+        const translatedPh = active === 'ar' ? basePh : translateTextValue(basePh, active);
+        if (translatedPh !== inp.getAttribute('placeholder')) {
+          inp.setAttribute('placeholder', translatedPh);
+        }
       });
 
       global.document.querySelectorAll('[title]').forEach(el => {
-        const titleVal = el.getAttribute('title');
-        const translatedTitle = translateTextValue(titleVal, active);
-        if (translatedTitle !== titleVal) el.setAttribute('title', translatedTitle);
+        if (!el.dataset.origTitle) {
+          el.dataset.origTitle = el.getAttribute('title') || '';
+        }
+        const baseTitle = el.dataset.origTitle;
+        const translatedTitle = active === 'ar' ? baseTitle : translateTextValue(baseTitle, active);
+        if (translatedTitle !== el.getAttribute('title')) {
+          el.setAttribute('title', translatedTitle);
+        }
       });
     }
   }
