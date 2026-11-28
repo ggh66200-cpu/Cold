@@ -288,9 +288,20 @@
 
   function translateTextValue(text, lang) {
     if (!text) return text;
-    if (lang === 'ar') return text;
-    const map = PHRASES[lang] || {};
     const trimmed = String(text).trim();
+    if (!trimmed) return text;
+    if (lang === 'ar') {
+      for (const l of ['ku', 'en']) {
+        const revMap = PHRASES[l] || {};
+        for (const [arKey, foreignVal] of Object.entries(revMap)) {
+          if (foreignVal === trimmed) {
+            return String(text).replace(trimmed, arKey);
+          }
+        }
+      }
+      return text;
+    }
+    const map = PHRASES[lang] || {};
     if (map[trimmed]) {
       return String(text).replace(trimmed, map[trimmed]);
     }
@@ -310,7 +321,7 @@
       if (el) el.textContent = dict[id];
     });
 
-    if (global.document && global.document.body && active !== 'ar') {
+    if (global.document && global.document.body) {
       const walker = global.document.createTreeWalker(
         global.document.body,
         NodeFilter.SHOW_TEXT,
