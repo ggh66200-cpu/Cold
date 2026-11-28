@@ -404,10 +404,10 @@
     };
 
     if (isStoresDataTable) {
-      conflictCol = 'store_code';
+      conflictCol = 'tenant_code';
       bodyPayload = {
-        store_code: cleanCode,
-        store_data: payload,
+        tenant_code: cleanCode,
+        payload: payload,
         updated_at: new Date().toISOString()
       };
     } else if (isSubscribersTable) {
@@ -439,9 +439,9 @@
     }
     const tableName = cfg.supabaseTable || 'aramky_stores_data';
     const table = encodeURIComponent(tableName);
-    const selectCol = tableName === 'aramky_stores_data' || tableName === 'aramky_customers_ledger'
-      ? 'store_code'
-      : 'code';
+    let selectCol = 'code';
+    if (tableName === 'aramky_stores_data') selectCol = 'tenant_code';
+    else if (tableName === 'aramky_customers_ledger') selectCol = 'store_code';
 
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=${selectCol}&limit=1`, {
