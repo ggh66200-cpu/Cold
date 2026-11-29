@@ -7,6 +7,12 @@
   const DEFAULT_ADMIN_PASS = 'waadsdsd';
   const ADMIN_PASSWORDS = ['waadsdsd', 'ARAMKY-ADMIN-2026', 'ARAMKY2026', 'ADMIN123'];
 
+  const TABLES = {
+    storesData: 'aramky_stores_data',
+    subscribers: 'aramky_subscribers',
+    ledger: 'aramky_customers_ledger'
+  };
+
   const KEYS = {
     activeTenant: 'aramky_active_tenant',
     adminSession: 'aramky_admin_session_v28',
@@ -249,7 +255,7 @@
   function isSubscriptionExpired(obj) {
     if (!obj) return false;
     if (obj.disabled || String(obj.status || '').trim() === 'متوقف') return true;
-    const expStr = obj.expiresAt || obj.expiryDate || obj.expiry;
+    const expStr = obj.expiresAt || obj.expiryDate || obj.expiry || obj.expires_date;
     if (expStr) {
       const exp = Date.parse(`${String(expStr).slice(0, 10)}T23:59:59`);
       if (!isNaN(exp) && Date.now() > exp) return true;
@@ -266,29 +272,51 @@
   }
 
   function pushSupportTicketToAdmin(ticket) {
-    const current = readSecureStorage(KEYS.supportTickets, 'SUP', []);
-    const arr = Array.isArray(current) ? current : [];
-    arr.unshift(ticket);
+    const currentSup = readSecureStorage(KEYS.supportTickets, 'SUP', []);
+    const currentGlobal = readSecureStorage(KEYS.supportTickets, 'GLOBAL_TICKETS', []);
+    const mergedMap = new Map();
+    [...(Array.isArray(currentSup) ? currentSup : []), ...(Array.isArray(currentGlobal) ? currentGlobal : [])].forEach(item => {
+      if (!item) return;
+      const sig = `${item.tenant || ''}|${item.time || item.date || ''}|${item.ref || ''}|${item.msg || item.message || ''}`;
+      mergedMap.set(sig, item);
+    });
+    if (ticket) {
+      const sig = `${ticket.tenant || ''}|${ticket.time || ticket.date || ''}|${ticket.ref || ''}|${ticket.msg || ticket.message || ''}`;
+      mergedMap.delete(sig);
+    }
+    const arr = [ticket, ...Array.from(mergedMap.values())].filter(Boolean);
     writeSecureStorage(KEYS.supportTickets, arr, 'SUP');
+    writeSecureStorage(KEYS.supportTickets, arr, 'GLOBAL_TICKETS');
     return true;
   }
 
   function getAdminSupportTickets() {
-    const current = readSecureStorage(KEYS.supportTickets, 'SUP', []);
-    return Array.isArray(current) ? current : [];
+    const a = readSecureStorage(KEYS.supportTickets, 'SUP', []);
+    const b = readSecureStorage(KEYS.supportTickets, 'GLOBAL_TICKETS', []);
+    const seen = new Set();
+    const out = [];
+    [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
+      if (!item) return;
+      const sig = `${item.tenant || ''}|${item.time || item.date || ''}|${item.ref || ''}|${item.msg || item.message || ''}`;
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        out.push(item);
+      }
+    });
+    return out;
   }
 
   function getCloudConfig() {
     const saved = readSecureStorage(KEYS.cloudConfig, 'CLOUD_CFG', {});
     const envUrl = String(global.ARAMKY_SUPABASE_URL || global.SUPABASE_URL || '').trim();
     const envKey = String(global.ARAMKY_SUPABASE_ANON_KEY || global.SUPABASE_ANON_KEY || '').trim();
-    const envTable = String(global.ARAMKY_SUPABASE_TABLE || 'aramky_stores_data').trim();
+    const envTable = String(global.ARAMKY_SUPABASE_TABLE || TABLES.storesData).trim();
     const envRender = String(global.ARAMKY_RENDER_URL || '').trim();
 
     return {
       supabaseUrl: String((saved && saved.supabaseUrl) || envUrl || '').trim().replace(/\/+$/, ''),
       supabaseKey: String((saved && saved.supabaseKey) || envKey || '').trim(),
-      supabaseTable: String((saved && saved.supabaseTable) || envTable || 'aramky_stores_data').trim() || 'aramky_stores_data',
+      supabaseTable: String((saved && saved.supabaseTable) || envTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((saved && saved.renderApiBase) || envRender || '').trim().replace(/\/+$/, '')
     };
   }
@@ -298,7 +326,7 @@
     const next = {
       supabaseUrl: String((cfg && cfg.supabaseUrl) !== undefined ? cfg.supabaseUrl : prev.supabaseUrl).trim().replace(/\/+$/, ''),
       supabaseKey: String((cfg && cfg.supabaseKey) !== undefined ? cfg.supabaseKey : prev.supabaseKey).trim(),
-      supabaseTable: String((cfg && cfg.supabaseTable) || prev.supabaseTable || 'aramky_stores_data').trim() || 'aramky_stores_data',
+      supabaseTable: String((cfg && cfg.supabaseTable) || prev.supabaseTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, '')
     };
     return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
@@ -307,6 +335,14 @@
   function isSupabaseReady() {
     const cfg = getCloudConfig();
     return Boolean(cfg.supabaseUrl && cfg.supabaseKey);
+  }
+
+  function getSupabaseHeaders(cfg, extra) {
+    return Object.assign({
+      'Content-Type': 'application/json',
+      'apikey': cfg.supabaseKey,
+      'Authorization': `Bearer ${cfg.supabaseKey}`
+    }, extra || {});
   }
 
   async function hydrateCloudConfigFromServer() {
@@ -371,8 +407,8 @@
       remote.supabaseTable ||
       remote.supabase_table ||
       remote.table ||
-      'aramky_stores_data'
-    ).trim() || 'aramky_stores_data';
+      TABLES.storesData
+    ).trim() || TABLES.storesData;
 
     const merged = {
       supabaseUrl: resolvedUrl,
@@ -387,19 +423,227 @@
     return merged;
   }
 
+  async function syncSubscriberToSupabase(subscriber) {
+    if (!isSupabaseReady() || !subscriber || !subscriber.code) return false;
+    const cfg = getCloudConfig();
+    const cleanCode = String(subscriber.code).trim().toUpperCase();
+    const isActive = !subscriber.disabled && !isSubscriptionExpired(subscriber);
+    const body = {
+      code: cleanCode,
+      name: subscriber.name || cleanCode,
+      phone: subscriber.phone || '',
+      password: subscriber.pass || subscriber.password || '1234',
+      expires_date: subscriber.expiresAt || subscriber.expiryDate || null,
+      active: isActive,
+      created_at: subscriber.created_at || subscriber.updatedAt || new Date().toISOString()
+    };
+    try {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.subscribers}?on_conflict=code`, {
+        method: 'POST',
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify(body)
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function pullSubscribersFromSupabase() {
+    if (!isSupabaseReady()) return getSubscribersMaster();
+    const cfg = getCloudConfig();
+    try {
+      const res = await fetch(
+        `${cfg.supabaseUrl}/rest/v1/${TABLES.subscribers}?select=code,name,phone,password,expires_date,active,created_at&order=created_at.desc`,
+        { method: 'GET', headers: getSupabaseHeaders(cfg) }
+      );
+      if (!res.ok) return getSubscribersMaster();
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return getSubscribersMaster();
+
+      const localList = getSubscribersMaster();
+      const byCode = new Map();
+      localList.forEach(item => {
+        if (item && item.code) byCode.set(String(item.code).toUpperCase(), item);
+      });
+
+      rows.forEach(r => {
+        if (!r || !r.code) return;
+        const code = String(r.code).trim().toUpperCase();
+        const prev = byCode.get(code) || {};
+        const expStr = r.expires_date ? String(r.expires_date).slice(0, 10) : (prev.expiresAt || '');
+        const isDisabled = r.active === false;
+        byCode.set(code, Object.assign({}, prev, {
+          code,
+          name: r.name || prev.name || code,
+          phone: r.phone || prev.phone || '',
+          pass: r.password || prev.pass || '1234',
+          expiresAt: expStr,
+          disabled: isDisabled,
+          created_at: r.created_at || prev.created_at || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }));
+      });
+
+      const merged = Array.from(byCode.values());
+      saveSubscribersMaster(merged);
+      return merged;
+    } catch (_) {
+      return getSubscribersMaster();
+    }
+  }
+
+  async function syncLedgerEntryToSupabase(storeCode, entry) {
+    if (!isSupabaseReady() || !entry) return false;
+    const cfg = getCloudConfig();
+    const cleanStore = String(storeCode || 'ARAMKY').trim().toUpperCase();
+    const body = {
+      store_code: cleanStore,
+      customer_name: String(entry.customer || entry.customer_name || '').trim() || 'زبون',
+      customer_phone: String(entry.phone || entry.customer_phone || '').trim(),
+      tx_type: String(entry.type || entry.tx_type || 'حركة').trim(),
+      tx_details: String(entry.notes || entry.tx_details || entry.details || '').trim(),
+      total_amount: Number(entry.amount !== undefined ? entry.amount : (entry.total_amount || 0)) || 0,
+      created_at: entry.isoDate || new Date().toISOString()
+    };
+    try {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}`, {
+        method: 'POST',
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=minimal' }),
+        body: JSON.stringify(body)
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function pullCustomerLedgerFromSupabase(storeCode) {
+    if (!isSupabaseReady()) return [];
+    const cfg = getCloudConfig();
+    const cleanStore = encodeURIComponent(String(storeCode || 'ARAMKY').trim().toUpperCase());
+    try {
+      const res = await fetch(
+        `${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}?store_code=eq.${cleanStore}&select=id,store_code,customer_name,customer_phone,tx_type,tx_details,total_amount,created_at&order=created_at.desc`,
+        { method: 'GET', headers: getSupabaseHeaders(cfg) }
+      );
+      if (!res.ok) return [];
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function pullTenantFromSupabase(code) {
+    const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
+    const localKey = getTenantDataKey(cleanCode);
+    const localPayload = readSecureStorage(localKey, `TENANT_${cleanCode}`, null);
+    if (!isSupabaseReady()) {
+      return normalizeTenantPayload(localPayload, cleanCode);
+    }
+
+    const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
+    const encodedTable = encodeURIComponent(tableName);
+
+    try {
+      let cloudPayload = null;
+      let cloudUpdatedAt = '';
+
+      if (tableName === TABLES.storesData) {
+        const res = await fetch(
+          `${cfg.supabaseUrl}/rest/v1/${encodedTable}?tenant_code=eq.${encodeURIComponent(cleanCode)}&select=tenant_code,payload,updated_at&limit=1`,
+          { method: 'GET', headers: getSupabaseHeaders(cfg) }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]) {
+            cloudPayload = rows[0].payload && typeof rows[0].payload === 'object' ? rows[0].payload : {};
+            cloudUpdatedAt = rows[0].updated_at || '';
+          }
+        }
+      } else if (tableName === TABLES.subscribers) {
+        const res = await fetch(
+          `${cfg.supabaseUrl}/rest/v1/${encodedTable}?code=eq.${encodeURIComponent(cleanCode)}&select=code,name,phone,expires_date,active,created_at&limit=1`,
+          { method: 'GET', headers: getSupabaseHeaders(cfg) }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]) {
+            const subRow = rows[0];
+            cloudPayload = Object.assign({}, localPayload || {}, {
+              code: cleanCode,
+              status: subRow.active === false ? 'متوقف' : 'نشط',
+              expiryDate: subRow.expires_date ? String(subRow.expires_date).slice(0, 10) : ((localPayload && localPayload.expiryDate) || ''),
+              store: Object.assign({}, (localPayload && localPayload.store) || {}, {
+                name: subRow.name || (localPayload && localPayload.store && localPayload.store.name) || cleanCode,
+                phone: subRow.phone || (localPayload && localPayload.store && localPayload.store.phone) || SUPPORT_PHONE
+              })
+            });
+          }
+        }
+      } else if (tableName === TABLES.ledger) {
+        const ledgerRows = await pullCustomerLedgerFromSupabase(cleanCode);
+        if (ledgerRows.length) {
+          cloudPayload = Object.assign({}, localPayload || {}, {
+            code: cleanCode,
+            debts: ledgerRows.map(r => ({
+              id: r.id,
+              customer: r.customer_name || 'زبون',
+              phone: r.customer_phone || '',
+              type: r.tx_type || 'يطلبهم أموال زيادة (+)',
+              amount: Number(r.total_amount || 0),
+              notes: r.tx_details || '',
+              date: r.created_at ? new Date(r.created_at).toLocaleString('ar-IQ') : new Date().toLocaleString('ar-IQ')
+            }))
+          });
+        }
+      }
+
+      if (cloudPayload) {
+        const localTime = Date.parse((localPayload && localPayload.updatedAt) || 0) || 0;
+        const cloudTime = Date.parse(cloudUpdatedAt || (cloudPayload && cloudPayload.updatedAt) || 0) || 0;
+        const baseObj = cloudTime >= localTime
+          ? Object.assign({}, localPayload || {}, cloudPayload)
+          : Object.assign({}, cloudPayload, localPayload || {});
+
+        if (cloudTime >= localTime && Array.isArray(cloudPayload.inventory) && cloudPayload.inventory.length) {
+          baseObj.inventory = cloudPayload.inventory;
+        }
+        if (cloudTime >= localTime && Array.isArray(cloudPayload.debts) && cloudPayload.debts.length) {
+          baseObj.debts = cloudPayload.debts;
+        }
+        if (cloudTime >= localTime && Array.isArray(cloudPayload.logs) && cloudPayload.logs.length) {
+          baseObj.logs = cloudPayload.logs;
+        }
+
+        const normalized = normalizeTenantPayload(baseObj, cleanCode);
+        writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
+        return normalized;
+      }
+
+      return normalizeTenantPayload(localPayload, cleanCode);
+    } catch (_) {
+      return normalizeTenantPayload(localPayload, cleanCode);
+    }
+  }
+
   async function syncTenantToSupabase(code, payload) {
     if (!isSupabaseReady()) return false;
     const cfg = getCloudConfig();
-    const tableName = cfg.supabaseTable || 'aramky_stores_data';
+    const tableName = cfg.supabaseTable || TABLES.storesData;
     const table = encodeURIComponent(tableName);
     const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
-    const isStoresDataTable = tableName === 'aramky_stores_data';
-    const isSubscribersTable = tableName === 'aramky_subscribers';
+    const normalized = normalizeTenantPayload(payload, cleanCode);
+    const isStoresDataTable = tableName === TABLES.storesData;
+    const isSubscribersTable = tableName === TABLES.subscribers;
+    const isLedgerTable = tableName === TABLES.ledger;
 
     let conflictCol = 'code';
     let bodyPayload = {
       code: cleanCode,
-      data: payload,
+      data: normalized,
       updated_at: new Date().toISOString()
     };
 
@@ -407,23 +651,29 @@
       conflictCol = 'tenant_code';
       bodyPayload = {
         tenant_code: cleanCode,
-        payload: payload,
+        payload: normalized,
         updated_at: new Date().toISOString()
       };
     } else if (isSubscribersTable) {
       conflictCol = 'code';
-      bodyPayload = Object.assign({ code: cleanCode }, payload || {});
+      bodyPayload = {
+        code: cleanCode,
+        name: normalized.store && normalized.store.name ? normalized.store.name : cleanCode,
+        phone: normalized.store && normalized.store.phone ? normalized.store.phone : SUPPORT_PHONE,
+        expires_date: normalized.expiryDate || null,
+        active: String(normalized.status || 'نشط') !== 'متوقف',
+        created_at: normalized.updatedAt || new Date().toISOString()
+      };
+    } else if (isLedgerTable) {
+      const latest = normalized.debts && normalized.debts[0];
+      if (!latest) return true;
+      return syncLedgerEntryToSupabase(cleanCode, latest);
     }
 
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?on_conflict=${conflictCol}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': cfg.supabaseKey,
-          'Authorization': `Bearer ${cfg.supabaseKey}`,
-          'Prefer': 'resolution=merge-duplicates'
-        },
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates' }),
         body: JSON.stringify(bodyPayload)
       });
       return res.ok;
@@ -437,19 +687,16 @@
     if (!cfg.supabaseUrl || !cfg.supabaseKey) {
       return { ok: false, message: 'يرجى إدخال Supabase URL و Anon Key أولاً' };
     }
-    const tableName = cfg.supabaseTable || 'aramky_stores_data';
+    const tableName = cfg.supabaseTable || TABLES.storesData;
     const table = encodeURIComponent(tableName);
     let selectCol = 'code';
-    if (tableName === 'aramky_stores_data') selectCol = 'tenant_code';
-    else if (tableName === 'aramky_customers_ledger') selectCol = 'store_code';
+    if (tableName === TABLES.storesData) selectCol = 'tenant_code';
+    else if (tableName === TABLES.ledger) selectCol = 'store_code';
 
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=${selectCol}&limit=1`, {
         method: 'GET',
-        headers: {
-          'apikey': cfg.supabaseKey,
-          'Authorization': `Bearer ${cfg.supabaseKey}`
-        }
+        headers: getSupabaseHeaders(cfg)
       });
       if (res.ok) {
         return { ok: true, message: `الاتصال بجدول ${tableName} ناجح` };
@@ -657,6 +904,7 @@
     if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
     else list.unshift(record);
     saveSubscribersMaster(list);
+    syncSubscriberToSupabase(record).catch(() => {});
     if (codeInp) codeInp.value = '';
     if (nameInp) nameInp.value = '';
     if (phoneInp) phoneInp.value = '';
@@ -671,11 +919,13 @@
     const nextStatus = nextDisabled ? 'متوقف' : 'نشط';
     list[idx].disabled = nextDisabled;
     saveSubscribersMaster(list);
+    syncSubscriberToSupabase(list[idx]).catch(() => {});
     const tKey = getTenantDataKey(list[idx].code);
     const tData = readSecureStorage(tKey, `TENANT_${list[idx].code}`, null);
     if (tData) {
       tData.status = nextStatus;
       writeSecureStorage(tKey, tData, `TENANT_${list[idx].code}`);
+      syncTenantToSupabase(list[idx].code, tData).catch(() => {});
     }
     renderAdminDashboardContent();
     if (typeof global.loadTenantData === 'function' && typeof global.renderAll === 'function') {
@@ -710,6 +960,7 @@
 
   global.ARAMKY_CORE = {
     keys: KEYS,
+    tables: TABLES,
     supportPhone: SUPPORT_PHONE,
     whatsappNumber: SUPPORT_WHATSAPP,
     masterCardNumber: MASTER_CARD_NUMBER,
@@ -742,7 +993,12 @@
     saveCloudConfig,
     isSupabaseReady,
     hydrateCloudConfigFromServer,
+    pullTenantFromSupabase,
     syncTenantToSupabase,
+    pullSubscribersFromSupabase,
+    syncSubscriberToSupabase,
+    pullCustomerLedgerFromSupabase,
+    syncLedgerEntryToSupabase,
     testSupabaseConnection,
     applyImageFallback,
     filesToDataUrls,
