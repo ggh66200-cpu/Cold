@@ -33,13 +33,24 @@ def _serve_html_file(filename):
 
 
 def _read_supabase_env():
-    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+    supabase_url = (
+        os.environ.get("SUPABASE_URL", "").strip()
+        or os.environ.get("ARAMKY_SUPABASE_URL", "").strip()
+    )
     supabase_key = (
         os.environ.get("SUPABASE_KEY", "").strip()
         or os.environ.get("SUPABASE_ANON_KEY", "").strip()
+        or os.environ.get("ARAMKY_SUPABASE_ANON_KEY", "").strip()
     )
-    supabase_table = os.environ.get("SUPABASE_TABLE", "aramky_stores_data").strip() or "aramky_stores_data"
-    render_api_base = os.environ.get("RENDER_API_BASE", "").strip()
+    supabase_table = (
+        os.environ.get("SUPABASE_TABLE", "").strip()
+        or os.environ.get("ARAMKY_SUPABASE_TABLE", "").strip()
+        or "aramky_stores_data"
+    )
+    render_api_base = (
+        os.environ.get("RENDER_API_BASE", "").strip()
+        or os.environ.get("ARAMKY_RENDER_URL", "").strip()
+    )
 
     missing = []
     if not supabase_url:
@@ -104,6 +115,7 @@ def service_worker():
     return resp
 
 
+@app.route("/api/cloud-config", methods=["GET"])
 @app.route("/api/supabase-config", methods=["GET"])
 @app.route("/api/config", methods=["GET"])
 def api_supabase_config():
