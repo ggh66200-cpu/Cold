@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
 
+  const CORE_VERSION = '28.4.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -8,6 +9,28 @@
   const MASTER_ADMIN_PHONE = '07801103129';
   const DEFAULT_ADMIN_PASS = 'waadsdsd';
   const ADMIN_PASSWORDS = ['waadsdsd', 'ARAMKY-ADMIN-2026', 'ARAMKY2026', 'ADMIN123'];
+
+  const OWNER_STORE_DEFAULTS = Object.freeze({
+    name: 'ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب',
+    phone: '07766083622',
+    address: 'بغداد — سوق الكاظمية',
+    openTime: '09:00 صباحاً',
+    closeTime: '09:00 مساءً',
+    bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
+    logo: 'icon.png',
+    cover: 'icon.png'
+  });
+
+  const MERCHANT_STORE_DEFAULTS = Object.freeze({
+    name: 'معرض ذهب معتمد',
+    phone: '',
+    address: '',
+    openTime: '09:00 صباحاً',
+    closeTime: '09:00 مساءً',
+    bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
+    logo: 'icon.png',
+    cover: 'icon.png'
+  });
 
   const TABLES = {
     storesData: 'aramky_stores_data',
@@ -56,18 +79,18 @@
   }
 
   function getTenantDataKey(code) {
-    const clean = String(code || 'ARAMKY').trim().toUpperCase();
-    return `aramky_gold_data_${clean}`;
+    const clean = String(code || '').trim().toUpperCase();
+    return `aramky_gold_data_${clean || 'TENANT'}`;
   }
 
   function getCustomerLedgerKey(tenantCode, custKey) {
-    const cleanTenant = String(tenantCode || 'ARAMKY').trim().toUpperCase();
+    const cleanTenant = String(tenantCode || '').trim().toUpperCase() || 'TENANT';
     const cleanCust = String(custKey || 'GENERAL').trim();
     return `aramky_cust_ledger_${cleanTenant}_${cleanCust}`;
   }
 
   function encodeCatalogRef(code) {
-    const str = String(code || 'ARAMKY').trim().toUpperCase();
+    const str = String(code || '').trim().toUpperCase();
     try {
       return btoa(unescape(encodeURIComponent(str))).replace(/=/g, '');
     } catch (_) {
@@ -103,12 +126,44 @@
     return normalizePhoneNumber(raw);
   }
 
+  function isMasterCode(code) {
+    return String(code || '').trim().toUpperCase() === MASTER_ADMIN_CODE;
+  }
+
+  function getStoreDefaultsForCode(code) {
+    return isMasterCode(code)
+      ? Object.assign({}, OWNER_STORE_DEFAULTS)
+      : Object.assign({}, MERCHANT_STORE_DEFAULTS, {
+          name: code ? `معرض ${String(code).trim().toUpperCase()}` : MERCHANT_STORE_DEFAULTS.name
+        });
+  }
+
   function normalizeTenantPayload(data, code) {
-    const cleanCode = String(code || (data && data.code) || 'ARAMKY').trim().toUpperCase();
+    const cleanCode = String(code || (data && data.code) || '').trim().toUpperCase();
+    const isOwner = isMasterCode(cleanCode);
+    const storeDefaults = getStoreDefaultsForCode(cleanCode);
+
     const incomingPhone = extractPhone(data);
+    const resolvedPhone = incomingPhone || (isOwner ? normalizePhoneNumber(OWNER_STORE_DEFAULTS.phone) : '');
+    const resolvedAddress = (data && data.store && typeof data.store.address === 'string' && data.store.address.trim())
+      ? data.store.address.trim()
+      : (isOwner ? OWNER_STORE_DEFAULTS.address : '');
+
+    const rawStoreName = (data && data.store && typeof data.store.name === 'string' && data.store.name.trim())
+      ? data.store.name.trim()
+      : ((data && typeof data.name === 'string' && data.name.trim()) ? data.name.trim() : storeDefaults.name);
+
+    const safeStoreName = (!isOwner && rawStoreName === OWNER_STORE_DEFAULTS.name)
+      ? storeDefaults.name
+      : rawStoreName;
+
+    const safeAddress = (!isOwner && resolvedAddress === OWNER_STORE_DEFAULTS.address)
+      ? ''
+      : resolvedAddress;
+
     const base = {
       code: cleanCode,
-      phone: incomingPhone,
+      phone: resolvedPhone,
       status: 'نشط',
       planType: 'monthly',
       expiryDate: '',
@@ -121,26 +176,23 @@
       debts: [],
       logs: [],
       supportTickets: [],
-      store: {
-        name: 'ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب',
-        phone: incomingPhone,
-        address: 'بغداد — سوق الكاظمية',
-        openTime: '09:00 صباحاً',
-        closeTime: '09:00 مساءً',
-        bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
-        logo: 'icon.png',
-        cover: 'icon.png'
-      },
+      store: Object.assign({}, storeDefaults, {
+        name: safeStoreName,
+        phone: resolvedPhone,
+        address: safeAddress
+      }),
       updatedAt: new Date().toISOString()
     };
 
     const merged = Object.assign({}, base, data || {});
     merged.code = cleanCode;
     merged.prices = Object.assign({}, base.prices, (data && data.prices) || {});
-    merged.store = Object.assign({}, base.store, (data && data.store) || {});
-    const finalPhone = extractPhone(merged);
-    merged.phone = finalPhone;
-    merged.store.phone = finalPhone;
+    merged.store = Object.assign({}, base.store, (data && data.store) || {}, {
+      name: safeStoreName,
+      phone: resolvedPhone,
+      address: safeAddress
+    });
+    merged.phone = resolvedPhone;
     merged.inventory = Array.isArray(merged.inventory) ? merged.inventory : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
@@ -175,11 +227,11 @@
         global.localStorage.getItem(KEYS.activeTenant) ||
         ''
       ).trim().toUpperCase();
-      if (activeCode !== MASTER_ADMIN_CODE) return false;
+      if (!isMasterCode(activeCode)) return false;
 
       const tenantData = readSecureStorage(getTenantDataKey(MASTER_ADMIN_CODE), `TENANT_${MASTER_ADMIN_CODE}`, {});
       const pool = getSubscribersMaster();
-      const found = pool.find(t => String(t.code || '').toUpperCase() === MASTER_ADMIN_CODE);
+      const found = pool.find(t => isMasterCode(t && t.code));
       const activePhone = extractPhone(tenantData) || extractPhone(found);
       if (!activePhone) return false;
       return activePhone === normalizePhoneNumber(MASTER_ADMIN_PHONE);
@@ -188,14 +240,20 @@
     }
   }
 
+  function clearAdminSessionFlags() {
+    try {
+      global.localStorage.removeItem(KEYS.adminSession);
+      global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+    } catch (_) {}
+  }
+
   function setAdminSession(active) {
     try {
       if (active && isMasterAdminAccountActive()) {
         global.localStorage.setItem(KEYS.adminSession, '1');
         global.sessionStorage.setItem('ARAMKY_ADMIN_AUTH_V28_3', '1');
       } else {
-        global.localStorage.removeItem(KEYS.adminSession);
-        global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+        clearAdminSessionFlags();
       }
     } catch (_) {}
     syncAdminUiVisibility();
@@ -207,12 +265,12 @@
 
   function hasAdminSession() {
     try {
-      const hasFlag = global.localStorage.getItem(KEYS.adminSession) === '1'
-        || global.sessionStorage.getItem('ARAMKY_ADMIN_AUTH_V28_3') === '1';
+      const hasFlag =
+        global.localStorage.getItem(KEYS.adminSession) === '1' ||
+        global.sessionStorage.getItem('ARAMKY_ADMIN_AUTH_V28_3') === '1';
       if (!hasFlag) return false;
       if (!isMasterAdminAccountActive()) {
-        global.localStorage.removeItem(KEYS.adminSession);
-        global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+        clearAdminSessionFlags();
         return false;
       }
       return true;
@@ -227,20 +285,21 @@
 
   function setActiveSubscriberSession(code) {
     try {
-      const clean = String(code || 'ARAMKY').trim().toUpperCase();
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) return;
       global.localStorage.setItem(KEYS.subscriberSession, clean);
       global.localStorage.setItem(KEYS.activeTenant, clean);
-      if (clean !== MASTER_ADMIN_CODE) {
-        global.localStorage.removeItem(KEYS.adminSession);
-        global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+      if (!isMasterCode(clean)) {
+        clearAdminSessionFlags();
       }
     } catch (_) {}
     syncAdminUiVisibility();
   }
 
   function syncAdminUiVisibility() {
-    const container = global.document && global.document.getElementById('admin-btn-container');
-    const btn = global.document && global.document.getElementById('header-admin-btn');
+    if (!global.document) return;
+    const container = global.document.getElementById('admin-btn-container');
+    const btn = global.document.getElementById('header-admin-btn');
     const allowed = isMasterAdminAccountActive() && hasAdminSession();
 
     if (container) {
@@ -271,7 +330,7 @@
     }
     const reg = getTenantsRegistry();
     return Array.isArray(reg) ? reg.map(t => ({
-      code: String(t.code || '').toUpperCase(),
+      code: String(t.code || '').trim().toUpperCase(),
       name: t.storeName || t.name || t.code,
       phone: extractPhone(t),
       pass: t.password || t.pass || '1234',
@@ -288,7 +347,7 @@
     }));
     writeSecureStorage(KEYS.subscribersMaster, cleanList, 'SUBSCRIBERS');
     const reg = cleanList.map(s => ({
-      code: String(s.code || '').toUpperCase(),
+      code: String(s.code || '').trim().toUpperCase(),
       storeName: s.name || s.code,
       phone: extractPhone(s),
       password: s.pass || '1234',
@@ -306,7 +365,7 @@
     const cleanPhone = normalizePhoneNumber(phone);
     const cleanPass = String(pass || '').trim();
     const pool = getSubscribersMaster();
-    const found = pool.find(t => String(t.code || '').toUpperCase() === cleanCode);
+    const found = pool.find(t => String(t.code || '').trim().toUpperCase() === cleanCode);
     if (!found) {
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
     }
@@ -320,7 +379,7 @@
     }
 
     setActiveSubscriberSession(cleanCode);
-    if (cleanCode === MASTER_ADMIN_CODE && cleanPhone === normalizePhoneNumber(MASTER_ADMIN_PHONE)) {
+    if (isMasterCode(cleanCode) && cleanPhone === normalizePhoneNumber(MASTER_ADMIN_PHONE)) {
       setAdminSession(true);
     } else {
       setAdminSession(false);
@@ -611,7 +670,8 @@
   async function syncLedgerEntryToSupabase(storeCode, entry) {
     if (!isSupabaseReady() || !entry) return false;
     const cfg = getCloudConfig();
-    const cleanStore = String(storeCode || 'ARAMKY').trim().toUpperCase();
+    const cleanStore = String(storeCode || '').trim().toUpperCase();
+    if (!cleanStore) return false;
     const body = {
       store_code: cleanStore,
       customer_name: String(entry.customer || entry.customer_name || '').trim() || 'زبون',
@@ -636,7 +696,9 @@
   async function pullCustomerLedgerFromSupabase(storeCode) {
     if (!isSupabaseReady()) return [];
     const cfg = getCloudConfig();
-    const cleanStore = encodeURIComponent(String(storeCode || 'ARAMKY').trim().toUpperCase());
+    const cleanCode = String(storeCode || '').trim().toUpperCase();
+    if (!cleanCode) return [];
+    const cleanStore = encodeURIComponent(cleanCode);
     try {
       const res = await fetch(
         `${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}?store_code=eq.${cleanStore}&select=id,store_code,customer_name,customer_phone,tx_type,tx_details,total_amount,created_at&order=created_at.desc`,
@@ -651,7 +713,8 @@
   }
 
   async function pullTenantFromSupabase(code) {
-    const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return normalizeTenantPayload({}, '');
     const localKey = getTenantDataKey(cleanCode);
     const localPayload = readSecureStorage(localKey, `TENANT_${cleanCode}`, null);
     if (!isSupabaseReady()) {
@@ -735,7 +798,7 @@
           baseObj.logs = cloudPayload.logs;
         }
 
-        const subMatch = getSubscribersMaster().find(s => String(s.code || '').toUpperCase() === cleanCode);
+        const subMatch = getSubscribersMaster().find(s => String(s.code || '').trim().toUpperCase() === cleanCode);
         const bestPhone = extractPhone(cloudPayload) || (subMatch && extractPhone(subMatch)) || extractPhone(localPayload) || '';
         baseObj.phone = bestPhone;
         baseObj.store = Object.assign({}, baseObj.store || {}, { phone: bestPhone });
@@ -757,7 +820,8 @@
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
     const table = encodeURIComponent(tableName);
-    const cleanCode = String(code || 'ARAMKY').trim().toUpperCase();
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return false;
     const normalized = normalizeTenantPayload(payload, cleanCode);
     const isStoresDataTable = tableName === TABLES.storesData;
     const isSubscribersTable = tableName === TABLES.subscribers;
@@ -919,7 +983,7 @@
   }
 
   function ensureAdminModalDom() {
-    if (global.document.getElementById('aramky-admin-dashboard-modal')) return;
+    if (!global.document || global.document.getElementById('aramky-admin-dashboard-modal')) return;
     const modal = global.document.createElement('div');
     modal.id = 'aramky-admin-dashboard-modal';
     modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[330] flex items-center justify-center hidden p-4';
@@ -955,13 +1019,14 @@
   }
 
   function renderAdminDashboardContent() {
+    if (!global.document) return;
     const subsEl = global.document.getElementById('adm-subscribers-list');
     const tixEl = global.document.getElementById('adm-tickets-list');
     const reg = getSubscribersMaster();
 
     if (subsEl) {
       if (!reg.length) {
-        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">الحساب الافتراضي النشط: ARAMKY (أدمن / رئيسي). يمكنك إضافة حسابات جديدة من الأعلى.</div>';
+        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">لا توجد حسابات مشتركين مسجلة حالياً. يمكنك إضافة حساب جديد من الأعلى.</div>';
       } else {
         subsEl.innerHTML = reg.map((t, idx) => {
           const isLocked = Boolean(t.disabled);
@@ -1002,6 +1067,7 @@
   }
 
   global.aramkyAdminCreateSubscriber = function () {
+    if (!global.document) return;
     const codeInp = global.document.getElementById('adm-new-code');
     const nameInp = global.document.getElementById('adm-new-name');
     const phoneInp = global.document.getElementById('adm-new-phone');
@@ -1013,7 +1079,7 @@
       return;
     }
     const list = getSubscribersMaster();
-    const idx = list.findIndex(t => String(t.code || '').toUpperCase() === code);
+    const idx = list.findIndex(t => String(t.code || '').trim().toUpperCase() === code);
     const record = {
       code,
       name: storeName,
@@ -1027,6 +1093,19 @@
     if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
     else list.unshift(record);
     saveSubscribersMaster(list);
+
+    const tKey = getTenantDataKey(code);
+    const existingTenant = readSecureStorage(tKey, `TENANT_${code}`, {});
+    const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
+      code,
+      phone,
+      store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
+        name: storeName,
+        phone
+      })
+    }), code);
+    writeSecureStorage(tKey, updatedTenant, `TENANT_${code}`);
+
     syncSubscriberToSupabase(record).catch(() => {});
     if (codeInp) codeInp.value = '';
     if (nameInp) nameInp.value = '';
@@ -1051,19 +1130,20 @@
       syncTenantToSupabase(list[idx].code, tData).catch(() => {});
     }
     renderAdminDashboardContent();
-    if (typeof global.loadTenantData === 'function' && typeof global.renderAll === 'function') {
-      global.loadTenantData(global.activeTenantCode || 'ARAMKY');
+    if (typeof global.loadTenantData === 'function' && typeof global.renderAll === 'function' && global.activeTenantCode) {
+      global.loadTenantData(global.activeTenantCode);
       global.renderAll();
     }
   };
 
   global.aramkyAdminLoadTenant = function (code) {
     if (!code) return;
-    setActiveSubscriberSession(code);
-    if (typeof global.loadTenantData === 'function') global.loadTenantData(code);
+    const cleanCode = String(code).trim().toUpperCase();
+    setActiveSubscriberSession(cleanCode);
+    if (typeof global.loadTenantData === 'function') global.loadTenantData(cleanCode);
     if (typeof global.renderAll === 'function') global.renderAll();
     global.closeAdminDashboard();
-    if (typeof global.showToast === 'function') global.showToast(`تم تحميل الحساب ${code}`, 'success');
+    if (typeof global.showToast === 'function') global.showToast(`تم تحميل الحساب ${cleanCode}`, 'success');
   };
 
   global.openAdminDashboard = function () {
@@ -1074,14 +1154,14 @@
     setAdminSession(true);
     ensureAdminModalDom();
     renderAdminDashboardContent();
-    const modal = global.document.getElementById('aramky-admin-dashboard-modal');
+    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
     if (modal) modal.classList.remove('hidden');
   };
 
   global.openAdminModal = global.openAdminDashboard;
 
   global.closeAdminDashboard = function () {
-    const modal = global.document.getElementById('aramky-admin-dashboard-modal');
+    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
     if (modal) modal.classList.add('hidden');
   };
 
@@ -1090,6 +1170,7 @@
   }
 
   global.ARAMKY_CORE = {
+    version: CORE_VERSION,
     keys: KEYS,
     tables: TABLES,
     supportPhone: SUPPORT_PHONE,
