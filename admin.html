@@ -485,6 +485,7 @@
       } else {
         sessionStorage.removeItem(ADMIN_SESSION_OWNER_KEY);
       }
+      syncPrivilegedVisibility();
     }
 
     function logoutAdminSession() {
@@ -568,6 +569,7 @@
       const code = String(subscriber.code).trim().toUpperCase();
       const isExpired = subscriber.expiresAt ? Date.now() > Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : false;
       const nextStatus = (subscriber.disabled || isExpired) ? 'متوقف' : 'نشط';
+      const stamp = subscriber.updatedAt || new Date().toISOString();
 
       const tenantKey = CORE.getTenantDataKey(code);
       const existingTenant = CORE.readSecureStorage(tenantKey, `TENANT_${code}`, {});
@@ -577,7 +579,7 @@
         planType: subscriber.planType || 'monthly',
         expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
         expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
-        updatedAt: new Date().toISOString()
+        updatedAt: stamp
       }), code);
 
       CORE.writeSecureStorage(tenantKey, updatedTenant, `TENANT_${code}`);
@@ -618,8 +620,13 @@
         return;
       }
 
+      if (CORE && typeof CORE.clearDeletedSubscriberMark === 'function') {
+        CORE.clearDeletedSubscriberMark(code);
+      }
+
       const list = getSubscribersListSafe();
       const existingIdx = list.findIndex(item => String(item.code || '').toUpperCase() === code);
+      const nowIso = new Date().toISOString();
       const record = {
         code,
         name,
@@ -629,8 +636,8 @@
         entryMode,
         expiresAt,
         disabled: existingIdx >= 0 ? Boolean(list[existingIdx].disabled) : false,
-        created_at: existingIdx >= 0 && list[existingIdx].created_at ? list[existingIdx].created_at : new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        created_at: existingIdx >= 0 && list[existingIdx].created_at ? list[existingIdx].created_at : nowIso,
+        updatedAt: nowIso
       };
 
       if (existingIdx >= 0) {
@@ -687,10 +694,14 @@
       const list = getSubscribersListSafe();
       const target = list[idx];
       if (!target) return;
+      const targetCode = String(target.code || '').trim().toUpperCase();
+      if (CORE && typeof CORE.markSubscriberDeleted === 'function') {
+        CORE.markSubscriberDeleted(targetCode, new Date().toISOString());
+      }
       list.splice(idx, 1);
       saveSubscribersListSafe(list);
-      if (CORE && typeof CORE.deleteSubscriberFromSupabase === 'function' && target.code) {
-        await CORE.deleteSubscriberFromSupabase(target.code).catch(() => {});
+      if (CORE && typeof CORE.deleteSubscriberFromSupabase === 'function' && targetCode) {
+        await CORE.deleteSubscriberFromSupabase(targetCode).catch(() => {});
       }
       renderSubscribersTable();
       showAdminToast('تم حذف المشترك ومزامنة الحذف', 'warning');
