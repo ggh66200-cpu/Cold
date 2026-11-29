@@ -4,6 +4,8 @@
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
+  const MASTER_ADMIN_CODE = 'ARAMKY';
+  const MASTER_ADMIN_PHONE = '07801103129';
   const DEFAULT_ADMIN_PASS = 'waadsdsd';
   const ADMIN_PASSWORDS = ['waadsdsd', 'ARAMKY-ADMIN-2026', 'ARAMKY2026', 'ADMIN123'];
 
@@ -92,20 +94,13 @@
 
   function extractPhone(obj) {
     if (!obj || typeof obj !== 'object') return '';
-    const candidates = [
-      obj.phone,
-      obj.store && obj.store.phone,
-      obj.subscriberPhone,
-      obj.mobile,
-      obj.store && obj.store.mobile,
-      obj.whatsapp,
-      obj.store && obj.store.whatsapp
-    ];
-    for (const c of candidates) {
-      const clean = normalizePhoneNumber(c);
-      if (clean) return clean;
-    }
-    return '';
+    const raw =
+      obj.phone ||
+      (obj.store && obj.store.phone) ||
+      obj.whatsapp ||
+      (obj.store && obj.store.whatsapp) ||
+      '';
+    return normalizePhoneNumber(raw);
   }
 
   function normalizeTenantPayload(data, code) {
@@ -173,9 +168,29 @@
     return ADMIN_PASSWORDS.includes(clean);
   }
 
+  function isMasterAdminAccountActive() {
+    try {
+      const activeCode = String(
+        global.localStorage.getItem(KEYS.subscriberSession) ||
+        global.localStorage.getItem(KEYS.activeTenant) ||
+        ''
+      ).trim().toUpperCase();
+      if (activeCode !== MASTER_ADMIN_CODE) return false;
+
+      const tenantData = readSecureStorage(getTenantDataKey(MASTER_ADMIN_CODE), `TENANT_${MASTER_ADMIN_CODE}`, {});
+      const pool = getSubscribersMaster();
+      const found = pool.find(t => String(t.code || '').toUpperCase() === MASTER_ADMIN_CODE);
+      const activePhone = extractPhone(tenantData) || extractPhone(found);
+      if (!activePhone) return false;
+      return activePhone === normalizePhoneNumber(MASTER_ADMIN_PHONE);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function setAdminSession(active) {
     try {
-      if (active) {
+      if (active && isMasterAdminAccountActive()) {
         global.localStorage.setItem(KEYS.adminSession, '1');
         global.sessionStorage.setItem('ARAMKY_ADMIN_AUTH_V28_3', '1');
       } else {
@@ -192,8 +207,15 @@
 
   function hasAdminSession() {
     try {
-      return global.localStorage.getItem(KEYS.adminSession) === '1'
+      const hasFlag = global.localStorage.getItem(KEYS.adminSession) === '1'
         || global.sessionStorage.getItem('ARAMKY_ADMIN_AUTH_V28_3') === '1';
+      if (!hasFlag) return false;
+      if (!isMasterAdminAccountActive()) {
+        global.localStorage.removeItem(KEYS.adminSession);
+        global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+        return false;
+      }
+      return true;
     } catch (_) {
       return false;
     }
@@ -208,19 +230,26 @@
       const clean = String(code || 'ARAMKY').trim().toUpperCase();
       global.localStorage.setItem(KEYS.subscriberSession, clean);
       global.localStorage.setItem(KEYS.activeTenant, clean);
+      if (clean !== MASTER_ADMIN_CODE) {
+        global.localStorage.removeItem(KEYS.adminSession);
+        global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
+      }
     } catch (_) {}
+    syncAdminUiVisibility();
   }
 
   function syncAdminUiVisibility() {
     const container = global.document && global.document.getElementById('admin-btn-container');
     const btn = global.document && global.document.getElementById('header-admin-btn');
+    const allowed = isMasterAdminAccountActive() && hasAdminSession();
+
     if (container) {
-      container.classList.remove('hidden');
-      container.style.display = 'flex';
+      container.classList.toggle('hidden', !allowed);
+      container.style.display = allowed ? 'flex' : 'none';
     }
     if (btn) {
-      btn.classList.remove('hidden');
-      btn.style.display = 'inline-flex';
+      btn.classList.toggle('hidden', !allowed);
+      btn.style.display = allowed ? 'inline-flex' : 'none';
     }
   }
 
@@ -281,7 +310,7 @@
     if (!found) {
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
     }
-    const foundPhone = normalizePhoneNumber(extractPhone(found));
+    const foundPhone = extractPhone(found);
     if (foundPhone && (!cleanPhone || foundPhone !== cleanPhone)) {
       return { ok: false, message: 'رقم الهاتف لا يطابق الحساب' };
     }
@@ -289,6 +318,14 @@
     if (savedPass && cleanPass !== String(savedPass).trim()) {
       return { ok: false, message: 'كلمة المرور غير صحيحة' };
     }
+
+    setActiveSubscriberSession(cleanCode);
+    if (cleanCode === MASTER_ADMIN_CODE && cleanPhone === normalizePhoneNumber(MASTER_ADMIN_PHONE)) {
+      setAdminSession(true);
+    } else {
+      setAdminSession(false);
+    }
+
     return {
       ok: true,
       tenant: Object.assign({}, found, {
@@ -553,15 +590,18 @@
 
         const localKey = getTenantDataKey(code);
         const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
-        const cleanPayload = normalizeTenantPayload(Object.assign({}, existingTenant || {}, p, {
-          phone: resolvedPhone,
-          store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, { phone: resolvedPhone })
-        }), code);
-        writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
+        if (!existingTenant || Date.parse(r.updated_at || 0) >= Date.parse(existingTenant.updatedAt || 0)) {
+          const cleanPayload = normalizeTenantPayload(Object.assign({}, existingTenant || {}, p, {
+            phone: resolvedPhone,
+            store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, { phone: resolvedPhone })
+          }), code);
+          writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
+        }
       });
 
       const merged = Array.from(byCode.values());
       saveSubscribersMaster(merged);
+      syncAdminUiVisibility();
       return merged;
     } catch (_) {
       return getSubscribersMaster();
@@ -702,6 +742,7 @@
 
         const normalized = normalizeTenantPayload(baseObj, cleanCode);
         writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
+        syncAdminUiVisibility();
         return normalized;
       }
 
@@ -1026,6 +1067,10 @@
   };
 
   global.openAdminDashboard = function () {
+    if (!isMasterAdminAccountActive()) {
+      if (typeof global.showToast === 'function') global.showToast('لوحة الأدمن متاحة لحساب ARAMKY فقط', 'warning');
+      return;
+    }
     setAdminSession(true);
     ensureAdminModalDom();
     renderAdminDashboardContent();
@@ -1040,12 +1085,18 @@
     if (modal) modal.classList.add('hidden');
   };
 
+  if (global.document && typeof global.document.addEventListener === 'function') {
+    global.document.addEventListener('DOMContentLoaded', syncAdminUiVisibility);
+  }
+
   global.ARAMKY_CORE = {
     keys: KEYS,
     tables: TABLES,
     supportPhone: SUPPORT_PHONE,
     whatsappNumber: SUPPORT_WHATSAPP,
     masterCardNumber: MASTER_CARD_NUMBER,
+    masterAdminCode: MASTER_ADMIN_CODE,
+    masterAdminPhone: MASTER_ADMIN_PHONE,
     safeJsonParse,
     readSecureStorage,
     writeSecureStorage,
@@ -1057,6 +1108,7 @@
     getAdminConfig,
     saveAdminConfig,
     verifyAdminPassword,
+    isMasterAdminAccountActive,
     setAdminSession,
     setAdminSessionActive,
     hasAdminSession,
