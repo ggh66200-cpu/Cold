@@ -1,13 +1,12 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '28.4.1';
+  const CORE_VERSION = '28.4.2';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
   const AUTH_SALT = 'ARAMKY_GOLD_OS_V28_SECURE_SALT';
 
-  // بصمات مشفرة/مجزأة لحساب الأدمن المعتمد (المعرّف + رقم الهاتف + كلمة المرور) بدون نص صريح مكشوف
   const MASTER_ADMIN_DIGESTS = Object.freeze({
     codeHash: 'fnv1a64_4f9b2c1a8e7d305b',
     phoneHash: 'fnv1a64_9c3e71b40d2a861f',
@@ -35,7 +34,8 @@
   }
 
   async function computeSha256Hex(input) {
-    const plain = `${AUTH_SALT}::${String(input ?? '').trim()}`;
+    const cleanInput = String(input ?? '').trim();
+    const plain = `${AUTH_SALT}::${cleanInput}`;
     try {
       if (global.crypto && global.crypto.subtle && typeof TextEncoder !== 'undefined') {
         const buf = new TextEncoder().encode(plain);
@@ -44,7 +44,7 @@
         return 'sha256_' + bytes.map(b => b.toString(16).padStart(2, '0')).join('');
       }
     } catch (_) {}
-    return computeDigestSync(plain);
+    return computeDigestSync(cleanInput);
   }
 
   const MASTER_ADMIN_FINGERPRINT = Object.freeze({
@@ -92,6 +92,7 @@
     subscriberSession: 'aramky_subscriber_session_v28',
     tenantsRegistry: 'aramky_tenants_registry_v28',
     subscribersMaster: 'aramky_subscribers_master_v28_3',
+    deletedSubscribers: 'aramky_deleted_subscribers_v28_4',
     supportTickets: 'aramky_support_tickets_v28',
     cloudConfig: 'aramky_cloud_config_v28_3',
     adminConfig: 'aramky_admin_config_v28_3',
@@ -229,6 +230,10 @@
       ? ''
       : resolvedAddress;
 
+    const stableUpdatedAt = (data && typeof data.updatedAt === 'string' && data.updatedAt.trim())
+      ? data.updatedAt.trim()
+      : new Date().toISOString();
+
     const base = {
       code: cleanCode,
       phone: resolvedPhone,
@@ -243,17 +248,21 @@
       inventory: [],
       debts: [],
       logs: [],
+      invoices: [],
       supportTickets: [],
       store: Object.assign({}, storeDefaults, {
         name: safeStoreName,
         phone: resolvedPhone,
         address: safeAddress
       }),
-      updatedAt: new Date().toISOString()
+      updatedAt: stableUpdatedAt
     };
 
     const merged = Object.assign({}, base, data || {});
     merged.code = cleanCode;
+    merged.updatedAt = (data && typeof data.updatedAt === 'string' && data.updatedAt.trim())
+      ? data.updatedAt.trim()
+      : stableUpdatedAt;
     merged.prices = Object.assign({}, base.prices, (data && data.prices) || {});
     merged.store = Object.assign({}, base.store, (data && data.store) || {}, {
       name: safeStoreName,
@@ -264,6 +273,7 @@
     merged.inventory = Array.isArray(merged.inventory) ? merged.inventory : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
+    merged.invoices = Array.isArray(merged.invoices) ? merged.invoices : [];
     merged.supportTickets = Array.isArray(merged.supportTickets) ? merged.supportTickets : [];
     return merged;
   }
@@ -349,6 +359,7 @@
       global.localStorage.removeItem(KEYS.adminSession);
       global.sessionStorage.removeItem('ARAMKY_ADMIN_AUTH_V28_3');
       global.sessionStorage.removeItem('ARAMKY_ADMIN_PROOF_V28_4');
+      global.sessionStorage.removeItem('ARAMKY_ADMIN_OWNER_DIGEST');
     } catch (_) {}
   }
 
@@ -358,6 +369,7 @@
         global.localStorage.setItem(KEYS.adminSession, '1');
         global.sessionStorage.setItem('ARAMKY_ADMIN_AUTH_V28_3', '1');
         global.sessionStorage.setItem('ARAMKY_ADMIN_PROOF_V28_4', MASTER_ADMIN_FINGERPRINT.code);
+        global.sessionStorage.setItem('ARAMKY_ADMIN_OWNER_DIGEST', MASTER_ADMIN_FINGERPRINT.code);
       } else {
         clearAdminSessionFlags();
       }
@@ -418,6 +430,51 @@
     }
   }
 
+  function getDeletedSubscribersMap() {
+    const mapObj = readSecureStorage(KEYS.deletedSubscribers, 'DELETED_SUBS', {});
+    return (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) ? mapObj : {};
+  }
+
+  function saveDeletedSubscribersMap(mapObj) {
+    return writeSecureStorage(KEYS.deletedSubscribers, mapObj && typeof mapObj === 'object' ? mapObj : {}, 'DELETED_SUBS');
+  }
+
+  function markSubscriberDeleted(code, deletedAtIso) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return;
+    const delMap = getDeletedSubscribersMap();
+    delMap[cleanCode] = deletedAtIso || new Date().toISOString();
+    saveDeletedSubscribersMap(delMap);
+    try {
+      global.localStorage.removeItem(getTenantDataKey(cleanCode));
+    } catch (_) {}
+  }
+
+  function clearDeletedSubscriberMark(code) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return;
+    const delMap = getDeletedSubscribersMap();
+    if (Object.prototype.hasOwnProperty.call(delMap, cleanCode)) {
+      delete delMap[cleanCode];
+      saveDeletedSubscribersMap(delMap);
+    }
+  }
+
+  function isSubscriberDeleted(code, remoteUpdatedAt) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return false;
+    const delMap = getDeletedSubscribersMap();
+    const delStamp = delMap[cleanCode];
+    if (!delStamp) return false;
+    const delMs = Date.parse(delStamp) || 0;
+    const remMs = remoteUpdatedAt ? (Date.parse(remoteUpdatedAt) || 0) : 0;
+    if (remMs > delMs) {
+      clearDeletedSubscriberMark(cleanCode);
+      return false;
+    }
+    return true;
+  }
+
   function getTenantsRegistry() {
     const list = readSecureStorage(KEYS.tenantsRegistry, 'REG', []);
     return Array.isArray(list) ? list : [];
@@ -430,27 +487,35 @@
   function getSubscribersMaster() {
     const list = readSecureStorage(KEYS.subscribersMaster, 'SUBSCRIBERS', []);
     if (Array.isArray(list) && list.length) {
-      return list.map(t => Object.assign({}, t, {
-        phone: extractPhone(t)
-      }));
+      return list
+        .filter(t => t && t.code && !isSubscriberDeleted(t.code, t.updatedAt))
+        .map(t => Object.assign({}, t, {
+          code: String(t.code || '').trim().toUpperCase(),
+          phone: extractPhone(t)
+        }));
     }
     const reg = getTenantsRegistry();
-    return Array.isArray(reg) ? reg.map(t => ({
-      code: String(t.code || '').trim().toUpperCase(),
-      name: t.storeName || t.name || t.code,
-      phone: extractPhone(t),
-      pass: t.password || t.pass || '',
-      planType: t.planType || 'monthly',
-      expiresAt: t.expiresAt || '',
-      disabled: String(t.status || '') === 'متوقف',
-      updatedAt: t.updatedAt || new Date().toISOString()
-    })) : [];
+    return Array.isArray(reg) ? reg
+      .filter(t => t && t.code && !isSubscriberDeleted(t.code, t.updatedAt))
+      .map(t => ({
+        code: String(t.code || '').trim().toUpperCase(),
+        name: t.storeName || t.name || t.code,
+        phone: extractPhone(t),
+        pass: t.password || t.pass || '',
+        planType: t.planType || 'monthly',
+        expiresAt: t.expiresAt || '',
+        disabled: String(t.status || '') === 'متوقف',
+        updatedAt: t.updatedAt || new Date().toISOString()
+      })) : [];
   }
 
   function saveSubscribersMaster(list) {
-    const cleanList = (Array.isArray(list) ? list : []).map(s => Object.assign({}, s, {
-      phone: extractPhone(s)
-    }));
+    const cleanList = (Array.isArray(list) ? list : [])
+      .filter(s => s && s.code && !isSubscriberDeleted(s.code, s.updatedAt))
+      .map(s => Object.assign({}, s, {
+        code: String(s.code || '').trim().toUpperCase(),
+        phone: extractPhone(s)
+      }));
     writeSecureStorage(KEYS.subscribersMaster, cleanList, 'SUBSCRIBERS');
     const reg = cleanList.map(s => ({
       code: String(s.code || '').trim().toUpperCase(),
@@ -535,17 +600,21 @@
     };
   }
 
+  function getTicketSignature(item) {
+    if (!item || typeof item !== 'object') return '';
+    return `${item.tenant || ''}|${item.time || item.date || ''}|${item.ref || ''}|${item.msg || item.message || ''}`;
+  }
+
   function pushSupportTicketToAdmin(ticket) {
     const currentSup = readSecureStorage(KEYS.supportTickets, 'SUP', []);
     const currentGlobal = readSecureStorage(KEYS.supportTickets, 'GLOBAL_TICKETS', []);
     const mergedMap = new Map();
     [...(Array.isArray(currentSup) ? currentSup : []), ...(Array.isArray(currentGlobal) ? currentGlobal : [])].forEach(item => {
       if (!item) return;
-      const sig = `${item.tenant || ''}|${item.time || item.date || ''}|${item.ref || ''}|${item.msg || item.message || ''}`;
-      mergedMap.set(sig, item);
+      mergedMap.set(getTicketSignature(item), item);
     });
     if (ticket) {
-      const sig = `${ticket.tenant || ''}|${ticket.time || ticket.date || ''}|${ticket.ref || ''}|${ticket.msg || item.message || ''}`;
+      const sig = getTicketSignature(ticket);
       mergedMap.delete(sig);
     }
     const arr = [ticket, ...Array.from(mergedMap.values())].filter(Boolean);
@@ -561,7 +630,7 @@
     const out = [];
     [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
       if (!item) return;
-      const sig = `${item.tenant || ''}|${item.time || item.date || ''}|${item.ref || ''}|${item.msg || item.message || ''}`;
+      const sig = getTicketSignature(item);
       if (!seen.has(sig)) {
         seen.add(sig);
         out.push(item);
@@ -688,10 +757,14 @@
   }
 
   async function syncSubscriberToSupabase(subscriber) {
-    if (!isSupabaseReady() || !subscriber || !subscriber.code) return false;
+    if (!subscriber || !subscriber.code) return false;
+    const cleanCode = String(subscriber.code).trim().toUpperCase();
+    const stamp = subscriber.updatedAt || new Date().toISOString();
+    clearDeletedSubscriberMark(cleanCode);
+
+    if (!isSupabaseReady()) return false;
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
-    const cleanCode = String(subscriber.code).trim().toUpperCase();
     const isActive = !subscriber.disabled && !isSubscriptionExpired(subscriber);
     const localKey = getTenantDataKey(cleanCode);
     const existingTenant = readSecureStorage(localKey, `TENANT_${cleanCode}`, {});
@@ -706,7 +779,7 @@
         name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || cleanCode,
         phone: subPhone
       }),
-      updatedAt: subscriber.updatedAt || new Date().toISOString()
+      updatedAt: stamp
     }), cleanCode);
 
     writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
@@ -718,7 +791,7 @@
         body: JSON.stringify({
           tenant_code: cleanCode,
           payload: normalized,
-          updated_at: new Date().toISOString()
+          updated_at: stamp
         })
       });
       return res.ok;
@@ -727,15 +800,47 @@
     }
   }
 
-  async function pullSubscribersFromSupabase() {
-    if (!isSupabaseReady()) return getSubscribersMaster();
+  async function deleteSubscriberFromSupabase(code) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return false;
+    const nowIso = new Date().toISOString();
+    markSubscriberDeleted(cleanCode, nowIso);
+
+    const remaining = getSubscribersMaster().filter(s => String(s.code || '').trim().toUpperCase() !== cleanCode);
+    saveSubscribersMaster(remaining);
+
+    if (!isSupabaseReady()) return true;
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
+    const col = tableName === TABLES.storesData ? 'tenant_code' : (tableName === TABLES.ledger ? 'store_code' : 'code');
+    try {
+      const res = await fetch(
+        `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?${col}=eq.${encodeURIComponent(cleanCode)}`,
+        {
+          method: 'DELETE',
+          headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=minimal' })
+        }
+      );
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function pullSubscribersFromSupabase() {
     const localList = getSubscribersMaster();
+    if (!isSupabaseReady()) return localList;
+    const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
     const byCode = new Map();
 
     localList.forEach(item => {
-      if (item && item.code) byCode.set(String(item.code).trim().toUpperCase(), item);
+      if (item && item.code) {
+        const cleanCode = String(item.code).trim().toUpperCase();
+        if (!isSubscriberDeleted(cleanCode, item.updatedAt)) {
+          byCode.set(cleanCode, Object.assign({}, item, { code: cleanCode }));
+        }
+      }
     });
 
     try {
@@ -743,19 +848,23 @@
         `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?select=tenant_code,payload,updated_at&order=updated_at.desc`,
         { method: 'GET', headers: getSupabaseHeaders(cfg) }
       );
-      if (!res.ok) return getSubscribersMaster();
+      if (!res.ok) return Array.from(byCode.values());
       const rows = await res.json();
-      if (!Array.isArray(rows)) return getSubscribersMaster();
+      if (!Array.isArray(rows)) return Array.from(byCode.values());
 
       rows.forEach(r => {
         const code = String((r && r.tenant_code) || '').trim().toUpperCase();
         if (!code) return;
         const p = (r && r.payload && typeof r.payload === 'object') ? r.payload : {};
+        const remoteStamp = r.updated_at || p.updatedAt || '';
+        if (isSubscriberDeleted(code, remoteStamp)) return;
+
         const prev = byCode.get(code) || {};
         const expStr = p.expiryDate || p.expiresAt || prev.expiresAt || '';
         const isDisabled = String(p.status || '').trim() === 'متوقف' || Boolean(prev.disabled);
         const cloudPhone = extractPhone(p);
         const resolvedPhone = cloudPhone || extractPhone(prev) || '';
+        const stableStamp = remoteStamp || prev.updatedAt || new Date().toISOString();
 
         byCode.set(code, Object.assign({}, prev, {
           code,
@@ -765,15 +874,16 @@
           planType: p.planType || prev.planType || 'monthly',
           expiresAt: expStr ? String(expStr).slice(0, 10) : '',
           disabled: isDisabled,
-          created_at: r.updated_at || p.updatedAt || prev.created_at || new Date().toISOString(),
-          updatedAt: r.updated_at || p.updatedAt || new Date().toISOString()
+          created_at: prev.created_at || stableStamp,
+          updatedAt: stableStamp
         }));
 
         const localKey = getTenantDataKey(code);
         const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
-        if (!existingTenant || Date.parse(r.updated_at || 0) >= Date.parse(existingTenant.updatedAt || 0)) {
+        if (!existingTenant || (Date.parse(remoteStamp || 0) || 0) >= (Date.parse((existingTenant && existingTenant.updatedAt) || 0) || 0)) {
           const cleanPayload = normalizeTenantPayload(Object.assign({}, existingTenant || {}, p, {
             phone: resolvedPhone,
+            updatedAt: (existingTenant && existingTenant.updatedAt) || stableStamp,
             store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, { phone: resolvedPhone })
           }), code);
           writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
@@ -785,7 +895,7 @@
       syncAdminUiVisibility();
       return merged;
     } catch (_) {
-      return getSubscribersMaster();
+      return Array.from(byCode.values());
     }
   }
 
@@ -924,6 +1034,9 @@
         const bestPhone = extractPhone(cloudPayload) || (subMatch && extractPhone(subMatch)) || extractPhone(localPayload) || '';
         baseObj.phone = bestPhone;
         baseObj.store = Object.assign({}, baseObj.store || {}, { phone: bestPhone });
+        baseObj.updatedAt = (localPayload && localPayload.updatedAt && localTime > cloudTime)
+          ? localPayload.updatedAt
+          : (cloudUpdatedAt || (cloudPayload && cloudPayload.updatedAt) || (localPayload && localPayload.updatedAt) || new Date().toISOString());
 
         const normalized = normalizeTenantPayload(baseObj, cleanCode);
         writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
@@ -945,6 +1058,7 @@
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return false;
     const normalized = normalizeTenantPayload(payload, cleanCode);
+    const stamp = normalized.updatedAt || new Date().toISOString();
     const isStoresDataTable = tableName === TABLES.storesData;
     const isSubscribersTable = tableName === TABLES.subscribers;
     const isLedgerTable = tableName === TABLES.ledger;
@@ -953,7 +1067,7 @@
     let bodyPayload = {
       code: cleanCode,
       data: normalized,
-      updated_at: new Date().toISOString()
+      updated_at: stamp
     };
 
     if (isStoresDataTable) {
@@ -961,7 +1075,7 @@
       bodyPayload = {
         tenant_code: cleanCode,
         payload: normalized,
-        updated_at: new Date().toISOString()
+        updated_at: stamp
       };
     } else if (isSubscribersTable) {
       conflictCol = 'code';
@@ -971,7 +1085,7 @@
         phone: extractPhone(normalized),
         expires_date: normalized.expiryDate || null,
         active: String(normalized.status || 'نشط') !== 'متوقف',
-        created_at: normalized.updatedAt || new Date().toISOString()
+        created_at: stamp
       };
     } else if (isLedgerTable) {
       const latest = normalized.debts && normalized.debts[0];
@@ -1200,6 +1314,8 @@
       if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
       return;
     }
+    const nowIso = new Date().toISOString();
+    clearDeletedSubscriberMark(code);
     const list = getSubscribersMaster();
     const idx = list.findIndex(t => String(t.code || '').trim().toUpperCase() === code);
     const record = {
@@ -1210,7 +1326,7 @@
       planType: 'monthly',
       expiresAt: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
       disabled: false,
-      updatedAt: new Date().toISOString()
+      updatedAt: nowIso
     };
     if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
     else list.unshift(record);
@@ -1221,6 +1337,7 @@
     const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
       code,
       phone,
+      updatedAt: nowIso,
       store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
         name: storeName,
         phone
@@ -1240,15 +1357,18 @@
     if (!hasAdminSession()) return;
     const list = getSubscribersMaster();
     if (!list[idx]) return;
+    const nowIso = new Date().toISOString();
     const nextDisabled = !Boolean(list[idx].disabled);
     const nextStatus = nextDisabled ? 'متوقف' : 'نشط';
     list[idx].disabled = nextDisabled;
+    list[idx].updatedAt = nowIso;
     saveSubscribersMaster(list);
     syncSubscriberToSupabase(list[idx]).catch(() => {});
     const tKey = getTenantDataKey(list[idx].code);
     const tData = readSecureStorage(tKey, `TENANT_${list[idx].code}`, null);
     if (tData) {
       tData.status = nextStatus;
+      tData.updatedAt = nowIso;
       writeSecureStorage(tKey, tData, `TENANT_${list[idx].code}`);
       syncTenantToSupabase(list[idx].code, tData).catch(() => {});
     }
@@ -1325,6 +1445,10 @@
     listStoredTenantCodes,
     setActiveSubscriberSession,
     syncAdminUiVisibility,
+    getDeletedSubscribersMap,
+    markSubscriberDeleted,
+    clearDeletedSubscriberMark,
+    isSubscriberDeleted,
     getTenantsRegistry,
     saveTenantsRegistry,
     getSubscribersMaster,
@@ -1342,6 +1466,7 @@
     syncTenantToSupabase,
     pullSubscribersFromSupabase,
     syncSubscriberToSupabase,
+    deleteSubscriberFromSupabase,
     pullCustomerLedgerFromSupabase,
     syncLedgerEntryToSupabase,
     testSupabaseConnection,
