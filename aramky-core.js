@@ -73,15 +73,39 @@
     }
   }
 
+  function normalizePhoneNumber(phone) {
+    const digits = String(phone || '').replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('00964')) {
+      const rest = digits.slice(5);
+      return rest.startsWith('0') ? rest : `0${rest}`;
+    }
+    if (digits.startsWith('964') && digits.length >= 12) {
+      const rest = digits.slice(3);
+      return rest.startsWith('0') ? rest : `0${rest}`;
+    }
+    if (digits.length === 10 && digits.startsWith('7')) {
+      return `0${digits}`;
+    }
+    return digits;
+  }
+
   function extractPhone(obj) {
     if (!obj || typeof obj !== 'object') return '';
-    const raw =
-      obj.phone ||
-      (obj.store && obj.store.phone) ||
-      obj.whatsapp ||
-      (obj.store && obj.store.whatsapp) ||
-      '';
-    return String(raw || '').trim();
+    const candidates = [
+      obj.phone,
+      obj.store && obj.store.phone,
+      obj.subscriberPhone,
+      obj.mobile,
+      obj.store && obj.store.mobile,
+      obj.whatsapp,
+      obj.store && obj.store.whatsapp
+    ];
+    for (const c of candidates) {
+      const clean = normalizePhoneNumber(c);
+      if (clean) return clean;
+    }
+    return '';
   }
 
   function normalizeTenantPayload(data, code) {
@@ -250,15 +274,15 @@
 
   function authenticateSubscriber(code, phone, pass) {
     const cleanCode = String(code || '').trim().toUpperCase();
-    const cleanPhone = String(phone || '').replace(/\D+/g, '').replace(/^964/, '0');
+    const cleanPhone = normalizePhoneNumber(phone);
     const cleanPass = String(pass || '').trim();
     const pool = getSubscribersMaster();
     const found = pool.find(t => String(t.code || '').toUpperCase() === cleanCode);
     if (!found) {
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
     }
-    const foundPhone = String(extractPhone(found) || '').replace(/\D+/g, '').replace(/^964/, '0');
-    if (foundPhone && cleanPhone && foundPhone !== cleanPhone) {
+    const foundPhone = normalizePhoneNumber(extractPhone(found));
+    if (foundPhone && (!cleanPhone || foundPhone !== cleanPhone)) {
       return { ok: false, message: 'رقم الهاتف لا يطابق الحساب' };
     }
     const savedPass = found.pass || found.password;
@@ -268,7 +292,7 @@
     return {
       ok: true,
       tenant: Object.assign({}, found, {
-        phone: extractPhone(found),
+        phone: foundPhone || cleanPhone,
         storeName: found.name || found.storeName || found.code,
         status: found.disabled ? 'متوقف' : 'نشط'
       })
@@ -512,7 +536,8 @@
         const prev = byCode.get(code) || {};
         const expStr = p.expiryDate || p.expiresAt || prev.expiresAt || '';
         const isDisabled = String(p.status || '').trim() === 'متوقف' || Boolean(prev.disabled);
-        const resolvedPhone = extractPhone(p) || extractPhone(prev) || '';
+        const cloudPhone = extractPhone(p);
+        const resolvedPhone = cloudPhone || extractPhone(prev) || '';
 
         byCode.set(code, Object.assign({}, prev, {
           code,
@@ -528,13 +553,11 @@
 
         const localKey = getTenantDataKey(code);
         const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
-        if (!existingTenant || Date.parse(r.updated_at || 0) >= Date.parse(existingTenant.updatedAt || 0)) {
-          const cleanPayload = normalizeTenantPayload(Object.assign({}, p, {
-            phone: resolvedPhone,
-            store: Object.assign({}, (p && p.store) || {}, { phone: resolvedPhone })
-          }), code);
-          writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
-        }
+        const cleanPayload = normalizeTenantPayload(Object.assign({}, existingTenant || {}, p, {
+          phone: resolvedPhone,
+          store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, { phone: resolvedPhone })
+        }), code);
+        writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
       });
 
       const merged = Array.from(byCode.values());
@@ -552,7 +575,7 @@
     const body = {
       store_code: cleanStore,
       customer_name: String(entry.customer || entry.customer_name || '').trim() || 'زبون',
-      customer_phone: String(entry.phone || entry.customer_phone || '').trim(),
+      customer_phone: normalizePhoneNumber(entry.phone || entry.customer_phone || ''),
       tx_type: String(entry.type || entry.tx_type || 'حركة').trim(),
       tx_details: String(entry.notes || entry.tx_details || entry.details || '').trim(),
       total_amount: Number(entry.amount !== undefined ? entry.amount : (entry.total_amount || 0)) || 0,
@@ -671,6 +694,11 @@
         if (cloudTime >= localTime && Array.isArray(cloudPayload.logs) && cloudPayload.logs.length) {
           baseObj.logs = cloudPayload.logs;
         }
+
+        const subMatch = getSubscribersMaster().find(s => String(s.code || '').toUpperCase() === cleanCode);
+        const bestPhone = extractPhone(cloudPayload) || (subMatch && extractPhone(subMatch)) || extractPhone(localPayload) || '';
+        baseObj.phone = bestPhone;
+        baseObj.store = Object.assign({}, baseObj.store || {}, { phone: bestPhone });
 
         const normalized = normalizeTenantPayload(baseObj, cleanCode);
         writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
@@ -938,7 +966,7 @@
     const phoneInp = global.document.getElementById('adm-new-phone');
     const code = (codeInp && codeInp.value || '').trim().toUpperCase();
     const storeName = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
-    const phone = (phoneInp && phoneInp.value || '').trim();
+    const phone = normalizePhoneNumber(phoneInp && phoneInp.value || '');
     if (!code) {
       if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
       return;
@@ -1024,6 +1052,7 @@
     getTenantDataKey,
     getCustomerLedgerKey,
     encodeCatalogRef,
+    normalizePhoneNumber,
     normalizeTenantPayload,
     getAdminConfig,
     saveAdminConfig,
