@@ -255,6 +255,16 @@
     }
   };
 
+  function buildReversePhrases(lang) {
+    const srcMap = PHRASES[lang] || {};
+    const rev = {};
+    Object.keys(srcMap).forEach(arText => {
+      const translated = srcMap[arText];
+      if (translated) rev[translated.trim()] = arText;
+    });
+    return rev;
+  }
+
   function getLanguage() {
     try {
       const saved = global.localStorage.getItem(STORAGE_KEY);
@@ -283,16 +293,27 @@
   function t(key, lang) {
     const active = lang || getLanguage();
     const dict = DICTS[active] || DICTS.ar;
-    return dict[key] !== undefined ? dict[key] : (DICTS.ar[key] !== undefined ? DICTS.ar[key] : key);
+    if (dict[key] !== undefined) return dict[key];
+    if (DICTS.ar[key] !== undefined) return DICTS.ar[key];
+    if (active !== 'ar' && PHRASES[active] && PHRASES[active][key]) {
+      return PHRASES[active][key];
+    }
+    return key;
   }
 
   function translateTextValue(text, lang) {
-    if (!text) return text;
-    if (lang === 'ar') return text;
+    if (!text || typeof text !== 'string') return text;
+    const trimmed = text.trim();
+    if (!trimmed) return text;
+    if (lang === 'ar') {
+      const revKu = buildReversePhrases('ku');
+      const revEn = buildReversePhrases('en');
+      const found = revKu[trimmed] || revEn[trimmed];
+      return found ? text.replace(trimmed, found) : text;
+    }
     const map = PHRASES[lang] || {};
-    const trimmed = String(text).trim();
     if (map[trimmed]) {
-      return String(text).replace(trimmed, map[trimmed]);
+      return text.replace(trimmed, map[trimmed]);
     }
     return text;
   }
@@ -310,7 +331,7 @@
       if (el) el.textContent = dict[id];
     });
 
-    if (global.document && global.document.body && active !== 'ar') {
+    if (global.document && global.document.body) {
       const walker = global.document.createTreeWalker(
         global.document.body,
         NodeFilter.SHOW_TEXT,
