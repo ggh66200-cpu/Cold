@@ -77,16 +77,16 @@
       </div>
       <form id="admin-login-form" class="space-y-3.5 text-xs">
         <div>
-          <label class="block font-bold text-slate-300 mb-1.5">اسم / كود الحساب المعتمد</label>
-          <input id="admin-account-input" type="text" autocomplete="username" placeholder="أدخل كود الحساب..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono uppercase outline-none text-white" />
+          <label class="block font-bold text-slate-300 mb-1.5">معرّف الحساب المعتمد</label>
+          <input id="admin-account-input" type="text" autocomplete="username" placeholder="أدخل معرّف الحساب" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono uppercase outline-none text-white" />
         </div>
         <div>
           <label class="block font-bold text-slate-300 mb-1.5">رقم الهاتف المرتبط بالحساب</label>
-          <input id="admin-phone-input" type="tel" autocomplete="tel" placeholder="أدخل رقم الهاتف..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono outline-none text-white" />
+          <input id="admin-phone-input" type="tel" autocomplete="tel" placeholder="أدخل رقم الهاتف" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono outline-none text-white" />
         </div>
         <div>
           <label class="block font-bold text-slate-300 mb-1.5">كلمة مرور الحساب / الإدارة</label>
-          <input id="admin-pass-input" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono outline-none text-white" />
+          <input id="admin-pass-input" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono outline-none text-white" />
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-l from-amber-500 to-gold text-slate-950 font-black text-sm hover:opacity-95 transition cursor-pointer">
           دخول لوحة التحكم
@@ -172,23 +172,23 @@
         <form id="subscriber-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">كود الاشتراك (مثال: GOLD-101)</label>
-              <input id="sub-code" type="text" required placeholder="GOLD-101" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono uppercase outline-none text-white" />
+              <label class="block text-slate-300 font-bold mb-1">كود الاشتراك</label>
+              <input id="sub-code" type="text" required placeholder="أدخل كود الاشتراك" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono uppercase outline-none text-white" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">اسم المحل أو الصائغ</label>
-              <input id="sub-name" type="text" required placeholder="صياغة ومجوهرات النواة" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 outline-none text-white" />
+              <input id="sub-name" type="text" required placeholder="أدخل اسم المعرض" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 outline-none text-white" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">رقم الهاتف / واتساب</label>
-              <input id="sub-phone" type="text" placeholder="07700000000" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="sub-phone" type="text" placeholder="أدخل رقم الهاتف" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">كلمة مرور الحساب</label>
-              <input id="sub-pass" type="text" placeholder="رمز الحساب" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="sub-pass" type="text" placeholder="أدخل رمز الحساب" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
           </div>
 
@@ -238,7 +238,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">Supabase Project URL</label>
-              <input id="cfg-supabase-url" type="url" placeholder="https://xxxx.supabase.co" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="cfg-supabase-url" type="url" placeholder="https://project.supabase.co" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">اسم جدول Supabase</label>
@@ -248,17 +248,17 @@
 
           <div>
             <label class="block text-slate-300 font-bold mb-1">Supabase Anon / Public Key</label>
-            <input id="cfg-supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+            <input id="cfg-supabase-key" type="password" placeholder="أدخل مفتاح الوصول العام" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">رابط سيرفر Render (اختياري)</label>
-              <input id="cfg-render-url" type="url" placeholder="https://your-app.onrender.com" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="cfg-render-url" type="url" placeholder="https://service.onrender.com" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">رمز مرور الأدمن الجديد</label>
-              <input id="cfg-admin-pass" type="password" placeholder="أدخل رمز الإدارة..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <input id="cfg-admin-pass" type="password" placeholder="أدخل رمز الإدارة" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
           </div>
 
@@ -315,41 +315,27 @@
   <script src="./aramky-core.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
-    const PRIVILEGED_ACCOUNT = Object.freeze({
-      code: 'ARAMKY',
-      phone: '07801103129',
-      pass: 'Waadsdsd'
-    });
-    const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_CODE';
+    const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_DIGEST';
     let subCountdownTimer = null;
 
     function normalizePhoneDigits(val) {
-      return String(val || '').replace(/\D+/g, '');
+      return CORE && typeof CORE.normalizePhoneNumber === 'function'
+        ? CORE.normalizePhoneNumber(val)
+        : String(val || '').replace(/\D+/g, '');
     }
 
     function isPrivilegedCredentialMatch(codeVal, phoneVal, passVal) {
-      const cleanCode = String(codeVal || '').trim().toUpperCase();
-      const cleanPhone = normalizePhoneDigits(phoneVal);
-      const cleanPass = String(passVal || '').trim();
-      const targetPhone = normalizePhoneDigits(PRIVILEGED_ACCOUNT.phone);
-
-      const codeOk = cleanCode === PRIVILEGED_ACCOUNT.code;
-      const phoneOk = cleanPhone === targetPhone;
-      const passOk = cleanPass === PRIVILEGED_ACCOUNT.pass
-        || cleanPass.toLowerCase() === PRIVILEGED_ACCOUNT.pass.toLowerCase()
-        || (CORE && typeof CORE.verifyAdminPassword === 'function' && CORE.verifyAdminPassword(cleanPass));
-
-      return Boolean(codeOk && phoneOk && passOk);
+      if (!CORE || typeof CORE.verifyMasterAdminCredentials !== 'function') return false;
+      return CORE.verifyMasterAdminCredentials(codeVal, phoneVal, passVal);
     }
 
     function hasPrivilegedAdminAccess() {
       if (!CORE || !CORE.hasAdminSession || !CORE.hasAdminSession()) return false;
-      const ownerCode = String(sessionStorage.getItem(ADMIN_SESSION_OWNER_KEY) || '').trim().toUpperCase();
-      if (ownerCode === PRIVILEGED_ACCOUNT.code) return true;
-      const activeSession = typeof CORE.getActiveSubscriberSession === 'function'
-        ? String(CORE.getActiveSubscriberSession() || '').trim().toUpperCase()
-        : '';
-      return activeSession === PRIVILEGED_ACCOUNT.code;
+      const ownerDigest = String(sessionStorage.getItem(ADMIN_SESSION_OWNER_KEY) || '').trim();
+      if (ownerDigest && CORE.adminDigests && ownerDigest === CORE.adminDigests.codeHash) {
+        return true;
+      }
+      return Boolean(CORE.isMasterAdminAccountActive && CORE.isMasterAdminAccountActive());
     }
 
     function syncPrivilegedVisibility() {
@@ -360,7 +346,7 @@
         restrictedBox.classList.toggle('hidden', !allowed);
       }
       if (badge) {
-        badge.textContent = allowed ? `${PRIVILEGED_ACCOUNT.code} (${PRIVILEGED_ACCOUNT.phone})` : 'غير مخول';
+        badge.textContent = allowed ? 'جلسة أدمن موثّقة' : 'غير مخوّل';
       }
     }
 
@@ -483,7 +469,7 @@
       const randPass = Math.floor(100000 + Math.random() * 900000);
       const codeInput = document.getElementById('sub-code');
       const passInput = document.getElementById('sub-pass');
-      if (codeInput) codeInput.value = `GOLD-${randNum}`;
+      if (codeInput) codeInput.value = `STORE-${randNum}`;
       if (passInput) passInput.value = String(randPass);
       if (!document.getElementById('sub-expiry')?.value) {
         applySubscriptionPlan('monthly');
@@ -494,8 +480,8 @@
       if (CORE && typeof CORE.setAdminSession === 'function') {
         CORE.setAdminSession(Boolean(val));
       }
-      if (val) {
-        sessionStorage.setItem(ADMIN_SESSION_OWNER_KEY, PRIVILEGED_ACCOUNT.code);
+      if (val && CORE && CORE.adminDigests) {
+        sessionStorage.setItem(ADMIN_SESSION_OWNER_KEY, CORE.adminDigests.codeHash);
       } else {
         sessionStorage.removeItem(ADMIN_SESSION_OWNER_KEY);
       }
@@ -554,10 +540,10 @@
       }
 
       if (CORE && typeof CORE.setActiveSubscriberSession === 'function') {
-        CORE.setActiveSubscriberSession(PRIVILEGED_ACCOUNT.code);
+        CORE.setActiveSubscriberSession(codeInput.toUpperCase());
       }
       setAdminAuthenticated(true);
-      showAdminToast('تم تسجيل الدخول إلى لوحة الإدارة لحساب ARAMKY', 'success');
+      showAdminToast('تم تسجيل الدخول إلى لوحة الإدارة بنجاح', 'success');
       await unlockAdminWorkspace();
     });
 
@@ -621,7 +607,7 @@
       }
       const code = document.getElementById('sub-code').value.trim().toUpperCase();
       const name = document.getElementById('sub-name').value.trim();
-      const phone = document.getElementById('sub-phone').value.trim();
+      const phone = normalizePhoneDigits(document.getElementById('sub-phone').value.trim());
       const pass = document.getElementById('sub-pass').value.trim() || '1234';
       const planType = document.getElementById('sub-plan-type').value || 'monthly';
       const expiresAt = document.getElementById('sub-expiry').value || computeExpiryDateByPlan(planType);
@@ -769,7 +755,7 @@
     }
 
     function deleteSupportTicket(ticketIndex) {
-      if (!CORE) return;
+      if (!CORE || !hasPrivilegedAdminAccess()) return;
       const tickets = CORE.getAdminSupportTickets();
       if (!Array.isArray(tickets) || !tickets[ticketIndex]) return;
       tickets.splice(ticketIndex, 1);
@@ -780,7 +766,7 @@
     }
 
     function clearAllTickets() {
-      if (!CORE) return;
+      if (!CORE || !hasPrivilegedAdminAccess()) return;
       CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'GLOBAL_TICKETS');
       CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'SUP');
       renderAdminTickets();
@@ -916,6 +902,8 @@
         }
         if (hasPrivilegedAdminAccess()) {
           await unlockAdminWorkspace();
+        } else {
+          syncPrivilegedVisibility();
         }
       } catch (_) {}
     })();
