@@ -361,7 +361,7 @@
       ).trim()
     };
 
-    const endpoints = ['/api/cloud-config', '/api/config', '/config', '/env.json'];
+    const endpoints = ['/api/config', '/config', '/env.json'];
     let remote = {};
 
     for (const ep of endpoints) {
@@ -428,20 +428,31 @@
     const cfg = getCloudConfig();
     const cleanCode = String(subscriber.code).trim().toUpperCase();
     const isActive = !subscriber.disabled && !isSubscriptionExpired(subscriber);
-    const body = {
+    const localKey = getTenantDataKey(cleanCode);
+    const existingTenant = readSecureStorage(localKey, `TENANT_${cleanCode}`, {});
+    const normalized = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
       code: cleanCode,
-      name: subscriber.name || cleanCode,
-      phone: subscriber.phone || '',
-      password: subscriber.pass || subscriber.password || '1234',
-      expires_date: subscriber.expiresAt || subscriber.expiryDate || null,
-      active: isActive,
-      created_at: subscriber.created_at || subscriber.updatedAt || new Date().toISOString()
-    };
+      status: isActive ? 'نشط' : 'متوقف',
+      planType: subscriber.planType || 'monthly',
+      expiryDate: subscriber.expiresAt || subscriber.expiryDate || (existingTenant && existingTenant.expiryDate) || '',
+      store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
+        name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || cleanCode,
+        phone: subscriber.phone || (existingTenant && existingTenant.store && existingTenant.store.phone) || SUPPORT_PHONE
+      }),
+      updatedAt: subscriber.updatedAt || new Date().toISOString()
+    }), cleanCode);
+
+    writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
+
     try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.subscribers}?on_conflict=code`, {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.storesData}?on_conflict=tenant_code`, {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates' }),
-        body: JSON.stringify(body)
+        body: JSON.stringify({
+          tenant_code: cleanCode,
+          payload: normalized,
+          updated_at: new Date().toISOString()
+        })
       });
       return res.ok;
     } catch (_) {
@@ -452,37 +463,48 @@
   async function pullSubscribersFromSupabase() {
     if (!isSupabaseReady()) return getSubscribersMaster();
     const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
+    const localList = getSubscribersMaster();
+    const byCode = new Map();
+
+    localList.forEach(item => {
+      if (item && item.code) byCode.set(String(item.code).trim().toUpperCase(), item);
+    });
+
     try {
       const res = await fetch(
-        `${cfg.supabaseUrl}/rest/v1/${TABLES.subscribers}?select=code,name,phone,password,expires_date,active,created_at&order=created_at.desc`,
+        `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?select=tenant_code,payload,updated_at&order=updated_at.desc`,
         { method: 'GET', headers: getSupabaseHeaders(cfg) }
       );
       if (!res.ok) return getSubscribersMaster();
       const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length) return getSubscribersMaster();
-
-      const localList = getSubscribersMaster();
-      const byCode = new Map();
-      localList.forEach(item => {
-        if (item && item.code) byCode.set(String(item.code).toUpperCase(), item);
-      });
+      if (!Array.isArray(rows)) return getSubscribersMaster();
 
       rows.forEach(r => {
-        if (!r || !r.code) return;
-        const code = String(r.code).trim().toUpperCase();
+        const code = String((r && r.tenant_code) || '').trim().toUpperCase();
+        if (!code) return;
+        const p = (r && r.payload && typeof r.payload === 'object') ? r.payload : {};
         const prev = byCode.get(code) || {};
-        const expStr = r.expires_date ? String(r.expires_date).slice(0, 10) : (prev.expiresAt || '');
-        const isDisabled = r.active === false;
+        const expStr = p.expiryDate || p.expiresAt || prev.expiresAt || '';
+        const isDisabled = String(p.status || '').trim() === 'متوقف' || Boolean(prev.disabled);
+
         byCode.set(code, Object.assign({}, prev, {
           code,
-          name: r.name || prev.name || code,
-          phone: r.phone || prev.phone || '',
-          pass: r.password || prev.pass || '1234',
-          expiresAt: expStr,
+          name: (p.store && p.store.name) || p.name || prev.name || code,
+          phone: (p.store && p.store.phone) || p.phone || prev.phone || '',
+          pass: p.pass || p.password || prev.pass || '1234',
+          planType: p.planType || prev.planType || 'monthly',
+          expiresAt: expStr ? String(expStr).slice(0, 10) : '',
           disabled: isDisabled,
-          created_at: r.created_at || prev.created_at || new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          created_at: r.updated_at || p.updatedAt || prev.created_at || new Date().toISOString(),
+          updatedAt: r.updated_at || p.updatedAt || new Date().toISOString()
         }));
+
+        const localKey = getTenantDataKey(code);
+        const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
+        if (!existingTenant || Date.parse(r.updated_at || 0) >= Date.parse(existingTenant.updatedAt || 0)) {
+          writeSecureStorage(localKey, normalizeTenantPayload(p, code), `TENANT_${code}`);
+        }
       });
 
       const merged = Array.from(byCode.values());
