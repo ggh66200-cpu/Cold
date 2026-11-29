@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<title>ARAMKY Gold OS v28.3 | نظام إدارة صياغة الذهب</title>
+<title>ARAMKY Gold OS | نظام إدارة صياغة الذهب</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="aramky-core.js"></script>
@@ -73,7 +73,7 @@ button, a, [role="button"] { touch-action: manipulation; }
     <div class="w-80 h-80 rounded-full bg-amber-500/10 blur-3xl"></div>
   </div>
   <div class="relative z-10 text-[11px] font-bold tracking-wider text-amber-300/75">
-    ARAMKY GOLD OS • v28.3
+    ARAMKY GOLD OS
   </div>
   <div class="relative z-10 flex flex-col items-center">
     <img
@@ -90,7 +90,7 @@ button, a, [role="button"] { touch-action: manipulation; }
       أرامكي للحلول الرقمية | ARAMKY
     </p>
     <p class="text-[11px] text-amber-400/75">
-      فرع نواة الذهب • جاري تهيئة النظام وتحديث النسخة
+      فرع نواة الذهب • جاري تهيئة النظام ومزامنة البيانات
     </p>
   </div>
 </div>
@@ -409,7 +409,7 @@ button, a, [role="button"] { touch-action: manipulation; }
       <img id="header-store-logo" src="icon.png" onerror="handleBrandImageError(this)" class="w-full h-full object-cover bg-darkbg">
     </div>
     <div>
-      <h1 class="font-black text-lg text-gold flex items-center gap-2"><span id="header-store-name">ARAMKY</span><span id="aramky-install-badge" class="text-[10px] bg-gold/20 text-gold px-2.5 py-0.5 rounded-full border border-gold/40">⚜️ أرامكي v28.3</span></h1>
+      <h1 class="font-black text-lg text-gold flex items-center gap-2"><span id="header-store-name">ARAMKY</span><span id="aramky-install-badge" class="text-[10px] bg-gold/20 text-gold px-2.5 py-0.5 rounded-full border border-gold/40">⚜️ أرامكي</span></h1>
       <p class="text-xs text-slate-400 flex items-center gap-2"><span id="header-sub-status" class="text-emerald-400 font-bold">نشط</span> | <span id="header-tenant-id" class="font-mono text-gold">REF: ARAMKY</span></p>
     </div>
   </div>
@@ -1254,9 +1254,14 @@ button, a, [role="button"] { touch-action: manipulation; }
 
 <script>
 const CORE = window.ARAMKY_CORE;
-const I18N = window.ARAMKY_I18N;
+const I18N = window.ARAMKY_I18N || {
+  getLanguage: () => 'ar',
+  cycleLanguage: () => 'ar',
+  applyLanguageToDom: () => {},
+  t: key => (key === 'statusLocked' ? 'متوقف' : 'نشط')
+};
 
-let activeTenantCode = 'ARAMKY';
+let activeTenantCode = '';
 let currentDayFilter = 'الكل';
 let customDateFilter = '';
 let currentLogCategory = 'all';
@@ -1271,33 +1276,7 @@ let inventoryAdminTapCount = 0;
 let inventoryAdminTapTimer = null;
 let deferredInstallPrompt = null;
 
-let appData = {
-  code: 'ARAMKY',
-  status: 'نشط',
-  planType: 'monthly',
-  expiryDate: '',
-  cash: 0,
-  usd: 0,
-  zain: 0,
-  makingProfit: 0,
-  prices: { usd: 150000, m24: 640000, m22: 585000, m21: 560000, m18: 480000, m9: 240000 },
-  inventory: [],
-  debts: [],
-  logs: [],
-  supportTickets: [],
-  store: {
-    name: 'ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب',
-    phone: '07766083622',
-    address: 'بغداد — سوق الكاظمية',
-    openTime: '09:00 صباحاً',
-    closeTime: '09:00 مساءً',
-    bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
-    logo: 'icon.png',
-    cover: 'icon.png'
-  },
-  updatedAt: new Date().toISOString()
-};
-
+let appData = CORE.normalizeTenantPayload({}, '');
 let cartItems = [];
 let currencyMode = 'iraqi';
 let invoiceTemplate = 'detailed';
@@ -1377,6 +1356,7 @@ function getUsdRatePerDollar() {
 }
 
 function saveTenantData(syncCloud = true) {
+  if (!activeTenantCode) return;
   appData.code = activeTenantCode;
   appData.updatedAt = new Date().toISOString();
   const normalized = CORE.normalizeTenantPayload(appData, activeTenantCode);
@@ -1389,7 +1369,8 @@ function saveTenantData(syncCloud = true) {
 }
 
 function loadTenantData(code) {
-  const clean = String(code || 'ARAMKY').trim().toUpperCase();
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return appData;
   activeTenantCode = clean;
   CORE.setActiveSubscriberSession(clean);
   const key = CORE.getTenantDataKey(clean);
@@ -1399,8 +1380,8 @@ function loadTenantData(code) {
 }
 
 async function hydrateTenantFromCloud(code) {
-  const clean = String(code || activeTenantCode || 'ARAMKY').trim().toUpperCase();
-  if (!CORE.isSupabaseReady()) return appData;
+  const clean = String(code || activeTenantCode || '').trim().toUpperCase();
+  if (!clean || !CORE.isSupabaseReady()) return appData;
   if (typeof CORE.pullSubscribersFromSupabase === 'function') {
     await CORE.pullSubscribersFromSupabase().catch(() => {});
   }
@@ -1411,7 +1392,7 @@ async function hydrateTenantFromCloud(code) {
     }
   }
   const subs = typeof CORE.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
-  const subMatch = subs.find(s => String(s.code || '').toUpperCase() === clean);
+  const subMatch = subs.find(s => String(s.code || '').trim().toUpperCase() === clean);
   if (subMatch) {
     if (subMatch.name) appData.store.name = subMatch.name;
     if (subMatch.phone) appData.store.phone = subMatch.phone;
@@ -1426,10 +1407,11 @@ async function hydrateTenantFromCloud(code) {
 }
 
 function checkSubscriptionLockState() {
+  if (!activeTenantCode) return;
   const lockScreen = document.getElementById('subscription-lock-screen');
   const infoEl = document.getElementById('locked-tenant-info');
   const subs = typeof CORE.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
-  const subRecord = subs.find(s => String(s.code || '').toUpperCase() === activeTenantCode);
+  const subRecord = subs.find(s => String(s.code || '').trim().toUpperCase() === activeTenantCode);
   const expiredBySub = subRecord ? CORE.isSubscriptionExpired(subRecord) : false;
   const expiredByTenant = CORE.isSubscriptionExpired(appData);
   const locked = Boolean(expiredBySub || expiredByTenant);
@@ -1477,13 +1459,13 @@ function loginTenant() {
     }
   }
   loadTenantData(code);
-  hydrateTenantFromCloud(code).then(() => {
-    renderAll();
-    checkSubscriptionLockState();
-  });
   document.getElementById('tenant-login-screen')?.classList.add('hidden');
   renderAll();
   checkSubscriptionLockState();
+  hydrateTenantFromCloud(code).then(() => {
+    renderAll();
+    checkSubscriptionLockState();
+  }).catch(() => {});
   showToast(`تم تسجيل الدخول إلى الحساب ${code}`, 'success');
 }
 
@@ -1595,8 +1577,8 @@ function closeLuxuryKaratPickerModal() {
 }
 
 function renderTickerAndDashboard() {
-  document.getElementById('header-store-name').textContent = appData.store.name || 'ARAMKY';
-  document.getElementById('header-tenant-id').textContent = `REF: ${activeTenantCode}`;
+  document.getElementById('header-store-name').textContent = appData.store.name || activeTenantCode || 'ARAMKY';
+  document.getElementById('header-tenant-id').textContent = `REF: ${activeTenantCode || '--'}`;
   const logoEl = document.getElementById('header-store-logo');
   if (logoEl) {
     delete logoEl.dataset.fallbackApplied;
@@ -2450,7 +2432,7 @@ function copyStoreLink() {
 }
 
 function openStorefrontView() {
-  document.getElementById('sf-name').textContent = appData.store.name || 'ARAMKY';
+  document.getElementById('sf-name').textContent = appData.store.name || activeTenantCode || 'ARAMKY';
   document.getElementById('sf-bio').textContent = appData.store.bio || '';
   document.getElementById('sf-address').innerHTML = `<i class="fa-solid fa-location-dot text-gold"></i> ${appData.store.address || '—'}`;
   document.getElementById('sf-phone').innerHTML = `<i class="fa-solid fa-phone text-emerald-400"></i> ${appData.store.phone || '—'}`;
@@ -3084,7 +3066,7 @@ function exportLogsToExcel() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `aramky-report-${activeTenantCode}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `aramky-report-${activeTenantCode || 'TENANT'}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('تم تصدير تقرير الجرد بنجاح', 'success');
@@ -3130,8 +3112,8 @@ function submitSupportTransfer() {
   }
 
   const ticket = {
-    tenant: activeTenantCode,
-    storeName: appData.store.name || activeTenantCode,
+    tenant: activeTenantCode || 'TENANT',
+    storeName: appData.store.name || activeTenantCode || 'TENANT',
     method,
     ref,
     msg,
@@ -3156,7 +3138,7 @@ function submitSupportTransfer() {
 }
 
 function renderSupportSection() {
-  document.getElementById('sup-tenant-badge').textContent = activeTenantCode;
+  document.getElementById('sup-tenant-badge').textContent = activeTenantCode || '--';
   const info = CORE.getContactInfo();
   document.getElementById('support-master-number').textContent = info.masterCardNumber;
   document.getElementById('support-whatsapp-number').textContent = info.supportPhone;
@@ -3225,16 +3207,17 @@ function closePriceModal() {
 
 function savePrices() {
   appData.prices = {
-    usd: Number(document.getElementById('set-usd')?.value || appData.prices.usd || 150000),
-    m24: Number(document.getElementById('set-g24')?.value || appData.prices.m24 || 640000),
-    m22: Number(document.getElementById('set-g22')?.value || appData.prices.m22 || 585000),
-    m21: Number(document.getElementById('set-g21')?.value || appData.prices.m21 || 560000),
-    m18: Number(document.getElementById('set-g18')?.value || appData.prices.m18 || 480000),
-    m9: Number(document.getElementById('set-g9')?.value || appData.prices.m9 || 240000)
+    usd: Number(document.getElementById('set-usd')?.value || 150000),
+    m24: Number(document.getElementById('set-g24')?.value || 640000),
+    m22: Number(document.getElementById('set-g22')?.value || 585000),
+    m21: Number(document.getElementById('set-g21')?.value || 560000),
+    m18: Number(document.getElementById('set-g18')?.value || 480000),
+    m9: Number(document.getElementById('set-g9')?.value || 240000)
   };
   saveTenantData(true);
   renderTickerAndDashboard();
   updatePosPreview();
+  renderCart();
   updateScrapPreview();
   closePriceModal();
   showToast('تم حفظ أسعار الصرف والمثاقيل', 'success');
@@ -3248,53 +3231,69 @@ function closeResetSystemModal() {
   document.getElementById('reset-system-modal')?.classList.add('hidden');
 }
 
-function handleGlobalZeroKey(e) {
-  if (e && e.key === '0' && e.altKey) {
-    openResetSystemModal();
-  }
-}
-
 function executeSystemReset(mode) {
+  if (!activeTenantCode) return;
   if (mode === 'cash_only') {
     appData.cash = 0;
     appData.usd = 0;
     appData.zain = 0;
     appData.makingProfit = 0;
-    addLogEntry('تصفير الخزينة', 'تصفير صناديق الكاش والدولار والماستر وأرباح الصياغة', 0);
+    addLogEntry('تصفير خزينة', 'تصفير صناديق الكاش، الدولار، الماستر، وأرباح الصياغة', 0);
     saveTenantData(true);
-  } else if (mode === 'full_factory') {
-    const fresh = CORE.normalizeTenantPayload({ code: activeTenantCode, store: appData.store }, activeTenantCode);
-    appData = fresh;
+    renderAll();
+    closeResetSystemModal();
+    showToast('تم تصفير الخزينة والأرباح بنجاح', 'success');
+    return;
+  }
+
+  if (mode === 'full_factory') {
+    const keepStore = Object.assign({}, appData.store);
+    const keepPrices = Object.assign({}, appData.prices);
+    appData = CORE.normalizeTenantPayload({
+      code: activeTenantCode,
+      status: appData.status,
+      planType: appData.planType,
+      expiryDate: appData.expiryDate,
+      prices: keepPrices,
+      store: keepStore
+    }, activeTenantCode);
     cartItems = [];
     saveTenantData(true);
+    renderAll();
+    closeResetSystemModal();
+    showToast('تمت إعادة ضبط بيانات الحساب بالكامل', 'warning');
   }
-  closeResetSystemModal();
-  renderAll();
-  showToast('تم تنفيذ التصفير المطلوب بنجاح', 'warning');
+}
+
+function handleGlobalZeroKey(event) {
+  if (!event) return;
+  const tag = (event.target && event.target.tagName) || '';
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  if (event.key === '0') {
+    openResetSystemModal();
+  }
+}
+
+function printReceiptOnly(widthMm) {
+  const prevWidth = document.getElementById('invoice-modal')?.dataset.printWidth;
+  document.getElementById('invoice-modal')?.setAttribute('data-print-width', String(widthMm || 80));
+  window.print();
+  if (prevWidth) document.getElementById('invoice-modal')?.setAttribute('data-print-width', prevWidth);
+}
+
+function closeLightbox() {
+  document.getElementById('image-lightbox-modal')?.classList.add('hidden');
 }
 
 function installPWA() {
   if (deferredInstallPrompt) {
     deferredInstallPrompt.prompt();
-    deferredInstallPrompt.userChoice.catch(() => {});
-    deferredInstallPrompt = null;
-  } else {
-    showToast('يمكنك تثبيت التطبيق من قائمة المتصفح (Add to Home Screen)', 'info');
+    deferredInstallPrompt.userChoice.finally(() => {
+      deferredInstallPrompt = null;
+    });
+    return;
   }
-}
-
-function renderAll() {
-  renderTickerAndDashboard();
-  renderInventoryTable();
-  renderStoreSettingsForm();
-  renderDebtsSection();
-  renderMithqalMakingAudit();
-  filterLogs();
-  renderSupportSection();
-  updatePosPreview();
-  updateScrapPreview();
-  I18N.applyLanguageToDom(I18N.getLanguage());
-  checkSubscriptionLockState();
+  showToast('يمكنك تثبيت التطبيق من قائمة المتصفح (إضافة إلى الشاشة الرئيسية)', 'info');
 }
 
 window.addEventListener('beforeinstallprompt', e => {
@@ -3302,21 +3301,57 @@ window.addEventListener('beforeinstallprompt', e => {
   deferredInstallPrompt = e;
 });
 
-(async function bootApp() {
-  try {
-    if (CORE && typeof CORE.hydrateCloudConfigFromServer === 'function') {
-      await CORE.hydrateCloudConfigFromServer().catch(() => {});
-    }
-    const savedTenant = CORE.readSecureStorage(CORE.keys.activeTenant, 'TENANT', 'ARAMKY');
-    loadTenantData(savedTenant || 'ARAMKY');
-    renderAll();
-
-    await hydrateTenantFromCloud(activeTenantCode).catch(() => {});
-    renderAll();
-  } finally {
-    setTimeout(dismissSplashScreen, 450);
+function renderAll() {
+  if (I18N && typeof I18N.applyLanguageToDom === 'function') {
+    I18N.applyLanguageToDom();
   }
-})();
+  renderTickerAndDashboard();
+  renderInventoryTable();
+  renderDebtsSection();
+  renderMithqalMakingAudit();
+  filterLogs();
+  renderSupportSection();
+  updatePosPreview();
+  renderCart();
+  updateScrapPreview();
+}
+
+function resolveInitialAccount() {
+  const params = new URLSearchParams(window.location.search || '');
+  const refParam = (params.get('ref') || '').trim();
+  const decodedRef = CORE.decodeCatalogRef(refParam);
+  const storeParam = (params.get('store') || '').trim().toUpperCase();
+  const activeSession = CORE.getActiveSubscriberSession();
+  const savedCodes = typeof CORE.listStoredTenantCodes === 'function' ? CORE.listStoredTenantCodes() : [];
+  const subs = typeof CORE.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
+
+  const candidate = decodedRef || activeSession || (storeParam && storeParam !== 'ARAMKY' ? storeParam : '') || savedCodes[0] || (subs[0] && subs[0].code) || '';
+  if (candidate) {
+    loadTenantData(candidate);
+    if (decodedRef || storeParam) {
+      openStorefrontView();
+    }
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  setTimeout(dismissSplashScreen, 1000);
+  if (CORE.isSupabaseReady() && typeof CORE.pullSubscribersFromSupabase === 'function') {
+    await CORE.pullSubscribersFromSupabase().catch(() => {});
+  }
+  const hasAccount = resolveInitialAccount();
+  if (!hasAccount) {
+    document.getElementById('tenant-login-screen')?.classList.remove('hidden');
+    return;
+  }
+  renderAll();
+  checkSubscriptionLockState();
+  await hydrateTenantFromCloud(activeTenantCode).catch(() => {});
+  renderAll();
+  checkSubscriptionLockState();
+});
 </script>
 </body>
 </html>
