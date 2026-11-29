@@ -73,10 +73,23 @@
     }
   }
 
+  function extractPhone(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    const raw =
+      obj.phone ||
+      (obj.store && obj.store.phone) ||
+      obj.whatsapp ||
+      (obj.store && obj.store.whatsapp) ||
+      '';
+    return String(raw || '').trim();
+  }
+
   function normalizeTenantPayload(data, code) {
     const cleanCode = String(code || (data && data.code) || 'ARAMKY').trim().toUpperCase();
+    const incomingPhone = extractPhone(data);
     const base = {
       code: cleanCode,
+      phone: incomingPhone,
       status: 'نشط',
       planType: 'monthly',
       expiryDate: '',
@@ -91,7 +104,7 @@
       supportTickets: [],
       store: {
         name: 'ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب',
-        phone: SUPPORT_PHONE,
+        phone: incomingPhone,
         address: 'بغداد — سوق الكاظمية',
         openTime: '09:00 صباحاً',
         closeTime: '09:00 مساءً',
@@ -106,6 +119,9 @@
     merged.code = cleanCode;
     merged.prices = Object.assign({}, base.prices, (data && data.prices) || {});
     merged.store = Object.assign({}, base.store, (data && data.store) || {});
+    const finalPhone = extractPhone(merged);
+    merged.phone = finalPhone;
+    merged.store.phone = finalPhone;
     merged.inventory = Array.isArray(merged.inventory) ? merged.inventory : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
@@ -195,12 +211,16 @@
 
   function getSubscribersMaster() {
     const list = readSecureStorage(KEYS.subscribersMaster, 'SUBSCRIBERS', []);
-    if (Array.isArray(list) && list.length) return list;
+    if (Array.isArray(list) && list.length) {
+      return list.map(t => Object.assign({}, t, {
+        phone: extractPhone(t)
+      }));
+    }
     const reg = getTenantsRegistry();
     return Array.isArray(reg) ? reg.map(t => ({
       code: String(t.code || '').toUpperCase(),
       name: t.storeName || t.name || t.code,
-      phone: t.phone || '',
+      phone: extractPhone(t),
       pass: t.password || t.pass || '1234',
       planType: t.planType || 'monthly',
       expiresAt: t.expiresAt || '',
@@ -210,12 +230,14 @@
   }
 
   function saveSubscribersMaster(list) {
-    const cleanList = Array.isArray(list) ? list : [];
+    const cleanList = (Array.isArray(list) ? list : []).map(s => Object.assign({}, s, {
+      phone: extractPhone(s)
+    }));
     writeSecureStorage(KEYS.subscribersMaster, cleanList, 'SUBSCRIBERS');
     const reg = cleanList.map(s => ({
       code: String(s.code || '').toUpperCase(),
       storeName: s.name || s.code,
-      phone: s.phone || '',
+      phone: extractPhone(s),
       password: s.pass || '1234',
       planType: s.planType || 'monthly',
       expiresAt: s.expiresAt || '',
@@ -235,7 +257,7 @@
     if (!found) {
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
     }
-    const foundPhone = String(found.phone || '').replace(/\D+/g, '').replace(/^964/, '0');
+    const foundPhone = String(extractPhone(found) || '').replace(/\D+/g, '').replace(/^964/, '0');
     if (foundPhone && cleanPhone && foundPhone !== cleanPhone) {
       return { ok: false, message: 'رقم الهاتف لا يطابق الحساب' };
     }
@@ -246,6 +268,7 @@
     return {
       ok: true,
       tenant: Object.assign({}, found, {
+        phone: extractPhone(found),
         storeName: found.name || found.storeName || found.code,
         status: found.disabled ? 'متوقف' : 'نشط'
       })
@@ -361,7 +384,7 @@
       ).trim()
     };
 
-    const endpoints = ['/api/config', '/config', '/env.json'];
+    const endpoints = ['/api/cloud-config', '/api/config', '/api/supabase-config', '/config', '/env.json'];
     let remote = {};
 
     for (const ep of endpoints) {
@@ -430,14 +453,16 @@
     const isActive = !subscriber.disabled && !isSubscriptionExpired(subscriber);
     const localKey = getTenantDataKey(cleanCode);
     const existingTenant = readSecureStorage(localKey, `TENANT_${cleanCode}`, {});
+    const subPhone = extractPhone(subscriber) || extractPhone(existingTenant) || '';
     const normalized = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
       code: cleanCode,
+      phone: subPhone,
       status: isActive ? 'نشط' : 'متوقف',
       planType: subscriber.planType || 'monthly',
       expiryDate: subscriber.expiresAt || subscriber.expiryDate || (existingTenant && existingTenant.expiryDate) || '',
       store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
         name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || cleanCode,
-        phone: subscriber.phone || (existingTenant && existingTenant.store && existingTenant.store.phone) || SUPPORT_PHONE
+        phone: subPhone
       }),
       updatedAt: subscriber.updatedAt || new Date().toISOString()
     }), cleanCode);
@@ -487,11 +512,12 @@
         const prev = byCode.get(code) || {};
         const expStr = p.expiryDate || p.expiresAt || prev.expiresAt || '';
         const isDisabled = String(p.status || '').trim() === 'متوقف' || Boolean(prev.disabled);
+        const resolvedPhone = extractPhone(p) || extractPhone(prev) || '';
 
         byCode.set(code, Object.assign({}, prev, {
           code,
           name: (p.store && p.store.name) || p.name || prev.name || code,
-          phone: (p.store && p.store.phone) || p.phone || prev.phone || '',
+          phone: resolvedPhone,
           pass: p.pass || p.password || prev.pass || '1234',
           planType: p.planType || prev.planType || 'monthly',
           expiresAt: expStr ? String(expStr).slice(0, 10) : '',
@@ -503,7 +529,11 @@
         const localKey = getTenantDataKey(code);
         const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
         if (!existingTenant || Date.parse(r.updated_at || 0) >= Date.parse(existingTenant.updatedAt || 0)) {
-          writeSecureStorage(localKey, normalizeTenantPayload(p, code), `TENANT_${code}`);
+          const cleanPayload = normalizeTenantPayload(Object.assign({}, p, {
+            phone: resolvedPhone,
+            store: Object.assign({}, (p && p.store) || {}, { phone: resolvedPhone })
+          }), code);
+          writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
         }
       });
 
@@ -594,13 +624,15 @@
           const rows = await res.json();
           if (Array.isArray(rows) && rows[0]) {
             const subRow = rows[0];
+            const rowPhone = extractPhone(subRow) || extractPhone(localPayload) || '';
             cloudPayload = Object.assign({}, localPayload || {}, {
               code: cleanCode,
+              phone: rowPhone,
               status: subRow.active === false ? 'متوقف' : 'نشط',
               expiryDate: subRow.expires_date ? String(subRow.expires_date).slice(0, 10) : ((localPayload && localPayload.expiryDate) || ''),
               store: Object.assign({}, (localPayload && localPayload.store) || {}, {
                 name: subRow.name || (localPayload && localPayload.store && localPayload.store.name) || cleanCode,
-                phone: subRow.phone || (localPayload && localPayload.store && localPayload.store.phone) || SUPPORT_PHONE
+                phone: rowPhone
               })
             });
           }
@@ -681,7 +713,7 @@
       bodyPayload = {
         code: cleanCode,
         name: normalized.store && normalized.store.name ? normalized.store.name : cleanCode,
-        phone: normalized.store && normalized.store.phone ? normalized.store.phone : SUPPORT_PHONE,
+        phone: extractPhone(normalized),
         expires_date: normalized.expiryDate || null,
         active: String(normalized.status || 'نشط') !== 'متوقف',
         created_at: normalized.updatedAt || new Date().toISOString()
