@@ -1,11 +1,12 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '28.6.0';
+  const CORE_VERSION = '29.0.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
   const AUTH_SALT = 'ARAMKY_GOLD_OS_V28_SECURE_SALT';
+  const STUDIO_BUCKET = 'studio-assets';
 
   const MASTER_ADMIN_DIGESTS = Object.freeze({
     codeHash: 'fnv1a64_4f9b2c1a8e7d305b',
@@ -176,15 +177,44 @@
     return digits;
   }
 
+  function normalizeWhatsappNumber(phone) {
+    const rawDigits = String(phone || '').replace(/\D+/g, '');
+    if (!rawDigits) return '';
+    if (rawDigits.startsWith('00964')) return rawDigits.slice(2);
+    if (rawDigits.startsWith('964')) return rawDigits;
+    if (rawDigits.startsWith('0') && rawDigits.length >= 10) return `964${rawDigits.slice(1)}`;
+    if (rawDigits.length === 10 && rawDigits.startsWith('7')) return `964${rawDigits}`;
+    return rawDigits;
+  }
+
+  function normalizePlanType(plan) {
+    return String(plan || '').trim().toLowerCase() === 'studio' ? 'studio' : 'mark';
+  }
+
   function extractPhone(obj) {
     if (!obj || typeof obj !== 'object') return '';
     const raw =
+      obj.whatsapp_number ||
+      obj.whatsappNumber ||
       obj.phone ||
-      (obj.store && obj.store.phone) ||
+      (obj.store && (obj.store.whatsapp_number || obj.store.phone)) ||
       obj.whatsapp ||
       (obj.store && obj.store.whatsapp) ||
       '';
     return normalizePhoneNumber(raw);
+  }
+
+  function extractWhatsappNumber(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    const raw =
+      obj.whatsapp_number ||
+      obj.whatsappNumber ||
+      (obj.store && (obj.store.whatsapp_number || obj.store.whatsapp)) ||
+      obj.whatsapp ||
+      obj.phone ||
+      (obj.store && obj.store.phone) ||
+      '';
+    return normalizeWhatsappNumber(raw);
   }
 
   function isMasterCode(code) {
@@ -291,6 +321,15 @@
 
     const incomingPhone = extractPhone(data);
     const resolvedPhone = incomingPhone || (isOwner ? normalizePhoneNumber(OWNER_STORE_DEFAULTS.phone) : '');
+    const resolvedWhatsapp = extractWhatsappNumber(data) || (resolvedPhone ? normalizeWhatsappNumber(resolvedPhone) : '');
+    const resolvedActivePlan = normalizePlanType(
+      (data && (data.active_plan || data.activePlan)) ||
+      (isOwner ? 'studio' : 'mark')
+    );
+    const resolvedCanSwitch = Boolean(
+      data && (data.can_switch !== undefined ? data.can_switch : data.canSwitch)
+    );
+
     const resolvedAddress = (data && data.store && typeof data.store.address === 'string' && data.store.address.trim())
       ? data.store.address.trim()
       : (isOwner ? OWNER_STORE_DEFAULTS.address : '');
@@ -314,6 +353,9 @@
     const base = {
       code: cleanCode,
       phone: resolvedPhone,
+      whatsapp_number: resolvedWhatsapp,
+      active_plan: resolvedActivePlan,
+      can_switch: resolvedCanSwitch,
       status: 'نشط',
       planType: 'monthly',
       expiryDate: '',
@@ -328,16 +370,27 @@
       logs: [],
       invoices: [],
       supportTickets: [],
+      studioAssets: [],
       store: Object.assign({}, storeDefaults, {
         name: safeStoreName,
         phone: resolvedPhone,
-        address: safeAddress
+        address: safeAddress,
+        whatsapp_number: resolvedWhatsapp
       }),
       updatedAt: stableUpdatedAt
     };
 
     const merged = Object.assign({}, base, data || {});
     merged.code = cleanCode;
+    merged.active_plan = normalizePlanType(
+      (data && (data.active_plan || data.activePlan)) || merged.active_plan || base.active_plan
+    );
+    merged.can_switch = Boolean(
+      data && (data.can_switch !== undefined ? data.can_switch : data.canSwitch)
+        ? (data.can_switch !== undefined ? data.can_switch : data.canSwitch)
+        : merged.can_switch
+    );
+    merged.whatsapp_number = extractWhatsappNumber(Object.assign({}, base, data || {})) || resolvedWhatsapp;
     merged.updatedAt = (data && typeof data.updatedAt === 'string' && data.updatedAt.trim())
       ? data.updatedAt.trim()
       : stableUpdatedAt;
@@ -345,17 +398,25 @@
     merged.store = Object.assign({}, base.store, (data && data.store) || {}, {
       name: safeStoreName,
       phone: resolvedPhone,
-      address: safeAddress
+      address: safeAddress,
+      whatsapp_number: merged.whatsapp_number
     });
     merged.phone = resolvedPhone;
     merged.inventory = Array.isArray(merged.inventory)
-      ? merged.inventory.map(it => Object.assign({}, it, { condition: normalizeGoldCondition(it && it.condition) }))
+      ? merged.inventory.map(it => Object.assign({}, it, {
+          condition: normalizeGoldCondition(it && it.condition),
+          barcode_id: String((it && (it.barcode_id || it.barcodeId)) || '').trim(),
+          model_3d_url: String((it && (it.model_3d_url || it.model3dUrl)) || '').trim(),
+          doc_image_url: String((it && (it.doc_image_url || it.docImageUrl)) || '').trim(),
+          weight_grams: Number((it && (it.weight_grams !== undefined ? it.weight_grams : it.weight)) || 0)
+        }))
       : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
     merged.customersDirectory = normalizeCustomerDirectory(merged.customersDirectory, merged.debts);
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
     merged.invoices = Array.isArray(merged.invoices) ? merged.invoices : [];
     merged.supportTickets = Array.isArray(merged.supportTickets) ? merged.supportTickets : [];
+    merged.studioAssets = Array.isArray(merged.studioAssets) ? merged.studioAssets : [];
     return merged;
   }
 
@@ -570,23 +631,38 @@
     return writeSecureStorage(KEYS.tenantsRegistry, Array.isArray(list) ? list : [], 'REG');
   }
 
+  function normalizeSubscriberEntry(t) {
+    const cleanCode = String((t && t.code) || '').trim().toUpperCase();
+    const cleanPhone = extractPhone(t);
+    const cleanWhatsapp = extractWhatsappNumber(t) || (cleanPhone ? normalizeWhatsappNumber(cleanPhone) : '');
+    const activePlan = normalizePlanType((t && (t.active_plan || t.activePlan)) || 'mark');
+    const canSwitch = Boolean(t && (t.can_switch !== undefined ? t.can_switch : t.canSwitch));
+    return Object.assign({}, t || {}, {
+      code: cleanCode,
+      phone: cleanPhone,
+      whatsapp_number: cleanWhatsapp,
+      active_plan: activePlan,
+      can_switch: canSwitch
+    });
+  }
+
   function getSubscribersMaster() {
     const list = readSecureStorage(KEYS.subscribersMaster, 'SUBSCRIBERS', []);
     if (Array.isArray(list) && list.length) {
       return list
         .filter(t => t && t.code && !isSubscriberDeleted(t.code, t.updatedAt))
-        .map(t => Object.assign({}, t, {
-          code: String(t.code || '').trim().toUpperCase(),
-          phone: extractPhone(t)
-        }));
+        .map(normalizeSubscriberEntry);
     }
     const reg = getTenantsRegistry();
     return Array.isArray(reg) ? reg
       .filter(t => t && t.code && !isSubscriberDeleted(t.code, t.updatedAt))
-      .map(t => ({
+      .map(t => normalizeSubscriberEntry({
         code: String(t.code || '').trim().toUpperCase(),
         name: t.storeName || t.name || t.code,
         phone: extractPhone(t),
+        whatsapp_number: extractWhatsappNumber(t),
+        active_plan: t.active_plan || t.activePlan || 'mark',
+        can_switch: Boolean(t.can_switch !== undefined ? t.can_switch : t.canSwitch),
         pass: t.password || t.pass || '',
         planType: t.planType || 'monthly',
         expiresAt: t.expiresAt || '',
@@ -598,15 +674,15 @@
   function saveSubscribersMaster(list) {
     const cleanList = (Array.isArray(list) ? list : [])
       .filter(s => s && s.code && !isSubscriberDeleted(s.code, s.updatedAt))
-      .map(s => Object.assign({}, s, {
-        code: String(s.code || '').trim().toUpperCase(),
-        phone: extractPhone(s)
-      }));
+      .map(normalizeSubscriberEntry);
     writeSecureStorage(KEYS.subscribersMaster, cleanList, 'SUBSCRIBERS');
     const reg = cleanList.map(s => ({
       code: String(s.code || '').trim().toUpperCase(),
       storeName: s.name || s.code,
       phone: extractPhone(s),
+      whatsapp_number: extractWhatsappNumber(s),
+      active_plan: normalizePlanType(s.active_plan || s.activePlan),
+      can_switch: Boolean(s.can_switch !== undefined ? s.can_switch : s.canSwitch),
       password: s.pass || '',
       planType: s.planType || 'monthly',
       expiresAt: s.expiresAt || '',
@@ -631,12 +707,12 @@
       const existingMaster = getSubscribersMaster().find(t => isMasterCode(t && t.code));
       return {
         ok: true,
-        tenant: Object.assign({}, existingMaster || {}, {
+        tenant: normalizeSubscriberEntry(Object.assign({}, existingMaster || {}, {
           code: cleanCode,
           phone: cleanPhone,
           storeName: (existingMaster && (existingMaster.name || existingMaster.storeName)) || OWNER_STORE_DEFAULTS.name,
           status: 'نشط'
-        })
+        }))
       };
     }
 
@@ -659,11 +735,11 @@
 
     return {
       ok: true,
-      tenant: Object.assign({}, found, {
+      tenant: normalizeSubscriberEntry(Object.assign({}, found, {
         phone: foundPhone || cleanPhone,
         storeName: found.name || found.storeName || found.code,
         status: found.disabled ? 'متوقف' : 'نشط'
-      })
+      }))
     };
   }
 
@@ -684,6 +760,23 @@
       supportPhone: SUPPORT_PHONE,
       whatsappUrl: `https://wa.me/${SUPPORT_WHATSAPP}`
     };
+  }
+
+  function buildStoreWhatsappUrl(phoneOrObj, itemDetails) {
+    const rawWa = typeof phoneOrObj === 'string'
+      ? normalizeWhatsappNumber(phoneOrObj)
+      : extractWhatsappNumber(phoneOrObj);
+    const targetWa = rawWa || SUPPORT_WHATSAPP;
+    const d = itemDetails || {};
+    const lines = [
+      'مرحباً، أرغب بالاستفسار عن القطعة التالية:',
+      d.name ? `• الاسم: ${d.name}` : '',
+      d.code || d.barcode_id ? `• الكود / الباركود: ${d.code || d.barcode_id}` : '',
+      d.karat ? `• العيار: ${d.karat}` : '',
+      d.weight !== undefined && d.weight !== '' ? `• الوزن: ${d.weight} غرام` : '',
+      d.priceLabel ? `• السعر: ${d.priceLabel}` : ''
+    ].filter(Boolean).join('\n');
+    return `https://wa.me/${encodeURIComponent(targetWa)}?text=${encodeURIComponent(lines)}`;
   }
 
   function getTicketSignature(item) {
@@ -731,12 +824,14 @@
     const envKey = String(global.ARAMKY_SUPABASE_ANON_KEY || global.SUPABASE_ANON_KEY || '').trim();
     const envTable = String(global.ARAMKY_SUPABASE_TABLE || TABLES.storesData).trim();
     const envRender = String(global.ARAMKY_RENDER_URL || '').trim();
+    const envBucket = String(global.ARAMKY_STUDIO_BUCKET || STUDIO_BUCKET).trim();
 
     return {
       supabaseUrl: String((saved && saved.supabaseUrl) || envUrl || '').trim().replace(/\/+$/, ''),
       supabaseKey: String((saved && saved.supabaseKey) || envKey || '').trim(),
       supabaseTable: String((saved && saved.supabaseTable) || envTable || TABLES.storesData).trim() || TABLES.storesData,
-      renderApiBase: String((saved && saved.renderApiBase) || envRender || '').trim().replace(/\/+$/, '')
+      renderApiBase: String((saved && saved.renderApiBase) || envRender || '').trim().replace(/\/+$/, ''),
+      studioBucket: String((saved && saved.studioBucket) || envBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
     };
   }
 
@@ -746,7 +841,8 @@
       supabaseUrl: String((cfg && cfg.supabaseUrl) !== undefined ? cfg.supabaseUrl : prev.supabaseUrl).trim().replace(/\/+$/, ''),
       supabaseKey: String((cfg && cfg.supabaseKey) !== undefined ? cfg.supabaseKey : prev.supabaseKey).trim(),
       supabaseTable: String((cfg && cfg.supabaseTable) || prev.supabaseTable || TABLES.storesData).trim() || TABLES.storesData,
-      renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, '')
+      renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, ''),
+      studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
     };
     return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
   }
@@ -833,7 +929,8 @@
       supabaseUrl: resolvedUrl,
       supabaseKey: resolvedKey,
       supabaseTable: resolvedTable,
-      renderApiBase: cfg.renderApiBase || base
+      renderApiBase: cfg.renderApiBase || base,
+      studioBucket: cfg.studioBucket || STUDIO_BUCKET
     };
 
     if (merged.supabaseUrl || merged.supabaseKey) {
@@ -842,44 +939,190 @@
     return merged;
   }
 
+  function buildStoresDataRow(cleanCode, normalizedObj, stamp, explicitColumns = {}) {
+    const resolvedPlan = normalizePlanType(
+      explicitColumns.active_plan !== undefined
+        ? explicitColumns.active_plan
+        : (normalizedObj.active_plan || 'mark')
+    );
+    const resolvedCanSwitch = Boolean(
+      explicitColumns.can_switch !== undefined
+        ? explicitColumns.can_switch
+        : normalizedObj.can_switch
+    );
+    const resolvedWhatsapp = extractWhatsappNumber(
+      Object.assign({}, normalizedObj, { whatsapp_number: explicitColumns.whatsapp_number || normalizedObj.whatsapp_number })
+    ) || '';
+
+    const cleanPayload = Object.assign({}, normalizedObj, {
+      active_plan: resolvedPlan,
+      can_switch: resolvedCanSwitch,
+      whatsapp_number: resolvedWhatsapp
+    });
+
+    return {
+      tenant_code: cleanCode,
+      payload: cleanPayload,
+      active_plan: resolvedPlan,
+      can_switch: resolvedCanSwitch,
+      whatsapp_number: resolvedWhatsapp,
+      updated_at: stamp
+    };
+  }
+
+  async function postStoresDataRowWithColumnFallback(cfg, tableName, rowObj) {
+    const encodedTable = encodeURIComponent(tableName);
+    const headers = getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' });
+
+    let res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodedTable}?on_conflict=tenant_code`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(rowObj)
+    });
+
+    if (!res.ok && res.status >= 400 && res.status < 500) {
+      const errText = await res.text().catch(() => '');
+      if (/column|active_plan|can_switch|whatsapp_number|schema cache/i.test(errText)) {
+        const legacyRow = {
+          tenant_code: rowObj.tenant_code,
+          payload: rowObj.payload,
+          updated_at: rowObj.updated_at
+        };
+        res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodedTable}?on_conflict=tenant_code`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(legacyRow)
+        });
+      }
+    }
+    return res;
+  }
+
+  async function uploadAssetToStudioBucket(fileOrDataUrl, tenantCode, kind = 'doc') {
+    const cleanCode = String(tenantCode || getActiveSubscriberSession() || 'TENANT').trim().toUpperCase();
+    const cfg = getCloudConfig();
+    const bucket = cfg.studioBucket || STUDIO_BUCKET;
+
+    let blob = null;
+    let ext = kind === 'glb' ? 'glb' : 'jpg';
+    let contentType = kind === 'glb' ? 'model/gltf-binary' : 'image/jpeg';
+
+    if (typeof File !== 'undefined' && fileOrDataUrl instanceof File) {
+      blob = fileOrDataUrl;
+      const parts = String(fileOrDataUrl.name || '').split('.');
+      if (parts.length > 1) ext = parts.pop().toLowerCase().replace(/[^a-z0-9]/g, '') || ext;
+      contentType = fileOrDataUrl.type || contentType;
+    } else if (typeof Blob !== 'undefined' && fileOrDataUrl instanceof Blob) {
+      blob = fileOrDataUrl;
+      contentType = fileOrDataUrl.type || contentType;
+    } else if (typeof fileOrDataUrl === 'string' && fileOrDataUrl.startsWith('data:')) {
+      const match = fileOrDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) {
+        contentType = match[1] || contentType;
+        if (contentType.includes('png')) ext = 'png';
+        else if (contentType.includes('webp')) ext = 'webp';
+        else if (contentType.includes('gltf') || contentType.includes('glb')) ext = 'glb';
+        const byteChars = atob(match[2]);
+        const byteNums = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+        blob = new Uint8Array(byteNums);
+      }
+    }
+
+    if (!blob) {
+      return { ok: false, url: typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '', reason: 'invalid_asset' };
+    }
+
+    const filePath = `${cleanCode}/${kind}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
+
+    if (isSupabaseReady()) {
+      try {
+        const uploadRes = await fetch(
+          `${cfg.supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeURIComponent(filePath)}`,
+          {
+            method: 'POST',
+            headers: {
+              'apikey': cfg.supabaseKey,
+              'Authorization': `Bearer ${cfg.supabaseKey}`,
+              'Content-Type': contentType,
+              'x-upsert': 'true'
+            },
+            body: blob
+          }
+        );
+        if (uploadRes.ok) {
+          const publicUrl = `${cfg.supabaseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${filePath}`;
+          return { ok: true, url: publicUrl, path: filePath, bucket, cloud: true };
+        }
+      } catch (_) {}
+    }
+
+    if (typeof fileOrDataUrl === 'string') {
+      return { ok: true, url: fileOrDataUrl, path: filePath, bucket, cloud: false };
+    }
+
+    return new Promise(resolve => {
+      try {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ ok: true, url: String(reader.result || ''), path: filePath, bucket, cloud: false });
+        reader.onerror = () => resolve({ ok: false, url: '', reason: 'read_error' });
+        reader.readAsDataURL(blob instanceof Blob ? blob : new Blob([blob], { type: contentType }));
+      } catch (_) {
+        resolve({ ok: false, url: '', reason: 'fallback_error' });
+      }
+    });
+  }
+
   async function syncSubscriberToSupabase(subscriber) {
     if (!subscriber || !subscriber.code) return false;
     const cleanCode = String(subscriber.code).trim().toUpperCase();
     const stamp = subscriber.updatedAt || new Date().toISOString();
     clearDeletedSubscriberMark(cleanCode);
 
-    if (!isSupabaseReady()) return false;
-    const cfg = getCloudConfig();
-    const tableName = cfg.supabaseTable || TABLES.storesData;
     const isActive = !subscriber.disabled && !isSubscriptionExpired(subscriber);
     const localKey = getTenantDataKey(cleanCode);
     const existingTenant = readSecureStorage(localKey, `TENANT_${cleanCode}`, {});
     const subPhone = extractPhone(subscriber) || extractPhone(existingTenant) || '';
+    const subWhatsapp = extractWhatsappNumber(subscriber) || extractWhatsappNumber(existingTenant) || (subPhone ? normalizeWhatsappNumber(subPhone) : '');
+    const activePlan = normalizePlanType(
+      subscriber.active_plan || subscriber.activePlan || (existingTenant && existingTenant.active_plan) || 'mark'
+    );
+    const canSwitch = Boolean(
+      subscriber.can_switch !== undefined
+        ? subscriber.can_switch
+        : (subscriber.canSwitch !== undefined ? subscriber.canSwitch : (existingTenant && existingTenant.can_switch))
+    );
+
     const normalized = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
       code: cleanCode,
       phone: subPhone,
+      whatsapp_number: subWhatsapp,
+      active_plan: activePlan,
+      can_switch: canSwitch,
       status: isActive ? 'نشط' : 'متوقف',
       planType: subscriber.planType || 'monthly',
       expiryDate: subscriber.expiresAt || subscriber.expiryDate || (existingTenant && existingTenant.expiryDate) || '',
       store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
         name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || cleanCode,
-        phone: subPhone
+        phone: subPhone,
+        whatsapp_number: subWhatsapp
       }),
       updatedAt: stamp
     }), cleanCode);
 
     writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
 
+    if (!isSupabaseReady()) return false;
+    const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
+
     try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?on_conflict=tenant_code`, {
-        method: 'POST',
-        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify({
-          tenant_code: cleanCode,
-          payload: normalized,
-          updated_at: stamp
-        })
+      const rowObj = buildStoresDataRow(cleanCode, normalized, stamp, {
+        active_plan: activePlan,
+        can_switch: canSwitch,
+        whatsapp_number: subWhatsapp
       });
+      const res = await postStoresDataRowWithColumnFallback(cfg, tableName, rowObj);
       return res.ok;
     } catch (_) {
       return false;
@@ -924,18 +1167,25 @@
       if (item && item.code) {
         const cleanCode = String(item.code).trim().toUpperCase();
         if (!isSubscriberDeleted(cleanCode, item.updatedAt)) {
-          byCode.set(cleanCode, Object.assign({}, item, { code: cleanCode }));
+          byCode.set(cleanCode, normalizeSubscriberEntry(Object.assign({}, item, { code: cleanCode })));
         }
       }
     });
 
     try {
-      const res = await fetch(
-        `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?select=tenant_code,payload,updated_at&order=updated_at.desc`,
+      let rows = null;
+      let res = await fetch(
+        `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?select=tenant_code,payload,active_plan,can_switch,whatsapp_number,updated_at&order=updated_at.desc`,
         { method: 'GET', headers: getSupabaseHeaders(cfg) }
       );
+      if (!res.ok) {
+        res = await fetch(
+          `${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?select=tenant_code,payload,updated_at&order=updated_at.desc`,
+          { method: 'GET', headers: getSupabaseHeaders(cfg) }
+        );
+      }
       if (!res.ok) return Array.from(byCode.values());
-      const rows = await res.json();
+      rows = await res.json();
       if (!Array.isArray(rows)) return Array.from(byCode.values());
 
       rows.forEach(r => {
@@ -950,27 +1200,45 @@
         const isDisabled = String(p.status || '').trim() === 'متوقف' || Boolean(prev.disabled);
         const cloudPhone = extractPhone(p);
         const resolvedPhone = cloudPhone || extractPhone(prev) || '';
+        const resolvedWhatsapp = extractWhatsappNumber(r) || extractWhatsappNumber(p) || extractWhatsappNumber(prev) || (resolvedPhone ? normalizeWhatsappNumber(resolvedPhone) : '');
+        const resolvedPlan = normalizePlanType(
+          (r && r.active_plan) || p.active_plan || p.activePlan || prev.active_plan || 'mark'
+        );
+        const resolvedCanSwitch = Boolean(
+          (r && r.can_switch !== undefined)
+            ? r.can_switch
+            : (p.can_switch !== undefined ? p.can_switch : (p.canSwitch !== undefined ? p.canSwitch : prev.can_switch))
+        );
         const stableStamp = remoteStamp || prev.updatedAt || new Date().toISOString();
 
-        byCode.set(code, Object.assign({}, prev, {
+        byCode.set(code, normalizeSubscriberEntry(Object.assign({}, prev, {
           code,
           name: (p.store && p.store.name) || p.name || prev.name || code,
           phone: resolvedPhone,
+          whatsapp_number: resolvedWhatsapp,
+          active_plan: resolvedPlan,
+          can_switch: resolvedCanSwitch,
           pass: p.pass || p.password || prev.pass || '',
           planType: p.planType || prev.planType || 'monthly',
           expiresAt: expStr ? String(expStr).slice(0, 10) : '',
           disabled: isDisabled,
           created_at: prev.created_at || stableStamp,
           updatedAt: stableStamp
-        }));
+        })));
 
         const localKey = getTenantDataKey(code);
         const existingTenant = readSecureStorage(localKey, `TENANT_${code}`, null);
         if (!existingTenant || (Date.parse(remoteStamp || 0) || 0) >= (Date.parse((existingTenant && existingTenant.updatedAt) || 0) || 0)) {
           const cleanPayload = normalizeTenantPayload(Object.assign({}, existingTenant || {}, p, {
             phone: resolvedPhone,
+            whatsapp_number: resolvedWhatsapp,
+            active_plan: resolvedPlan,
+            can_switch: resolvedCanSwitch,
             updatedAt: (existingTenant && existingTenant.updatedAt) || stableStamp,
-            store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, { phone: resolvedPhone })
+            store: Object.assign({}, (existingTenant && existingTenant.store) || {}, (p && p.store) || {}, {
+              phone: resolvedPhone,
+              whatsapp_number: resolvedWhatsapp
+            })
           }), code);
           writeSecureStorage(localKey, cleanPayload, `TENANT_${code}`);
         }
@@ -1046,15 +1314,23 @@
     try {
       let cloudPayload = null;
       let cloudUpdatedAt = '';
+      let cloudRowMeta = null;
 
       if (tableName === TABLES.storesData) {
-        const res = await fetch(
-          `${cfg.supabaseUrl}/rest/v1/${encodedTable}?tenant_code=eq.${encodeURIComponent(cleanCode)}&select=tenant_code,payload,updated_at&limit=1`,
+        let res = await fetch(
+          `${cfg.supabaseUrl}/rest/v1/${encodedTable}?tenant_code=eq.${encodeURIComponent(cleanCode)}&select=tenant_code,payload,active_plan,can_switch,whatsapp_number,updated_at&limit=1`,
           { method: 'GET', headers: getSupabaseHeaders(cfg) }
         );
+        if (!res.ok) {
+          res = await fetch(
+            `${cfg.supabaseUrl}/rest/v1/${encodedTable}?tenant_code=eq.${encodeURIComponent(cleanCode)}&select=tenant_code,payload,updated_at&limit=1`,
+            { method: 'GET', headers: getSupabaseHeaders(cfg) }
+          );
+        }
         if (res.ok) {
           const rows = await res.json();
           if (Array.isArray(rows) && rows[0]) {
+            cloudRowMeta = rows[0];
             cloudPayload = rows[0].payload && typeof rows[0].payload === 'object' ? rows[0].payload : {};
             cloudUpdatedAt = rows[0].updated_at || '';
           }
@@ -1118,8 +1394,24 @@
 
         const subMatch = getSubscribersMaster().find(s => String(s.code || '').trim().toUpperCase() === cleanCode);
         const bestPhone = extractPhone(cloudPayload) || (subMatch && extractPhone(subMatch)) || extractPhone(localPayload) || '';
+        const bestWhatsapp = extractWhatsappNumber(cloudRowMeta) || extractWhatsappNumber(cloudPayload) || (subMatch && extractWhatsappNumber(subMatch)) || extractWhatsappNumber(localPayload) || (bestPhone ? normalizeWhatsappNumber(bestPhone) : '');
+        const bestPlan = normalizePlanType(
+          (cloudRowMeta && cloudRowMeta.active_plan) || cloudPayload.active_plan || cloudPayload.activePlan || (subMatch && subMatch.active_plan) || (localPayload && localPayload.active_plan) || 'mark'
+        );
+        const bestCanSwitch = Boolean(
+          (cloudRowMeta && cloudRowMeta.can_switch !== undefined)
+            ? cloudRowMeta.can_switch
+            : (cloudPayload.can_switch !== undefined ? cloudPayload.can_switch : (subMatch && subMatch.can_switch !== undefined ? subMatch.can_switch : (localPayload && localPayload.can_switch)))
+        );
+
         baseObj.phone = bestPhone;
-        baseObj.store = Object.assign({}, baseObj.store || {}, { phone: bestPhone });
+        baseObj.whatsapp_number = bestWhatsapp;
+        baseObj.active_plan = bestPlan;
+        baseObj.can_switch = bestCanSwitch;
+        baseObj.store = Object.assign({}, baseObj.store || {}, {
+          phone: bestPhone,
+          whatsapp_number: bestWhatsapp
+        });
         baseObj.updatedAt = (localPayload && localPayload.updatedAt && localTime > cloudTime)
           ? localPayload.updatedAt
           : (cloudUpdatedAt || (cloudPayload && cloudPayload.updatedAt) || (localPayload && localPayload.updatedAt) || new Date().toISOString());
@@ -1140,7 +1432,6 @@
     if (!isSupabaseReady()) return { ok: false, reason: 'cloud_not_configured' };
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
-    const table = encodeURIComponent(tableName);
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return { ok: false, reason: 'missing_code' };
     const normalized = normalizeTenantPayload(payload, cleanCode);
@@ -1149,7 +1440,6 @@
     const isSubscribersTable = tableName === TABLES.subscribers;
     const isLedgerTable = tableName === TABLES.ledger;
 
-    let conflictCol = 'code';
     let bodyPayload = {
       code: cleanCode,
       data: normalized,
@@ -1157,13 +1447,25 @@
     };
 
     if (isStoresDataTable) {
-      conflictCol = 'tenant_code';
-      bodyPayload = {
-        tenant_code: cleanCode,
-        payload: normalized,
-        updated_at: stamp
-      };
-    } else if (isSubscribersTable) {
+      bodyPayload = buildStoresDataRow(cleanCode, normalized, stamp, {
+        active_plan: normalized.active_plan,
+        can_switch: normalized.can_switch,
+        whatsapp_number: normalized.whatsapp_number
+      });
+      try {
+        const res = await postStoresDataRowWithColumnFallback(cfg, tableName, bodyPayload);
+        if (!res.ok) {
+          return { ok: false, status: res.status, reason: 'http_error' };
+        }
+        const verifiedAt = new Date().toISOString();
+        return { ok: true, verifiedAt, updatedAt: stamp };
+      } catch (err) {
+        return { ok: false, reason: (err && err.message) || 'network_error' };
+      }
+    }
+
+    let conflictCol = 'code';
+    if (isSubscribersTable) {
       conflictCol = 'code';
       bodyPayload = {
         code: cleanCode,
@@ -1181,7 +1483,7 @@
     }
 
     try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?on_conflict=${conflictCol}`, {
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?on_conflict=${conflictCol}`, {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
         body: JSON.stringify(bodyPayload)
@@ -1314,7 +1616,7 @@
     }
     container.innerHTML = arr.map((src, idx) => `
       <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-gold/40 bg-darkbg">
-        <img src="${src}" class="w-full h-full object-cover">
+        <img src="${src}" class="w-full h-full object-contain">
         ${cfg.onRemoveFn
           ? `<button type="button" onclick="${cfg.onRemoveFn}(${idx})" class="absolute top-0.5 left-0.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center">✕</button>`
           : ''}
@@ -1329,6 +1631,7 @@
     if (!modal || !img) return;
     delete img.dataset.fallbackApplied;
     img.onerror = () => applyImageFallback(img, (opts && opts.fallbackVariant) || 'logo');
+    img.style.objectFit = 'contain';
     img.src = src || 'icon.png';
     if (lbl) lbl.textContent = title || 'معاينة الصورة';
     modal.classList.remove('hidden');
@@ -1357,16 +1660,20 @@
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown"></i> لوحة إدارة الأدمن — ARAMKY Gold OS</h3>
-            <p class="text-[11px] text-slate-400">إدارة الحسابات، حالة الاشتراك، ورسائل الدعم الفني الواردة</p>
+            <p class="text-[11px] text-slate-400">إدارة الحسابات، الباقة، التبديل، واتساب، وحالة الاشتراك</p>
           </div>
           <button type="button" onclick="closeAdminDashboard()" class="bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
           <input type="text" id="adm-new-code" placeholder="كود المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-amber-300 font-mono uppercase outline-none">
           <input type="text" id="adm-new-name" placeholder="اسم المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 outline-none">
-          <input type="tel" id="adm-new-phone" placeholder="رقم الهاتف" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-mono outline-none">
-          <button type="button" onclick="aramkyAdminCreateSubscriber()" class="bg-amber-400 text-slate-950 font-black rounded-xl p-2.5">إضافة / تحديث حساب</button>
+          <input type="tel" id="adm-new-whatsapp" placeholder="واتساب (9647...)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-mono outline-none">
+          <select id="adm-new-plan" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-gold font-bold outline-none">
+            <option value="mark">Mark</option>
+            <option value="studio">Studio</option>
+          </select>
+          <button type="button" onclick="aramkyAdminCreateSubscriber()" class="bg-amber-400 text-slate-950 font-black rounded-xl p-2.5">إضافة / تحديث</button>
         </div>
 
         <div class="space-y-2">
@@ -1391,18 +1698,22 @@
 
     if (subsEl) {
       if (!reg.length) {
-        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">لا توجد حسابات مشتركين مسجلة حالياً. يمكنك إضافة حساب جديد من الأعلى.</div>';
+        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">لا توجد حسابات مشتركين مسجلة حالياً.</div>';
       } else {
         subsEl.innerHTML = reg.map((t, idx) => {
           const isLocked = Boolean(t.disabled);
+          const plan = normalizePlanType(t.active_plan);
+          const canSwitch = Boolean(t.can_switch);
           return `
             <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2">
               <div>
                 <strong class="text-amber-300 font-mono">${t.code}</strong>
                 <span class="text-slate-200 mr-2">${t.name || t.storeName || '--'}</span>
-                <span class="text-[11px] text-slate-400 font-mono mr-2">${t.phone || ''}</span>
+                <span class="text-[11px] text-emerald-400 font-mono mr-2">${t.whatsapp_number || t.phone || ''}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-gold/15 text-gold font-bold">${plan.toUpperCase()}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded ${canSwitch ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${canSwitch ? 'تبديل مفعل' : 'تبديل مغلق'}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${isLocked ? 'متوقف' : 'نشط'}</span>
                 <button type="button" onclick="aramkyAdminToggleTenantStatus(${idx})" class="bg-slate-800 text-amber-300 px-2.5 py-1 rounded-lg font-bold">${isLocked ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" onclick="aramkyAdminLoadTenant('${String(t.code || '').replace(/'/g, "\\'")}')" class="bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-lg font-bold">فتح الحساب</button>
@@ -1435,10 +1746,13 @@
     if (!global.document || !hasAdminSession()) return;
     const codeInp = global.document.getElementById('adm-new-code');
     const nameInp = global.document.getElementById('adm-new-name');
-    const phoneInp = global.document.getElementById('adm-new-phone');
+    const waInp = global.document.getElementById('adm-new-whatsapp');
+    const planSel = global.document.getElementById('adm-new-plan');
     const code = (codeInp && codeInp.value || '').trim().toUpperCase();
     const storeName = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
-    const phone = normalizePhoneNumber(phoneInp && phoneInp.value || '');
+    const whatsapp = normalizeWhatsappNumber(waInp && waInp.value || '');
+    const phone = normalizePhoneNumber(waInp && waInp.value || '');
+    const activePlan = normalizePlanType(planSel && planSel.value || 'mark');
     if (!code) {
       if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
       return;
@@ -1447,16 +1761,19 @@
     clearDeletedSubscriberMark(code);
     const list = getSubscribersMaster();
     const idx = list.findIndex(t => String(t.code || '').trim().toUpperCase() === code);
-    const record = {
+    const record = normalizeSubscriberEntry({
       code,
       name: storeName,
       phone,
+      whatsapp_number: whatsapp,
+      active_plan: activePlan,
+      can_switch: idx !== -1 ? Boolean(list[idx].can_switch) : false,
       pass: '',
       planType: 'monthly',
       expiresAt: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
       disabled: false,
       updatedAt: nowIso
-    };
+    });
     if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
     else list.unshift(record);
     saveSubscribersMaster(list);
@@ -1466,10 +1783,14 @@
     const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
       code,
       phone,
+      whatsapp_number: whatsapp,
+      active_plan: activePlan,
+      can_switch: record.can_switch,
       updatedAt: nowIso,
       store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
         name: storeName,
-        phone
+        phone,
+        whatsapp_number: whatsapp
       })
     }), code);
     writeSecureStorage(tKey, updatedTenant, `TENANT_${code}`);
@@ -1477,7 +1798,7 @@
     syncSubscriberToSupabase(record).catch(() => {});
     if (codeInp) codeInp.value = '';
     if (nameInp) nameInp.value = '';
-    if (phoneInp) phoneInp.value = '';
+    if (waInp) waInp.value = '';
     renderAdminDashboardContent();
     if (typeof global.showToast === 'function') global.showToast('تم حفظ بيانات المشترك بنجاح', 'success');
   };
@@ -1542,6 +1863,7 @@
 
   global.ARAMKY_CORE = {
     version: CORE_VERSION,
+    studioBucket: STUDIO_BUCKET,
     keys: KEYS,
     tables: TABLES,
     supportPhone: SUPPORT_PHONE,
@@ -1558,6 +1880,9 @@
     encodeCatalogRef,
     decodeCatalogRef,
     normalizePhoneNumber,
+    normalizeWhatsappNumber,
+    normalizePlanType,
+    extractWhatsappNumber,
     normalizeCustomerDirectory,
     normalizeTenantPayload,
     getSupportedKaratsList,
@@ -1590,12 +1915,14 @@
     authenticateSubscriber,
     isSubscriptionExpired,
     getContactInfo,
+    buildStoreWhatsappUrl,
     pushSupportTicketToAdmin,
     getAdminSupportTickets,
     getCloudConfig,
     saveCloudConfig,
     isSupabaseReady,
     hydrateCloudConfigFromServer,
+    uploadAssetToStudioBucket,
     pullTenantFromSupabase,
     syncTenantToSupabase,
     pullSubscribersFromSupabase,
