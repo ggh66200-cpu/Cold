@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v28-6-standalone";
+const CACHE_NAME = "aramky-gold-os-v28-6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,13 +15,24 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => {
       return Promise.allSettled(
         ASSETS.map((url) =>
-          fetch(url, { cache: "no-store" }).then((res) => {
+          fetch(new Request(url, { cache: "no-store" })).then((res) => {
             if (res && res.ok) return cache.put(url, res);
           })
         )
       );
     }).then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (!event || !event.data) return;
+  if (event.data.type === "SKIP_WAITING" || event.data.type === "ARAMKY_SW_SKIP_WAITING") {
+    self.skipWaiting();
+  } else if (event.data.type === "ARAMKY_SW_CLEAR_CACHE") {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    );
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -36,43 +47,40 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("message", (event) => {
-  const data = event && event.data;
-  if (!data) return;
-  if (data.type === "ARAMKY_SW_SKIP_WAITING") {
-    self.skipWaiting();
-  } else if (data.type === "ARAMKY_SW_CLEAR_CACHE") {
-    event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(() => {
-        return caches.open(CACHE_NAME).then((cache) =>
-          Promise.allSettled(
-            ASSETS.map((url) =>
-              fetch(url, { cache: "no-store" }).then((res) => {
-                if (res && res.ok) return cache.put(url, res);
-              })
-            )
-          )
-        );
-      })
-    );
-  }
-});
-
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request, { cache: "no-store" })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put("./index.html", copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match(event.request)))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request, { cache: "no-store" })
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    caches.match(event.request).then((cachedResponse) => {
+      const networkFetch = fetch(new Request(event.request, { cache: "no-store" }))
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => cachedResponse);
+
+      return cachedResponse || networkFetch;
+    })
   );
 });
