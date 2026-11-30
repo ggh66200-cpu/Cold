@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v28-5";
+const CACHE_NAME = "aramky-gold-os-v28-6-standalone";
 const ASSETS = [
   "./",
   "./index.html",
@@ -36,6 +36,28 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  const data = event && event.data;
+  if (!data) return;
+  if (data.type === "ARAMKY_SW_SKIP_WAITING") {
+    self.skipWaiting();
+  } else if (data.type === "ARAMKY_SW_CLEAR_CACHE") {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(() => {
+        return caches.open(CACHE_NAME).then((cache) =>
+          Promise.allSettled(
+            ASSETS.map((url) =>
+              fetch(url, { cache: "no-store" }).then((res) => {
+                if (res && res.ok) return cache.put(url, res);
+              })
+            )
+          )
+        );
+      })
+    );
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -51,6 +73,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
   );
 });
