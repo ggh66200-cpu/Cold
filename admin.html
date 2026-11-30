@@ -4,14 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070a12" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ARAMKY GOLD OS" />
   <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS v28.3</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <script>
@@ -99,7 +93,7 @@
         </button>
       </form>
       <div class="text-center pt-1">
-        <a href="./index.html" data-internal-app-link="true" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
+        <a href="./index.html" class="text-xs text-gold hover:underline font-bold">← العودة إلى واجهة النظام الرئيسية</a>
       </div>
     </div>
   </div>
@@ -122,7 +116,7 @@
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
         </button>
-        <a href="./index.html" data-internal-app-link="true" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
+        <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
           فتح واجهة التطبيق
         </a>
         <button type="button" onclick="logoutAdminSession()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-extrabold hover:bg-rose-500/25 transition cursor-pointer">
@@ -283,153 +277,6 @@
       </div>
     </section>
 
-    <section class="glass-card rounded-3xl p-5 space-y-5 border border-gold/30">
-      <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-800/80 pb-3.5">
-        <div>
-          <h2 class="text-base sm:text-lg font-black gold-gradient-text flex items-center gap-2">
-            <span>👑</span>
-            <span>المعرض والمخزن الملكي — فئات الذهب والدفع بالدولار (فئة 100$ + باقي دينار)</span>
-          </h2>
-          <p class="text-xs text-slate-400">فرز فوري حسب الحالة والعيار والبحث، مع احتساب أوراق 100$ فقط وتحويل الباقي إلى الدينار العراقي للصندوق والفاتورة</p>
-        </div>
-        <div class="flex items-center gap-2 bg-darkbg/90 border border-gold/30 rounded-2xl px-3.5 py-2 text-xs font-mono">
-          <span class="text-slate-400">الصندوق (100$):</span>
-          <span id="cashbox-usd-hundreds" class="text-gold font-black">0 ورقة (0$)</span>
-          <span class="text-slate-600">|</span>
-          <span class="text-slate-400">الباقي بالدينار:</span>
-          <span id="cashbox-iqd-remainder" class="text-emerald-400 font-black">0 د.ع</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-6 bg-darkbg/80 border border-gold/20 rounded-2xl p-4 space-y-3.5 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-gold">💎 إضافة قطعة إلى المعرض والمخزن</h3>
-            <span class="text-[11px] font-mono text-slate-400">عيارات: 24 • 22 • 21 • 18</span>
-          </div>
-
-          <form id="vault-piece-form" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-slate-300 font-bold mb-1">اسم القطعة / الموديل</label>
-                <input id="vault-item-name" type="text" required placeholder="مثال: طقم ملكي أو سبحة" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 outline-none text-white" />
-              </div>
-              <div>
-                <label class="block text-slate-300 font-bold mb-1">حالة القطعة</label>
-                <select id="vault-item-condition" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-bold outline-none text-white">
-                  <option value="ذهب جديد">ذهب جديد</option>
-                  <option value="ذهب مستخدم">ذهب مستخدم</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-slate-300 font-bold mb-1">العيار</label>
-                <select id="vault-item-karat" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-mono font-bold outline-none text-white">
-                  <option value="24">عيار 24</option>
-                  <option value="22">عيار 22</option>
-                  <option value="21" selected>عيار 21</option>
-                  <option value="18">عيار 18</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-slate-300 font-bold mb-1">الوزن (غرام)</label>
-                <input id="vault-item-weight" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-mono outline-none text-white" />
-              </div>
-              <div>
-                <label class="block text-slate-300 font-bold mb-1">الإجمالي بالدولار ($)</label>
-                <input id="vault-item-usd" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-mono outline-none text-white" />
-              </div>
-            </div>
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-gold text-slate-950 font-black hover:opacity-95 transition cursor-pointer">
-              إضافة للمعرض والمخزن
-            </button>
-          </form>
-        </div>
-
-        <div class="lg:col-span-6 bg-darkbg/80 border border-emerald-500/25 rounded-2xl p-4 space-y-3.5 text-xs">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-black text-emerald-300">💵 تسوية الدفع بالدولار (فئة 100$ فقط + باقي دينار)</h3>
-            <div class="flex items-center gap-1.5">
-              <label class="text-slate-400 font-bold">سعر الصرف:</label>
-              <input id="usd-to-iqd-rate" type="number" min="1" step="1" value="1500" oninput="recalculateUsdHundredSettlement()" class="w-24 bg-cardbg border border-slate-700 focus:border-gold rounded-lg px-2 py-1 font-mono font-bold text-gold outline-none" />
-              <span class="text-slate-400 font-mono">د.ع</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-slate-300 font-bold mb-1">المبلغ الإجمالي بالدولار ($)</label>
-              <input id="settlement-total-usd" type="number" step="0.01" min="0" value="465" oninput="recalculateUsdHundredSettlement()" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-mono font-bold text-white outline-none" />
-            </div>
-            <div>
-              <label class="block text-slate-300 font-bold mb-1">طريقة تسديد الباقي (الأقل من 100$)</label>
-              <select id="settlement-remainder-method" onchange="recalculateUsdHundredSettlement()" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 font-bold text-white outline-none">
-                <option value="كاش">كاش (نقدي)</option>
-                <option value="دفع إلكتروني">دفع إلكتروني</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="settlement-summary-box" class="bg-cardbg border border-gold/25 rounded-2xl p-3 space-y-1.5 font-mono">
-            <div class="flex justify-between text-slate-300">
-              <span>أوراق 100$ المحتسبة:</span>
-              <span id="calc-hundred-bills" class="text-gold font-bold">4 × 100$ = 400$</span>
-            </div>
-            <div class="flex justify-between text-slate-300">
-              <span>الكسر المتبقي بالدولار (&lt; 100$):</span>
-              <span id="calc-usd-fraction" class="text-amber-300 font-bold">65.00$</span>
-            </div>
-            <div class="flex justify-between text-slate-200 border-t border-slate-800 pt-1.5">
-              <span>الباقي بالدينار العراقي:</span>
-              <span id="calc-iqd-due" class="text-emerald-400 font-black">97,500 د.ع</span>
-            </div>
-            <div id="calc-method-note" class="text-[11px] text-slate-400">
-              طريقة تسديد الباقي: كاش • يُرحّل تلقائياً إلى الفاتورة والصندوق.
-            </div>
-          </div>
-
-          <button type="button" onclick="recordUsdSettlementToInvoiceAndCashbox()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black hover:bg-emerald-400 transition cursor-pointer">
-            تثبيت التسوية في الفاتورة والصندوق
-          </button>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2.5 bg-darkbg/90 border border-slate-800 rounded-2xl p-3 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-slate-400 font-bold ml-1">الحالة:</span>
-            <button type="button" data-filter-cond="ALL" onclick="setVaultConditionFilter('ALL')" id="vfilt-cond-ALL" class="px-3 py-1 rounded-xl bg-gold text-slate-950 font-black cursor-pointer">الكل</button>
-            <button type="button" data-filter-cond="ذهب جديد" onclick="setVaultConditionFilter('ذهب جديد')" id="vfilt-cond-new" class="px-3 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-bold cursor-pointer">ذهب جديد</button>
-            <button type="button" data-filter-cond="ذهب مستخدم" onclick="setVaultConditionFilter('ذهب مستخدم')" id="vfilt-cond-used" class="px-3 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-bold cursor-pointer">ذهب مستخدم</button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-slate-400 font-bold ml-1">العيار:</span>
-            <button type="button" onclick="setVaultKaratFilter('ALL')" id="vfilt-karat-ALL" class="px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer">الكل</button>
-            <button type="button" onclick="setVaultKaratFilter('24')" id="vfilt-karat-24" class="px-2.5 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-mono font-bold cursor-pointer">24</button>
-            <button type="button" onclick="setVaultKaratFilter('22')" id="vfilt-karat-22" class="px-2.5 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-mono font-bold cursor-pointer">22</button>
-            <button type="button" onclick="setVaultKaratFilter('21')" id="vfilt-karat-21" class="px-2.5 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-mono font-bold cursor-pointer">21</button>
-            <button type="button" onclick="setVaultKaratFilter('18')" id="vfilt-karat-18" class="px-2.5 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-mono font-bold cursor-pointer">18</button>
-          </div>
-
-          <input id="vault-search-input" type="search" oninput="renderVaultItemsGrid()" placeholder="بحث سريع في المخزن..." class="bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-1.5 text-xs outline-none text-white w-full sm:w-56" />
-        </div>
-
-        <div id="vault-items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
-      </div>
-
-      <div class="bg-darkbg/90 border border-gold/25 rounded-2xl p-4 space-y-2.5 text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-black text-gold">🧾 سجل الفواتير وحركات الصندوق (100$ + باقي دينار)</h3>
-          <span id="latest-invoice-badge" class="text-[11px] font-mono text-emerald-300">جاهز</span>
-        </div>
-        <div id="settlement-invoices-log" class="space-y-2 max-h-56 overflow-y-auto"></div>
-      </div>
-    </section>
-
     <section class="glass-card rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 class="text-base font-black text-gold">📋 قائمة حسابات المشتركين</h2>
@@ -469,12 +316,7 @@
   <script>
     const CORE = window.ARAMKY_CORE;
     const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_DIGEST';
-    const VAULT_ITEMS_STORAGE_KEY = 'ARAMKY_VAULT_ITEMS_V1';
-    const SETTLEMENT_LEDGER_STORAGE_KEY = 'ARAMKY_USD100_LEDGER_V1';
-
     let subCountdownTimer = null;
-    let currentVaultConditionFilter = 'ALL';
-    let currentVaultKaratFilter = 'ALL';
 
     function normalizePhoneDigits(val) {
       return CORE && typeof CORE.normalizePhoneNumber === 'function'
@@ -677,9 +519,6 @@
       }
       renderSubscribersTable();
       renderAdminTickets();
-      renderVaultItemsGrid();
-      recalculateUsdHundredSettlement();
-      renderSettlementLedgerAndCashbox();
       updateCloudStatusBadge();
 
       if (!subCountdownTimer) {
@@ -926,275 +765,6 @@
       }).join('');
     }
 
-    function getVaultItemsSafe() {
-      if (CORE && typeof CORE.readSecureStorage === 'function') {
-        const list = CORE.readSecureStorage(VAULT_ITEMS_STORAGE_KEY, 'VAULT_ITEMS', []);
-        return Array.isArray(list) ? list : [];
-      }
-      try {
-        const raw = JSON.parse(localStorage.getItem(VAULT_ITEMS_STORAGE_KEY) || '[]');
-        return Array.isArray(raw) ? raw : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function saveVaultItemsSafe(list) {
-      const clean = Array.isArray(list) ? list : [];
-      if (CORE && typeof CORE.writeSecureStorage === 'function') {
-        CORE.writeSecureStorage(VAULT_ITEMS_STORAGE_KEY, clean, 'VAULT_ITEMS');
-      } else {
-        localStorage.setItem(VAULT_ITEMS_STORAGE_KEY, JSON.stringify(clean));
-      }
-    }
-
-    function setVaultConditionFilter(cond) {
-      currentVaultConditionFilter = cond || 'ALL';
-      const allBtn = document.getElementById('vfilt-cond-ALL');
-      const newBtn = document.getElementById('vfilt-cond-new');
-      const usedBtn = document.getElementById('vfilt-cond-used');
-      if (allBtn) allBtn.className = currentVaultConditionFilter === 'ALL'
-        ? 'px-3 py-1 rounded-xl bg-gold text-slate-950 font-black cursor-pointer'
-        : 'px-3 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-bold cursor-pointer';
-      if (newBtn) newBtn.className = currentVaultConditionFilter === 'ذهب جديد'
-        ? 'px-3 py-1 rounded-xl bg-emerald-400 text-slate-950 font-black cursor-pointer'
-        : 'px-3 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-bold cursor-pointer';
-      if (usedBtn) usedBtn.className = currentVaultConditionFilter === 'ذهب مستخدم'
-        ? 'px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-black cursor-pointer'
-        : 'px-3 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-bold cursor-pointer';
-      renderVaultItemsGrid();
-    }
-
-    function setVaultKaratFilter(karat) {
-      currentVaultKaratFilter = karat || 'ALL';
-      ['ALL', '24', '22', '21', '18'].forEach(k => {
-        const btn = document.getElementById(`vfilt-karat-${k}`);
-        if (!btn) return;
-        btn.className = currentVaultKaratFilter === k
-          ? 'px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 font-black font-mono cursor-pointer'
-          : 'px-2.5 py-1 rounded-xl bg-cardbg text-slate-300 border border-slate-700 font-mono font-bold cursor-pointer';
-      });
-      renderVaultItemsGrid();
-    }
-
-    document.getElementById('vault-piece-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!hasPrivilegedAdminAccess()) {
-        showAdminToast('إضافة القطع مخصصة للحساب المعتمد فقط', 'error');
-        return;
-      }
-      const name = document.getElementById('vault-item-name').value.trim();
-      const condition = document.getElementById('vault-item-condition').value || 'ذهب جديد';
-      const karat = document.getElementById('vault-item-karat').value || '21';
-      const weight = parseFloat(document.getElementById('vault-item-weight').value || '0');
-      const usdPrice = parseFloat(document.getElementById('vault-item-usd').value || '0');
-      if (!name || isNaN(weight) || weight <= 0 || isNaN(usdPrice) || usdPrice <= 0) {
-        showAdminToast('يرجى إدخال اسم القطعة والوزن والسعر بالدولار بشكل صحيح', 'warning');
-        return;
-      }
-      const list = getVaultItemsSafe();
-      list.unshift({
-        id: `VLT-${Date.now().toString().slice(-6)}`,
-        name,
-        condition,
-        karat,
-        weight: Number(weight.toFixed(2)),
-        usdPrice: Number(usdPrice.toFixed(2)),
-        updatedAt: new Date().toISOString()
-      });
-      saveVaultItemsSafe(list);
-      document.getElementById('vault-piece-form').reset();
-      document.getElementById('vault-item-karat').value = karat;
-      document.getElementById('vault-item-condition').value = condition;
-      renderVaultItemsGrid();
-      showAdminToast('تمت إضافة القطعة إلى المعرض والمخزن', 'success');
-    });
-
-    function selectVaultItemForSettlement(usdPrice) {
-      const inp = document.getElementById('settlement-total-usd');
-      if (inp) {
-        inp.value = Number(usdPrice || 0).toFixed(2);
-        recalculateUsdHundredSettlement();
-        showAdminToast('تم تحميل سعر القطعة في حاسبة الدفع (فئة 100$ + باقي دينار)', 'info');
-      }
-    }
-
-    function deleteVaultItem(id) {
-      if (!hasPrivilegedAdminAccess()) return;
-      const next = getVaultItemsSafe().filter(item => item.id !== id);
-      saveVaultItemsSafe(next);
-      renderVaultItemsGrid();
-      showAdminToast('تم حذف القطعة من المخزن', 'warning');
-    }
-
-    function renderVaultItemsGrid() {
-      const grid = document.getElementById('vault-items-grid');
-      if (!grid) return;
-      const q = (document.getElementById('vault-search-input')?.value || '').trim().toLowerCase();
-      const filtered = getVaultItemsSafe().filter(item => {
-        const matchCond = currentVaultConditionFilter === 'ALL' || item.condition === currentVaultConditionFilter;
-        const matchKarat = currentVaultKaratFilter === 'ALL' || String(item.karat) === String(currentVaultKaratFilter);
-        const matchText = !q
-          || String(item.name || '').toLowerCase().includes(q)
-          || String(item.id || '').toLowerCase().includes(q)
-          || String(item.karat || '').includes(q);
-        return matchCond && matchKarat && matchText;
-      });
-
-      if (!filtered.length) {
-        grid.innerHTML = '<div class="col-span-full py-5 text-center text-slate-500 bg-darkbg/60 rounded-2xl border border-slate-800/70">لا توجد قطع مطابقة للفلاتر المحددة في المعرض والمخزن.</div>';
-        return;
-      }
-
-      grid.innerHTML = filtered.map(item => {
-        const isNew = item.condition === 'ذهب جديد';
-        const condBadge = isNew
-          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">ذهب جديد</span>'
-          : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">ذهب مستخدم</span>';
-        return `
-          <div class="bg-cardbg/95 border border-gold/25 rounded-2xl p-3.5 space-y-2 hover:border-gold/55 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[11px] text-slate-400">${item.id}</span>
-              ${condBadge}
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-sm text-white">${item.name}</strong>
-              <span class="px-2 py-0.5 rounded-lg bg-gold/15 text-gold font-mono font-bold">عيار ${item.karat}</span>
-            </div>
-            <div class="flex items-center justify-between text-xs font-mono text-slate-300 pt-1 border-t border-slate-800">
-              <span>الوزن: <strong class="text-white">${item.weight} غ</strong></span>
-              <span>السعر: <strong class="text-gold">${Number(item.usdPrice).toFixed(2)}$</strong></span>
-            </div>
-            <div class="flex items-center gap-2 pt-1">
-              <button type="button" onclick="selectVaultItemForSettlement(${item.usdPrice})" class="flex-1 py-1.5 rounded-xl bg-gold/15 text-gold border border-gold/40 font-extrabold hover:bg-gold/25 cursor-pointer">تسوية بالدولار (100$)</button>
-              <button type="button" onclick="deleteVaultItem('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-bold hover:bg-rose-500/25 cursor-pointer">حذف</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function calculateUsdHundredBreakdown(totalUsdVal, rateVal) {
-      const totalUsd = Math.max(0, Number(totalUsdVal) || 0);
-      const rate = Math.max(1, Number(rateVal) || 1500);
-      const hundredBillsCount = Math.floor(totalUsd / 100);
-      const usdHundredsAmount = hundredBillsCount * 100;
-      const usdFraction = Number((totalUsd - usdHundredsAmount).toFixed(2));
-      const iqdRemainder = Math.round(usdFraction * rate);
-      return { totalUsd, rate, hundredBillsCount, usdHundredsAmount, usdFraction, iqdRemainder };
-    }
-
-    function recalculateUsdHundredSettlement() {
-      const totalUsd = document.getElementById('settlement-total-usd')?.value || 0;
-      const rate = document.getElementById('usd-to-iqd-rate')?.value || 1500;
-      const method = document.getElementById('settlement-remainder-method')?.value || 'كاش';
-      const calc = calculateUsdHundredBreakdown(totalUsd, rate);
-
-      const billsEl = document.getElementById('calc-hundred-bills');
-      const fracEl = document.getElementById('calc-usd-fraction');
-      const iqdEl = document.getElementById('calc-iqd-due');
-      const noteEl = document.getElementById('calc-method-note');
-
-      if (billsEl) billsEl.textContent = `${calc.hundredBillsCount} × 100$ = ${calc.usdHundredsAmount}$`;
-      if (fracEl) fracEl.textContent = `${calc.usdFraction.toFixed(2)}$`;
-      if (iqdEl) iqdEl.textContent = `${calc.iqdRemainder.toLocaleString('en-US')} د.ع`;
-      if (noteEl) {
-        noteEl.textContent = `تسديد الباقي (${calc.iqdRemainder.toLocaleString('en-US')} د.ع): ${method} • بسعر صرف ${calc.rate.toLocaleString('en-US')} د.ع`;
-      }
-      return calc;
-    }
-
-    function getSettlementLedgerSafe() {
-      if (CORE && typeof CORE.readSecureStorage === 'function') {
-        const list = CORE.readSecureStorage(SETTLEMENT_LEDGER_STORAGE_KEY, 'USD100_LEDGER', []);
-        return Array.isArray(list) ? list : [];
-      }
-      try {
-        const raw = JSON.parse(localStorage.getItem(SETTLEMENT_LEDGER_STORAGE_KEY) || '[]');
-        return Array.isArray(raw) ? raw : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function saveSettlementLedgerSafe(list) {
-      const clean = Array.isArray(list) ? list : [];
-      if (CORE && typeof CORE.writeSecureStorage === 'function') {
-        CORE.writeSecureStorage(SETTLEMENT_LEDGER_STORAGE_KEY, clean, 'USD100_LEDGER');
-      } else {
-        localStorage.setItem(SETTLEMENT_LEDGER_STORAGE_KEY, JSON.stringify(clean));
-      }
-    }
-
-    function recordUsdSettlementToInvoiceAndCashbox() {
-      if (!hasPrivilegedAdminAccess()) {
-        showAdminToast('تسجيل التسوية مخصص للحساب المعتمد فقط', 'error');
-        return;
-      }
-      const calc = recalculateUsdHundredSettlement();
-      if (calc.totalUsd <= 0) {
-        showAdminToast('أدخل مبلغاً أكبر من صفر لتثبيت التسوية', 'warning');
-        return;
-      }
-      const method = document.getElementById('settlement-remainder-method')?.value || 'كاش';
-      const entry = {
-        id: `INV-${Date.now().toString().slice(-6)}`,
-        time: new Date().toLocaleString('ar-IQ'),
-        totalUsd: calc.totalUsd,
-        hundredBillsCount: calc.hundredBillsCount,
-        usdHundredsAmount: calc.usdHundredsAmount,
-        usdFraction: calc.usdFraction,
-        rate: calc.rate,
-        iqdRemainder: calc.iqdRemainder,
-        remainderMethod: method
-      };
-      const ledger = getSettlementLedgerSafe();
-      ledger.unshift(entry);
-      saveSettlementLedgerSafe(ledger);
-      renderSettlementLedgerAndCashbox();
-      showAdminToast('تم ترحيل أوراق 100$ والباقي بالدينار إلى الفاتورة والصندوق', 'success');
-    }
-
-    function renderSettlementLedgerAndCashbox() {
-      const ledger = getSettlementLedgerSafe();
-      const totalBills = ledger.reduce((acc, r) => acc + (Number(r.hundredBillsCount) || 0), 0);
-      const totalHundredsUsd = ledger.reduce((acc, r) => acc + (Number(r.usdHundredsAmount) || 0), 0);
-      const totalIqdRemainder = ledger.reduce((acc, r) => acc + (Number(r.iqdRemainder) || 0), 0);
-
-      const boxUsd = document.getElementById('cashbox-usd-hundreds');
-      const boxIqd = document.getElementById('cashbox-iqd-remainder');
-      const badge = document.getElementById('latest-invoice-badge');
-      const logBox = document.getElementById('settlement-invoices-log');
-
-      if (boxUsd) boxUsd.textContent = `${totalBills} ورقة (${totalHundredsUsd}$)`;
-      if (boxIqd) boxIqd.textContent = `${totalIqdRemainder.toLocaleString('en-US')} د.ع`;
-      if (badge) {
-        badge.textContent = ledger.length
-          ? `آخر فاتورة: ${ledger[0].id} (${ledger[0].remainderMethod})`
-          : 'لا توجد فواتير مثبتة بعد';
-      }
-      if (!logBox) return;
-
-      if (!ledger.length) {
-        logBox.innerHTML = '<p class="text-slate-500">لم يتم ترحيل أي فاتورة دولار (فئة 100$ + باقي دينار) بعد.</p>';
-        return;
-      }
-
-      logBox.innerHTML = ledger.map(r => `
-        <div class="bg-cardbg border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 font-mono">
-          <div class="space-y-0.5">
-            <div class="text-gold font-bold">فاتورة ${r.id} • إجمالي: ${Number(r.totalUsd).toFixed(2)}$</div>
-            <div class="text-[11px] text-slate-300">
-              دولار (100$ فقط): <strong class="text-white">${r.hundredBillsCount} × 100$ (${r.usdHundredsAmount}$)</strong> •
-              الباقي دينار: <strong class="text-emerald-400">${Number(r.iqdRemainder).toLocaleString('en-US')} د.ع</strong>
-              <span class="text-gold">(${r.remainderMethod})</span>
-            </div>
-          </div>
-          <span class="text-[11px] text-slate-400">${r.time}</span>
-        </div>
-      `).join('');
-    }
-
     function deleteSupportTicket(ticketIndex) {
       if (!CORE || !hasPrivilegedAdminAccess()) return;
       const tickets = CORE.getAdminSupportTickets();
@@ -1324,9 +894,7 @@
       }
       const payload = {
         exportedAt: new Date().toISOString(),
-        subscribers: getSubscribersListSafe(),
-        vaultItems: getVaultItemsSafe(),
-        usd100Settlements: getSettlementLedgerSafe()
+        subscribers: getSubscribersListSafe()
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1338,27 +906,6 @@
       showAdminToast('تم تصدير ملف المشتركين JSON', 'success');
     }
 
-    function registerStandalonePwa() {
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-        });
-      }
-      document.addEventListener('click', (ev) => {
-        const anchor = ev.target && ev.target.closest ? ev.target.closest('a[data-internal-app-link="true"]') : null;
-        if (!anchor) return;
-        const href = anchor.getAttribute('href');
-        if (!href) return;
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        if (isStandalone) {
-          ev.preventDefault();
-          window.location.assign(href);
-        }
-      });
-    }
-
-    registerStandalonePwa();
-
     (async function initAdminPage() {
       try {
         if (CORE && typeof CORE.hydrateCloudConfigFromServer === 'function') {
@@ -1368,9 +915,6 @@
           await unlockAdminWorkspace();
         } else {
           syncPrivilegedVisibility();
-          renderVaultItemsGrid();
-          recalculateUsdHundredSettlement();
-          renderSettlementLedgerAndCashbox();
         }
       } catch (_) {}
     })();
