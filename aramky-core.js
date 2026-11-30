@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '28.6.0';
+  const CORE_VERSION = '28.5.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -207,39 +207,6 @@
         });
   }
 
-  function getSupportedKaratsList() {
-    return ['24', '22', '21', '18', '9'];
-  }
-
-  function normalizeGoldCondition(cond) {
-    const val = String(cond || '').trim().toLowerCase();
-    return (val === 'used' || val === 'مستخدم' || val === 'مستعمل') ? 'used' : 'new';
-  }
-
-  function calculateUsd100Split(totalIqd, usd100Rate) {
-    const amountIqd = Math.max(0, Number(totalIqd || 0));
-    const rate100 = Math.max(1, Number(usd100Rate || 150000));
-    const perDollarRate = rate100 / 100;
-    const bills100Count = Math.floor(amountIqd / rate100);
-    const usd100Amount = bills100Count * 100;
-    const coveredBy100BillsIqd = bills100Count * rate100;
-    const remainderIqd = Math.max(0, Math.round(amountIqd - coveredBy100BillsIqd));
-    const fractionalUsd = Number((remainderIqd / perDollarRate).toFixed(2));
-    return {
-      bills100Count,
-      usd100Amount,
-      coveredBy100BillsIqd,
-      remainderIqd,
-      fractionalUsd,
-      rate100
-    };
-  }
-
-  function formatUsd100BreakdownLabel(split) {
-    const s = split || calculateUsd100Split(0, 150000);
-    return `${s.bills100Count} ورقة ($${s.usd100Amount}) + ${s.remainderIqd.toLocaleString('en-US')} د.ع باقي`;
-  }
-
   function normalizeCustomerDirectory(rawDir, debtsArr) {
     const map = new Map();
     if (Array.isArray(rawDir)) {
@@ -348,9 +315,7 @@
       address: safeAddress
     });
     merged.phone = resolvedPhone;
-    merged.inventory = Array.isArray(merged.inventory)
-      ? merged.inventory.map(it => Object.assign({}, it, { condition: normalizeGoldCondition(it && it.condition) }))
-      : [];
+    merged.inventory = Array.isArray(merged.inventory) ? merged.inventory : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
     merged.customersDirectory = normalizeCustomerDirectory(merged.customersDirectory, merged.debts);
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
@@ -1560,10 +1525,6 @@
     normalizePhoneNumber,
     normalizeCustomerDirectory,
     normalizeTenantPayload,
-    getSupportedKaratsList,
-    normalizeGoldCondition,
-    calculateUsd100Split,
-    formatUsd100BreakdownLabel,
     getAdminConfig,
     saveAdminConfig,
     verifyAdminPassword,
