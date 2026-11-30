@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '28.4.2';
+  const CORE_VERSION = '28.5.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -207,6 +207,50 @@
         });
   }
 
+  function normalizeCustomerDirectory(rawDir, debtsArr) {
+    const map = new Map();
+    if (Array.isArray(rawDir)) {
+      rawDir.forEach(entry => {
+        if (!entry || !entry.customer) return;
+        const name = String(entry.customer).trim();
+        const phone = normalizePhoneNumber(entry.phone || '');
+        const key = `${name.toLowerCase()}::${phone}`;
+        map.set(key, {
+          customer: name,
+          phone,
+          lastNote: String(entry.lastNote || '').trim(),
+          lastUpdatedAt: entry.lastUpdatedAt || '',
+          lastSyncVerifiedAt: entry.lastSyncVerifiedAt || '',
+          syncStatus: entry.syncStatus || 'local'
+        });
+      });
+    }
+    if (Array.isArray(debtsArr)) {
+      debtsArr.forEach(d => {
+        if (!d || !d.customer) return;
+        const name = String(d.customer).trim();
+        const phone = normalizePhoneNumber(d.phone || '');
+        const key = `${name.toLowerCase()}::${phone}`;
+        const prev = map.get(key);
+        const noteVal = String(d.notes || '').trim();
+        if (!prev) {
+          map.set(key, {
+            customer: name,
+            phone,
+            lastNote: noteVal,
+            lastUpdatedAt: d.updatedAt || d.date || '',
+            lastSyncVerifiedAt: d.verifiedAt || '',
+            syncStatus: d.verifiedAt ? 'verified' : 'local'
+          });
+        } else if (noteVal) {
+          prev.lastNote = noteVal;
+          prev.lastUpdatedAt = d.updatedAt || d.date || prev.lastUpdatedAt;
+        }
+      });
+    }
+    return Array.from(map.values());
+  }
+
   function normalizeTenantPayload(data, code) {
     const cleanCode = String(code || (data && data.code) || '').trim().toUpperCase();
     const isOwner = isMasterCode(cleanCode);
@@ -247,6 +291,7 @@
       prices: { usd: 150000, m24: 640000, m22: 585000, m21: 560000, m18: 480000, m9: 240000 },
       inventory: [],
       debts: [],
+      customersDirectory: [],
       logs: [],
       invoices: [],
       supportTickets: [],
@@ -272,6 +317,7 @@
     merged.phone = resolvedPhone;
     merged.inventory = Array.isArray(merged.inventory) ? merged.inventory : [];
     merged.debts = Array.isArray(merged.debts) ? merged.debts : [];
+    merged.customersDirectory = normalizeCustomerDirectory(merged.customersDirectory, merged.debts);
     merged.logs = Array.isArray(merged.logs) ? merged.logs : [];
     merged.invoices = Array.isArray(merged.invoices) ? merged.invoices : [];
     merged.supportTickets = Array.isArray(merged.supportTickets) ? merged.supportTickets : [];
@@ -407,7 +453,12 @@
       if (!clean) return;
       global.localStorage.setItem(KEYS.subscriberSession, clean);
       global.localStorage.setItem(KEYS.activeTenant, clean);
-      if (!isMasterCode(clean)) {
+      if (isMasterCode(clean)) {
+        global.localStorage.setItem(KEYS.adminSession, '1');
+        global.sessionStorage.setItem('ARAMKY_ADMIN_AUTH_V28_3', '1');
+        global.sessionStorage.setItem('ARAMKY_ADMIN_PROOF_V28_4', MASTER_ADMIN_FINGERPRINT.code);
+        global.sessionStorage.setItem('ARAMKY_ADMIN_OWNER_DIGEST', MASTER_ADMIN_FINGERPRINT.code);
+      } else {
         clearAdminSessionFlags();
       }
     } catch (_) {}
@@ -787,7 +838,7 @@
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?on_conflict=tenant_code`, {
         method: 'POST',
-        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates' }),
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
         body: JSON.stringify({
           tenant_code: cleanCode,
           payload: normalized,
@@ -916,7 +967,7 @@
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}`, {
         method: 'POST',
-        headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=minimal' }),
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=representation' }),
         body: JSON.stringify(body)
       });
       return res.ok;
@@ -1051,12 +1102,12 @@
   }
 
   async function syncTenantToSupabase(code, payload) {
-    if (!isSupabaseReady()) return false;
+    if (!isSupabaseReady()) return { ok: false, reason: 'cloud_not_configured' };
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
     const table = encodeURIComponent(tableName);
     const cleanCode = String(code || '').trim().toUpperCase();
-    if (!cleanCode) return false;
+    if (!cleanCode) return { ok: false, reason: 'missing_code' };
     const normalized = normalizeTenantPayload(payload, cleanCode);
     const stamp = normalized.updatedAt || new Date().toISOString();
     const isStoresDataTable = tableName === TABLES.storesData;
@@ -1089,20 +1140,63 @@
       };
     } else if (isLedgerTable) {
       const latest = normalized.debts && normalized.debts[0];
-      if (!latest) return true;
-      return syncLedgerEntryToSupabase(cleanCode, latest);
+      if (!latest) return { ok: true, verifiedAt: stamp };
+      const synced = await syncLedgerEntryToSupabase(cleanCode, latest);
+      return { ok: synced, verifiedAt: synced ? stamp : '' };
     }
 
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?on_conflict=${conflictCol}`, {
         method: 'POST',
-        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates' }),
+        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
         body: JSON.stringify(bodyPayload)
       });
-      return res.ok;
-    } catch (_) {
-      return false;
+      if (!res.ok) {
+        return { ok: false, status: res.status, reason: 'http_error' };
+      }
+      const verifiedAt = new Date().toISOString();
+      return { ok: true, verifiedAt, updatedAt: stamp };
+    } catch (err) {
+      return { ok: false, reason: (err && err.message) || 'network_error' };
     }
+  }
+
+  async function verifyCustomerRecordOnServer(code, customerName, customerPhone) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const cleanName = String(customerName || '').trim();
+    const cleanPhone = normalizePhoneNumber(customerPhone || '');
+    const localKey = getTenantDataKey(cleanCode);
+    const localData = normalizeTenantPayload(readSecureStorage(localKey, `TENANT_${cleanCode}`, {}), cleanCode);
+
+    let remoteVerified = false;
+    let pulledData = localData;
+    if (isSupabaseReady() && cleanCode) {
+      pulledData = await pullTenantFromSupabase(cleanCode);
+      remoteVerified = Boolean(pulledData);
+    }
+
+    const matchEntry = (pulledData.debts || []).find(d =>
+      String(d.customer || '').trim().toLowerCase() === cleanName.toLowerCase() &&
+      (!cleanPhone || normalizePhoneNumber(d.phone || '') === cleanPhone)
+    );
+    const dirEntry = (pulledData.customersDirectory || []).find(c =>
+      String(c.customer || '').trim().toLowerCase() === cleanName.toLowerCase() &&
+      (!cleanPhone || normalizePhoneNumber(c.phone || '') === cleanPhone)
+    );
+
+    const lastNote = (matchEntry && matchEntry.notes) || (dirEntry && dirEntry.lastNote) || '';
+    const lastSavedAt = (matchEntry && (matchEntry.updatedAt || matchEntry.date)) || (dirEntry && dirEntry.lastUpdatedAt) || pulledData.updatedAt || '';
+
+    return {
+      ok: true,
+      remoteVerified,
+      customer: cleanName,
+      phone: cleanPhone,
+      lastNote,
+      lastSavedAt,
+      verifiedAt: new Date().toISOString(),
+      payload: pulledData
+    };
   }
 
   async function testSupabaseConnection() {
@@ -1429,6 +1523,7 @@
     encodeCatalogRef,
     decodeCatalogRef,
     normalizePhoneNumber,
+    normalizeCustomerDirectory,
     normalizeTenantPayload,
     getAdminConfig,
     saveAdminConfig,
@@ -1469,6 +1564,7 @@
     deleteSubscriberFromSupabase,
     pullCustomerLedgerFromSupabase,
     syncLedgerEntryToSupabase,
+    verifyCustomerRecordOnServer,
     testSupabaseConnection,
     applyImageFallback,
     filesToDataUrls,
