@@ -1,58 +1,76 @@
-const CACHE_NAME = 'aramky-standalone-v28-3';
-const CORE_ASSETS = [
-  './admin.html',
+
+const CACHE_NAME = 'aramky-gold-os-v3.4';
+const APP_SHELL = [
+  './',
   './index.html',
   './aramky-core.js',
-  './manifest.json',
-  './icon.png'
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(APP_SHELL);
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      );
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
+  const req = event.request;
+  const url = new URL(req.url);
 
-  if (event.request.mode === 'navigate') {
+  if (req.method !== 'GET') return;
+
+  // إبقاء جميع طلبات التنقل الداخلية داخل وضع Standalone PWA
+  if (req.mode === 'navigate' && url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-          return res;
+      fetch(req)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./admin.html')))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
+  // استراتيجية Network-First للبيانات الخارجية والـ APIs
+  if (url.origin !== self.location.origin) {
+    event.respondWith(
+      fetch(req).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // استراتيجية Stale-While-Revalidate لملفات التطبيق الأساسية
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-          return res;
+    caches.match(req).then((cachedResponse) => {
+      const fetchPromise = fetch(req)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, responseClone));
+          }
+          return networkResponse;
         })
-        .catch(() => cached);
+        .catch(() => cachedResponse);
+
+      return cachedResponse || fetchPromise;
     })
   );
 });
