@@ -1,76 +1,81 @@
-
-const CACHE_NAME = 'aramky-gold-os-v3.4';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './aramky-core.js',
-  './manifest.json'
+const CACHE_NAME = "aramky-gold-os-v28-6";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./admin.html",
+  "./manifest.json",
+  "./aramky-i18n.js",
+  "./aramky-core.js",
+  "./main.js",
+  "./icon.png"
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL);
+      return Promise.allSettled(
+        ASSETS.map((url) =>
+          fetch(new Request(url, { cache: "no-store" })).then((res) => {
+            if (res && res.ok) return cache.put(url, res);
+          })
+        )
+      );
     }).then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("message", (event) => {
+  if (event && event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim()).then(() => {
+      return self.clients.matchAll({ type: "window" }).then((clients) => {
+        clients.forEach((client) => client.postMessage({ type: "ARAMKY_SW_UPDATED", version: CACHE_NAME }));
+      });
+    })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
 
-  if (req.method !== 'GET') return;
-
-  // إبقاء جميع طلبات التنقل الداخلية داخل وضع Standalone PWA
-  if (req.mode === 'navigate' && url.origin === self.location.origin) {
+  if (event.request.mode === "navigate") {
     event.respondWith(
-      fetch(req)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  // استراتيجية Network-First للبيانات الخارجية والـ APIs
-  if (url.origin !== self.location.origin) {
-    event.respondWith(
-      fetch(req).catch(() => caches.match(req))
-    );
-    return;
-  }
-
-  // استراتيجية Stale-While-Revalidate لملفات التطبيق الأساسية
-  event.respondWith(
-    caches.match(req).then((cachedResponse) => {
-      const fetchPromise = fetch(req)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, responseClone));
+      fetch(event.request, { cache: "no-store" })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put("./index.html", copy));
           }
-          return networkResponse;
+          return res;
+        })
+        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match(event.request)))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      const networkFetch = fetch(new Request(event.request, { cache: "no-store" }))
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
         })
         .catch(() => cachedResponse);
 
-      return cachedResponse || fetchPromise;
+      return cachedResponse || networkFetch;
     })
   );
 });
