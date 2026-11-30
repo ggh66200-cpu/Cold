@@ -1,56 +1,58 @@
-const CACHE_NAME = "aramky-gold-os-v28-5";
-const ASSETS = [
-  "./",
-  "./index.html",
-  "./admin.html",
-  "./manifest.json",
-  "./aramky-i18n.js",
-  "./aramky-core.js",
-  "./main.js",
-  "./icon.png"
+const CACHE_NAME = 'aramky-standalone-v28-3';
+const CORE_ASSETS = [
+  './admin.html',
+  './index.html',
+  './aramky-core.js',
+  './manifest.json',
+  './icon.png'
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        ASSETS.map((url) =>
-          fetch(url, { cache: "no-store" }).then((res) => {
-            if (res && res.ok) return cache.put(url, res);
-          })
-        )
-      );
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
   );
+  self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim()).then(() => {
-      return self.clients.matchAll({ type: "window" }).then((clients) => {
-        clients.forEach((client) => client.postMessage({ type: "ARAMKY_SW_UPDATED", version: CACHE_NAME }));
-      });
-    })
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    )
   );
+  self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./admin.html')))
+    );
+    return;
+  }
 
   event.respondWith(
-    fetch(event.request, { cache: "no-store" })
-      .then((res) => {
-        if (res && res.ok) {
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request)
+        .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request))
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => cached);
+    })
   );
 });
