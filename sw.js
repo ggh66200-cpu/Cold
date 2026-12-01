@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v28-6";
+const CACHE_NAME = "aramky-gold-os-v28-7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -69,18 +69,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const networkFetch = fetch(new Request(event.request, { cache: "no-store" }))
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || networkFetch;
-    })
+    fetch(new Request(event.request, { cache: "no-store" }))
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
