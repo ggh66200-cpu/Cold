@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.5.0';
+  const CORE_VERSION = '29.4.1';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -212,6 +212,7 @@
       obj.whatsappNumber ||
       (obj.store && (obj.store.whatsapp_number || obj.store.whatsapp)) ||
       obj.whatsapp ||
+      (obj.store && obj.store.whatsapp) ||
       obj.phone ||
       (obj.store && obj.store.phone) ||
       '';
@@ -372,15 +373,7 @@
       invoices: [],
       supportTickets: [],
       studioAssets: [],
-      toolConnections: {
-        scaleOffsetGrams: 0,
-        scaleEnabled: true,
-        scannerEnabled: true,
-        qrkEnabled: true,
-        assetsUploadEnabled: true,
-        customerDisplayEnabled: true,
-        simulationMode: false
-      },
+      lastAdminDecision: null,
       store: Object.assign({}, storeDefaults, {
         name: safeStoreName,
         phone: resolvedPhone,
@@ -405,7 +398,6 @@
       ? data.updatedAt.trim()
       : stableUpdatedAt;
     merged.prices = Object.assign({}, base.prices, (data && data.prices) || {});
-    merged.toolConnections = Object.assign({}, base.toolConnections, (data && data.toolConnections) || {});
     merged.store = Object.assign({}, base.store, (data && data.store) || {}, {
       name: safeStoreName,
       phone: resolvedPhone,
