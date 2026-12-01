@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.3.1';
+  const CORE_VERSION = '29.4.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -161,6 +161,19 @@
     }
   }
 
+  function buildAramkyCatalogUrl(tenantCode, baseHref) {
+    const code = String(tenantCode || 'ARAMKY').trim().toUpperCase();
+    const encoded = encodeCatalogRef(code);
+    try {
+      const u = new URL(baseHref || (global.location && global.location.href) || 'https://aramky.local/index.html');
+      u.searchParams.set('aramky_store', encoded);
+      u.searchParams.set('store', encoded);
+      return u.toString();
+    } catch (_) {
+      return `?aramky_store=${encodeURIComponent(encoded)}&store=${encodeURIComponent(encoded)}`;
+    }
+  }
+
   function normalizePhoneNumber(phone) {
     const digits = String(phone || '').replace(/\D+/g, '');
     if (!digits) return '';
@@ -212,6 +225,7 @@
       obj.whatsappNumber ||
       (obj.store && (obj.store.whatsapp_number || obj.store.whatsapp)) ||
       obj.whatsapp ||
+      (obj.store && obj.store.whatsapp) ||
       obj.phone ||
       (obj.store && obj.store.phone) ||
       '';
@@ -245,6 +259,10 @@
   function normalizeGoldCondition(cond) {
     const val = String(cond || '').trim().toLowerCase();
     return (val === 'used' || val === 'مستخدم' || val === 'مستعمل') ? 'used' : 'new';
+  }
+
+  function formatGoldConditionLabel(cond) {
+    return normalizeGoldCondition(cond) === 'used' ? 'مستعمل' : 'جديد';
   }
 
   function calculateUsd100Split(totalIqd, usd100Rate) {
@@ -774,7 +792,9 @@
       d.name ? `• الاسم: ${d.name}` : '',
       d.code || d.barcode_id ? `• الكود / الباركود: ${d.code || d.barcode_id}` : '',
       d.karat ? `• العيار: ${d.karat}` : '',
+      d.mithqal ? `• المثاقيل: ${d.mithqal}` : '',
       d.weight !== undefined && d.weight !== '' ? `• الوزن: ${d.weight} غرام` : '',
+      d.condition ? `• النوع: ${formatGoldConditionLabel(d.condition)}` : '',
       d.priceLabel ? `• السعر: ${d.priceLabel}` : '',
       d.url ? `• الرابط: ${d.url}` : ''
     ].filter(Boolean).join('\n');
@@ -1783,239 +1803,6 @@
     global.print();
   }
 
-  function ensureAdminModalDom() {
-    if (!global.document || global.document.getElementById('aramky-admin-dashboard-modal')) return;
-    const modal = global.document.createElement('div');
-    modal.id = 'aramky-admin-dashboard-modal';
-    modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[330] flex items-center justify-center hidden p-4';
-    modal.innerHTML = `
-      <div class="bg-slate-900 border border-amber-400/50 rounded-3xl w-full max-w-3xl p-6 space-y-5 text-right shadow-2xl max-h-[88vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div>
-            <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown"></i> لوحة إدارة الأدمن — ARAMKY Gold OS</h3>
-            <p class="text-[11px] text-slate-400">إدارة الحسابات، الباقة، التبديل، واتساب، وحالة الاشتراك</p>
-          </div>
-          <button type="button" onclick="closeAdminDashboard()" class="bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
-          <input type="text" id="adm-new-code" placeholder="كود المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-amber-300 font-mono uppercase outline-none">
-          <input type="text" id="adm-new-name" placeholder="اسم المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 outline-none">
-          <input type="tel" id="adm-new-whatsapp" placeholder="واتساب (9647...)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-mono outline-none">
-          <select id="adm-new-plan" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-gold font-bold outline-none">
-            <option value="mark">Mark</option>
-            <option value="studio">Studio</option>
-          </select>
-          <button type="button" onclick="aramkyAdminCreateSubscriber()" class="bg-amber-400 text-slate-950 font-black rounded-xl p-2.5">إضافة / تحديث</button>
-        </div>
-
-        <div class="space-y-2">
-          <h4 class="text-xs font-bold text-amber-300">قائمة المشتركين والحسابات:</h4>
-          <div id="adm-subscribers-list" class="space-y-2 text-xs"></div>
-        </div>
-
-        <div class="space-y-2">
-          <h4 class="text-xs font-bold text-sky-300">رسائل وطلبات الدعم الفني الواردة:</h4>
-          <div id="adm-tickets-list" class="space-y-2 text-xs"></div>
-        </div>
-      </div>
-    `;
-    global.document.body.appendChild(modal);
-  }
-
-  function renderAdminDashboardContent() {
-    if (!global.document || !isMasterAdminAccountActive()) return;
-    const subsEl = global.document.getElementById('adm-subscribers-list');
-    const tixEl = global.document.getElementById('adm-tickets-list');
-    const reg = getSubscribersMaster();
-
-    if (subsEl) {
-      if (!reg.length) {
-        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">لا توجد حسابات مشتركين مسجلة حالياً.</div>';
-      } else {
-        subsEl.innerHTML = reg.map((t, idx) => {
-          const isLocked = Boolean(t.disabled);
-          const plan = normalizePlanType(t.active_plan);
-          const canSwitch = Boolean(t.can_switch);
-          return `
-            <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong class="text-amber-300 font-mono">${t.code}</strong>
-                <span class="text-slate-200 mr-2">${t.name || t.storeName || '--'}</span>
-                <span class="text-[11px] text-emerald-400 font-mono mr-2">${t.whatsapp_number || t.phone || ''}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-gold/15 text-gold font-bold">${plan.toUpperCase()}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded ${canSwitch ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${canSwitch ? 'تبديل مفعل' : 'تبديل مغلق'}</span>
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${isLocked ? 'متوقف' : 'نشط'}</span>
-                <button type="button" onclick="aramkyAdminToggleTenantStatus(${idx})" class="bg-slate-800 text-amber-300 px-2.5 py-1 rounded-lg font-bold">${isLocked ? 'تفعيل' : 'إيقاف'}</button>
-                <button type="button" onclick="aramkyAdminLoadTenant('${String(t.code || '').replace(/'/g, "\\'")}')" class="bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-lg font-bold">فتح الحساب</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    if (tixEl) {
-      const tickets = getAdminSupportTickets();
-      if (!tickets.length) {
-        tixEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-500">لا توجد رسائل دعم واردة حالياً.</div>';
-      } else {
-        tixEl.innerHTML = tickets.slice(0, 20).map((tk, tIdx) => {
-          const st = tk.status || 'pending';
-          return `
-            <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-2">
-              <div class="flex justify-between items-center gap-2">
-                <strong class="text-sky-300">${tk.method || 'رسالة'} — <span class="font-mono text-amber-300">${tk.tenant || ''}</span></strong>
-                <span class="text-[10px] text-slate-400 font-mono">${tk.time || ''}</span>
-              </div>
-              ${tk.msg ? `<p class="text-slate-200">${tk.msg}</p>` : ''}
-              ${st === 'pending' ? `
-                <div class="flex items-center gap-2 pt-1">
-                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'approve')" class="bg-emerald-600 text-white px-3 py-1 rounded-lg font-bold">✓ تفعيل</button>
-                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'reject')" class="bg-rose-600 text-white px-3 py-1 rounded-lg font-bold">✕ رفض بسبب</button>
-                </div>
-              ` : `<div class="text-[11px] font-bold ${st === 'approved' ? 'text-emerald-400' : 'text-rose-400'}">${st === 'approved' ? '✓ مفعّل' : '✕ مرفوض'}${tk.adminReason ? ` — ${tk.adminReason}` : ''}</div>`}
-            </div>
-          `;
-        }).join('');
-      }
-    }
-  }
-
-  global.aramkyAdminQuickDecision = function (idx, action) {
-    if (!isMasterAdminAccountActive()) return;
-    let reason = '';
-    if (action === 'reject') {
-      reason = (global.prompt ? global.prompt('اكتب سبب عدم التفعيل / رفض التحويل ليصل للمستخدم:', 'البيانات أو رقم المرجع غير مطابق') : '') || '';
-      if (reason === null) return;
-    }
-    const res = resolveTransferTicketDecision(idx, action, reason);
-    if (res && res.ok) {
-      renderAdminDashboardContent();
-      if (typeof global.showToast === 'function') {
-        global.showToast(action === 'approve' ? 'تم تفعيل الاشتراك' : 'تم رفض التحويل وإرسال السبب للمستخدم', action === 'approve' ? 'success' : 'warning');
-      }
-    }
-  };
-
-  global.aramkyAdminCreateSubscriber = function () {
-    if (!global.document || !isMasterAdminAccountActive()) return;
-    const codeInp = global.document.getElementById('adm-new-code');
-    const nameInp = global.document.getElementById('adm-new-name');
-    const waInp = global.document.getElementById('adm-new-whatsapp');
-    const planSel = global.document.getElementById('adm-new-plan');
-    const code = (codeInp && codeInp.value || '').trim().toUpperCase();
-    const storeName = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
-    const whatsapp = normalizeWhatsappNumber(waInp && waInp.value || '');
-    const phone = normalizePhoneNumber(waInp && waInp.value || '');
-    const activePlan = normalizePlanType(planSel && planSel.value || 'mark');
-    if (!code) {
-      if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
-      return;
-    }
-    const nowIso = new Date().toISOString();
-    clearDeletedSubscriberMark(code);
-    const list = getSubscribersMaster();
-    const idx = list.findIndex(t => String(t.code || '').trim().toUpperCase() === code);
-    const record = normalizeSubscriberEntry({
-      code,
-      name: storeName,
-      phone,
-      whatsapp_number: whatsapp,
-      active_plan: activePlan,
-      can_switch: idx !== -1 ? Boolean(list[idx].can_switch) : false,
-      pass: '',
-      planType: 'monthly',
-      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-      disabled: false,
-      updatedAt: nowIso
-    });
-    if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
-    else list.unshift(record);
-    saveSubscribersMaster(list);
-
-    const tKey = getTenantDataKey(code);
-    const existingTenant = readSecureStorage(tKey, `TENANT_${code}`, {});
-    const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
-      code,
-      phone,
-      whatsapp_number: whatsapp,
-      active_plan: activePlan,
-      can_switch: record.can_switch,
-      updatedAt: nowIso,
-      store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
-        name: storeName,
-        phone,
-        whatsapp_number: whatsapp
-      })
-    }), code);
-    writeSecureStorage(tKey, updatedTenant, `TENANT_${code}`);
-
-    syncSubscriberToSupabase(record).catch(() => {});
-    if (codeInp) codeInp.value = '';
-    if (nameInp) nameInp.value = '';
-    if (waInp) waInp.value = '';
-    renderAdminDashboardContent();
-    if (typeof global.showToast === 'function') global.showToast('تم حفظ بيانات المشترك بنجاح', 'success');
-  };
-
-  global.aramkyAdminToggleTenantStatus = function (idx) {
-    if (!isMasterAdminAccountActive()) return;
-    const list = getSubscribersMaster();
-    if (!list[idx]) return;
-    const nowIso = new Date().toISOString();
-    const nextDisabled = !Boolean(list[idx].disabled);
-    const nextStatus = nextDisabled ? 'متوقف' : 'نشط';
-    list[idx].disabled = nextDisabled;
-    list[idx].updatedAt = nowIso;
-    saveSubscribersMaster(list);
-    syncSubscriberToSupabase(list[idx]).catch(() => {});
-    const tKey = getTenantDataKey(list[idx].code);
-    const tData = readSecureStorage(tKey, `TENANT_${list[idx].code}`, null);
-    if (tData) {
-      tData.status = nextStatus;
-      tData.updatedAt = nowIso;
-      writeSecureStorage(tKey, tData, `TENANT_${list[idx].code}`);
-      syncTenantToSupabase(list[idx].code, tData).catch(() => {});
-    }
-    renderAdminDashboardContent();
-    if (typeof global.loadTenantData === 'function' && typeof global.renderAll === 'function' && global.activeTenantCode) {
-      global.loadTenantData(global.activeTenantCode);
-      global.renderAll();
-    }
-  };
-
-  global.aramkyAdminLoadTenant = function (code) {
-    if (!code || !isMasterAdminAccountActive()) return;
-    const cleanCode = String(code).trim().toUpperCase();
-    setActiveSubscriberSession(cleanCode);
-    if (typeof global.loadTenantData === 'function') global.loadTenantData(cleanCode);
-    if (typeof global.renderAll === 'function') global.renderAll();
-    global.closeAdminDashboard();
-    if (typeof global.showToast === 'function') global.showToast(`تم تحميل الحساب ${cleanCode}`, 'success');
-  };
-
-  global.openAdminDashboard = function () {
-    if (!isMasterAdminAccountActive()) {
-      if (typeof global.showToast === 'function') global.showToast('لوحة الأدمن متاحة للحساب المعتمد فقط', 'warning');
-      return;
-    }
-    setAdminSession(true);
-    ensureAdminModalDom();
-    renderAdminDashboardContent();
-    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
-    if (modal) modal.classList.remove('hidden');
-  };
-
-  global.openAdminModal = global.openAdminDashboard;
-
-  global.closeAdminDashboard = function () {
-    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
-    if (modal) modal.classList.add('hidden');
-  };
-
   if (global.document && typeof global.document.addEventListener === 'function') {
     global.document.addEventListener('DOMContentLoaded', syncAdminUiVisibility);
   }
@@ -2038,6 +1825,7 @@
     getCustomerLedgerKey,
     encodeCatalogRef,
     decodeCatalogRef,
+    buildAramkyCatalogUrl,
     normalizePhoneNumber,
     normalizeWhatsappNumber,
     normalizePlanType,
@@ -2046,6 +1834,7 @@
     normalizeTenantPayload,
     getSupportedKaratsList,
     normalizeGoldCondition,
+    formatGoldConditionLabel,
     calculateUsd100Split,
     formatUsd100BreakdownLabel,
     getAdminConfig,
