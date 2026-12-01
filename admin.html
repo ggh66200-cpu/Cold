@@ -918,6 +918,32 @@
       }).join('');
     }
 
+    function approveTransferTicket(ticketIndex) {
+      if (!CORE || !hasPrivilegedAdminAccess() || typeof CORE.resolveTransferTicketDecision !== 'function') return;
+      const res = CORE.resolveTransferTicketDecision(ticketIndex, 'approve', 'تم اعتماد التحويل وتفعيل الاشتراك بنجاح.');
+      if (res && res.ok) {
+        renderSubscribersTable();
+        renderAdminTickets();
+        showAdminToast(`تم تفعيل اشتراك ${res.tenantCode || 'الحساب'} بنجاح`, 'success');
+      }
+    }
+
+    function rejectTransferTicketWithReason(ticketIndex) {
+      if (!CORE || !hasPrivilegedAdminAccess() || typeof CORE.resolveTransferTicketDecision !== 'function') return;
+      const reasonInput = document.getElementById(`reject-reason-input-${ticketIndex}`);
+      const reason = (reasonInput && reasonInput.value.trim()) || prompt('أدخل سبب عدم التفعيل / رفض التحويل ليصل للمستخدم:') || '';
+      if (!reason.trim()) {
+        showAdminToast('يرجى كتابة سبب عدم التفعيل قبل الرفض', 'warning');
+        return;
+      }
+      const res = CORE.resolveTransferTicketDecision(ticketIndex, 'reject', reason.trim());
+      if (res && res.ok) {
+        renderSubscribersTable();
+        renderAdminTickets();
+        showAdminToast('تم رفض التحويل وإرسال السبب للمستخدم', 'warning');
+      }
+    }
+
     function deleteSupportTicket(ticketIndex) {
       if (!CORE || !hasPrivilegedAdminAccess()) return;
       const tickets = CORE.getAdminSupportTickets();
@@ -949,20 +975,44 @@
         return;
       }
 
-      container.innerHTML = tickets.map((t, idx) => `
-        <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-1.5">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-gold">${t.storeName || t.tenant || 'حساب'} — <span class="text-blue-300">${t.method || 'رسالة'}</span></strong>
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-[11px] text-slate-400">${t.time || t.date || ''}</span>
-              <button type="button" onclick="deleteSupportTicket(${idx})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer">حذف</button>
+      container.innerHTML = tickets.map((t, idx) => {
+        const status = t.status || 'pending';
+        const statusBadge = status === 'approved'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">✓ مفعّل</span>'
+          : (status === 'rejected'
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">✕ مرفوض</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[10px]">بانتظار المراجعة</span>');
+
+        return `
+          <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-2.5">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-gold">${t.storeName || t.tenant || 'حساب'} — <span class="text-blue-300">${t.method || 'رسالة'}</span></strong>
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[11px] text-slate-400">${t.time || t.date || ''}</span>
+                <button type="button" onclick="deleteSupportTicket(${idx})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer">حذف</button>
+              </div>
+            </div>
+            ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
+            ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
+            ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق تحويل الاشتراك')" class="w-28 h-28 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
+            ${t.adminReason ? `<div class="text-xs font-bold ${status === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">الرسالة المرسلة للمستخدم: ${t.adminReason}</div>` : ''}
+            <div class="pt-2 border-t border-slate-800/80 space-y-2">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="approveTransferTicket(${idx})" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs cursor-pointer">
+                  ✓ صح (تفعيل الاشتراك)
+                </button>
+                <button type="button" onclick="rejectTransferTicketWithReason(${idx})" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer">
+                  ✕ خطأ (رفض وإرسال السبب)
+                </button>
+              </div>
+              <input id="reject-reason-input-${idx}" type="text" value="${String(t.adminReason || '').replace(/"/g, '&quot;')}" placeholder="اكتب سبب عدم التفعيل لإرساله للمستخدم..." class="w-full bg-cardbg border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
             </div>
           </div>
-          ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
-          ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
-          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق رسالة')" class="w-24 h-24 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function loadCloudConfigForm() {
