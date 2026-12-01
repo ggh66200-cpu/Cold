@@ -114,7 +114,7 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="cycleAdminLanguage()" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition cursor-pointer">
-          <span id="admin-lang-btn-label">العربية / کوردی</span>
+          <span id="admin-lang-btn-label">العربية / کوردی / EN</span>
         </button>
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
@@ -371,11 +371,12 @@
 
     function cycleAdminLanguage() {
       if (!I18N) return;
+      const order = ['ar', 'ku', 'en'];
       const cur = I18N.getLanguage();
-      const next = cur === 'ar' ? 'ku' : 'ar';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
       I18N.setLanguage(next);
       const lbl = document.getElementById('admin-lang-btn-label');
-      if (lbl) lbl.textContent = next === 'ku' ? 'کوردی (KU)' : 'العربية (AR)';
+      if (lbl) lbl.textContent = next === 'en' ? 'English (EN)' : (next === 'ku' ? 'کوردی (KU)' : 'العربية (AR)');
     }
 
     function setSubscriberActivePlan(planVal) {
@@ -920,7 +921,9 @@
 
     function approveTransferTicket(ticketIndex) {
       if (!CORE || !hasPrivilegedAdminAccess() || typeof CORE.resolveTransferTicketDecision !== 'function') return;
-      const res = CORE.resolveTransferTicketDecision(ticketIndex, 'approve', 'تم اعتماد التحويل وتفعيل الاشتراك بنجاح.');
+      const reasonInput = document.getElementById(`reject-reason-input-${ticketIndex}`);
+      const customNote = (reasonInput && reasonInput.value.trim()) || 'تم اعتماد التحويل وتفعيل الاشتراك بنجاح.';
+      const res = CORE.resolveTransferTicketDecision(ticketIndex, 'approve', customNote);
       if (res && res.ok) {
         renderSubscribersTable();
         renderAdminTickets();
@@ -1008,7 +1011,7 @@
                   ✕ خطأ (رفض وإرسال السبب)
                 </button>
               </div>
-              <input id="reject-reason-input-${idx}" type="text" value="${String(t.adminReason || '').replace(/"/g, '&quot;')}" placeholder="اكتب سبب عدم التفعيل لإرساله للمستخدم..." class="w-full bg-cardbg border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+              <input id="reject-reason-input-${idx}" type="text" value="${String(t.adminReason || '').replace(/"/g, '&quot;')}" placeholder="اكتب سبب عدم التفعيل أو ملاحظة التفعيل لإرسالها للمستخدم..." class="w-full bg-cardbg border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
             </div>
           </div>
         `;
