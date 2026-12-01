@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.2.0';
+  const CORE_VERSION = '29.3.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -142,15 +142,16 @@
   function encodeCatalogRef(code) {
     const str = String(code || '').trim().toUpperCase();
     try {
-      return btoa(unescape(encodeURIComponent(str))).replace(/=/g, '');
+      return 'aramky-' + btoa(unescape(encodeURIComponent(str))).replace(/=/g, '');
     } catch (_) {
-      return str;
+      return `aramky-${str}`;
     }
   }
 
   function decodeCatalogRef(ref) {
-    const clean = String(ref || '').trim();
-    if (!clean) return '';
+    const raw = String(ref || '').trim();
+    if (!raw) return '';
+    const clean = raw.toLowerCase().startsWith('aramky-') ? raw.slice(7) : raw;
     try {
       const padded = clean.padEnd(clean.length + ((4 - (clean.length % 4)) % 4), '=');
       const decoded = decodeURIComponent(escape(atob(padded))).trim().toUpperCase();
@@ -774,7 +775,8 @@
       d.code || d.barcode_id ? `• الكود / الباركود: ${d.code || d.barcode_id}` : '',
       d.karat ? `• العيار: ${d.karat}` : '',
       d.weight !== undefined && d.weight !== '' ? `• الوزن: ${d.weight} غرام` : '',
-      d.priceLabel ? `• السعر: ${d.priceLabel}` : ''
+      d.priceLabel ? `• السعر: ${d.priceLabel}` : '',
+      d.url ? `• الرابط: ${d.url}` : ''
     ].filter(Boolean).join('\n');
     return `https://wa.me/${encodeURIComponent(targetWa)}?text=${encodeURIComponent(lines)}`;
   }
