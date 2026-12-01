@@ -88,9 +88,10 @@
     const usdVal = Number(priceUsd || 0);
     const iqdTxt = `${iqdVal.toLocaleString('en-US')} د.ع`;
     const usdTxt = `$${Number.isInteger(usdVal) ? usdVal.toLocaleString('en-US') : usdVal.toFixed(2)}`;
+    const condLabel = CORE.normalizeGoldCondition(safeItem.condition) === 'used' ? 'مستعمل' : 'جديد';
     const linkUrl = buildStorefrontLinkWithAramky();
     return CORE.buildStoreWhatsappUrl(waNumber, {
-      name: safeItem.name || 'قطعة ذهب',
+      name: `${safeItem.name || 'قطعة ذهب'} (${condLabel})`,
       code: safeItem.barcode_id || safeItem.code || safeItem.id || 'BRK-000',
       karat: safeItem.karat ? `عيار ${safeItem.karat}` : 'عيار 21',
       weight: safeItem.weight !== undefined && safeItem.weight !== '' ? safeItem.weight : '0',
