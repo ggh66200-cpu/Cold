@@ -372,6 +372,15 @@
       invoices: [],
       supportTickets: [],
       studioAssets: [],
+      toolConnections: {
+        scaleOffsetGrams: 0,
+        scaleEnabled: true,
+        scannerEnabled: true,
+        qrkEnabled: true,
+        assetsUploadEnabled: true,
+        customerDisplayEnabled: true,
+        simulationMode: false
+      },
       store: Object.assign({}, storeDefaults, {
         name: safeStoreName,
         phone: resolvedPhone,
@@ -396,6 +405,7 @@
       ? data.updatedAt.trim()
       : stableUpdatedAt;
     merged.prices = Object.assign({}, base.prices, (data && data.prices) || {});
+    merged.toolConnections = Object.assign({}, base.toolConnections, (data && data.toolConnections) || {});
     merged.store = Object.assign({}, base.store, (data && data.store) || {}, {
       name: safeStoreName,
       phone: resolvedPhone,
