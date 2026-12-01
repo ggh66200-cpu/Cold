@@ -6,8 +6,11 @@
   let scaleSerialPort = null;
   let scaleSerialReader = null;
   let currentGlbModelUrl = '';
+  let barcodeStream = null;
+  let barcodeScanTimer = null;
 
   function getActivePlan() {
+    if (!CORE) return 'mark';
     if (typeof global.getCurrentActivePlan === 'function') {
       return CORE.normalizePlanType(global.getCurrentActivePlan());
     }
@@ -20,24 +23,29 @@
   }
 
   function getStoreWhatsappNumber() {
+    if (!CORE) return '9647766083622';
     const td = global.tenantData || {};
     return (
       CORE.extractWhatsappNumber(td) ||
       CORE.extractWhatsappNumber(td.store) ||
-      CORE.whatsappNumber
+      CORE.whatsappNumber ||
+      '9647766083622'
     );
   }
 
   function buildItemWhatsappLink(item, priceIqd, priceUsd) {
-    const td = global.tenantData || {};
+    if (!CORE) return 'https://wa.me/9647766083622';
     const waNumber = getStoreWhatsappNumber();
-    const iqdTxt = Number(priceIqd || 0).toLocaleString('en-US') + ' د.ع';
-    const usdTxt = '$' + Number(priceUsd || 0).toFixed(2);
+    const safeItem = item || {};
+    const iqdVal = Number(priceIqd || 0);
+    const usdVal = Number(priceUsd || 0);
+    const iqdTxt = `${iqdVal.toLocaleString('en-US')} د.ع`;
+    const usdTxt = `$${Number.isInteger(usdVal) ? usdVal.toLocaleString('en-US') : usdVal.toFixed(2)}`;
     return CORE.buildStoreWhatsappUrl(waNumber, {
-      name: item && item.name ? item.name : 'قطعة ذهب',
-      code: (item && (item.barcode_id || item.code || item.id)) || '',
-      karat: item && item.karat ? `عيار ${item.karat}` : '',
-      weight: item && item.weight !== undefined ? item.weight : '',
+      name: safeItem.name || 'قطعة ذهب',
+      code: safeItem.barcode_id || safeItem.code || safeItem.id || '',
+      karat: safeItem.karat ? `عيار ${safeItem.karat}` : 'عيار 21',
+      weight: safeItem.weight !== undefined && safeItem.weight !== '' ? safeItem.weight : '',
       priceLabel: `${iqdTxt} (${usdTxt})`
     });
   }
@@ -48,7 +56,7 @@
     modal.id = 'studio-3d-viewer-modal';
     modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[340] flex items-center justify-center hidden p-4';
     modal.innerHTML = `
-      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-2xl p-5 space-y-4 shadow-2xl">
+      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-2xl p-4 sm:p-5 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-cube"></i> معاينة المجسم ثلاثي الأبعاد (.GLB)</h3>
@@ -158,15 +166,144 @@
     }
   }
 
-  function scanBarcodeIntoInventory() {
-    const inp = global.document && global.document.getElementById('studio-barcode-id');
-    if (!inp) return;
-    if (!inp.value.trim()) {
-      inp.value = `BRK-${Math.floor(100000 + Math.random() * 900000)}`;
+  function ensureBarcodeCameraModal() {
+    if (!global.document || global.document.getElementById('studio-camera-barcode-modal')) return;
+    const modal = global.document.createElement('div');
+    modal.id = 'studio-camera-barcode-modal';
+    modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[350] flex items-center justify-center hidden p-4';
+    modal.innerHTML = `
+      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود وتوثيق القطعة</h3>
+            <p class="text-[11px] text-slate-400">مسح بالكاميرا، التقاط صورة توثيق، أو إدخال الباركود يدوياً</p>
+          </div>
+          <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+        </div>
+        <div class="relative rounded-2xl overflow-hidden bg-black border border-gold/30 aspect-video flex items-center justify-center">
+          <video id="studio-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+          <div id="studio-camera-status" class="text-xs text-slate-300 p-4 text-center">جاري تشغيل الكاميرا...</div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="window.ARAMKY_STUDIO.captureSnapshotToDoc()" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-3.5 py-2 rounded-xl text-xs">
+            <i class="fa-solid fa-image"></i> التقاط صورة توثيق
+          </button>
+          <button type="button" onclick="window.ARAMKY_STUDIO.generateManualBarcode()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl text-xs">
+            <i class="fa-solid fa-barcode"></i> توليد / تأكيد باركود
+          </button>
+        </div>
+      </div>
+    `;
+    global.document.body.appendChild(modal);
+  }
+
+  function generateManualBarcode() {
+    if (!global.document) return;
+    const inp = global.document.getElementById('studio-barcode-id');
+    const code = (inp && inp.value.trim()) || `BRK-${Math.floor(100000 + Math.random() * 900000)}`;
+    if (inp) {
+      inp.value = code;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    inp.focus();
+    stopCameraScanner();
     if (typeof global.showToast === 'function') {
-      global.showToast(`الباركود جاهز: ${inp.value.trim()}`, 'info');
+      global.showToast(`تم اعتماد الباركود: ${code}`, 'success');
+    }
+  }
+
+  function captureSnapshotToDoc() {
+    if (!global.document) return;
+    const video = global.document.getElementById('studio-camera-video');
+    const docInput = global.document.getElementById('studio-doc-image');
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      if (docInput) docInput.click();
+      return;
+    }
+    try {
+      const canvas = global.document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      if (docInput) {
+        docInput.dataset.capturedDataUrl = dataUrl;
+      }
+      if (typeof global.showToast === 'function') {
+        global.showToast('تم التقاط صورة التوثيق بنجاح', 'success');
+      }
+    } catch (_) {
+      if (docInput) docInput.click();
+    }
+  }
+
+  function stopCameraScanner() {
+    if (barcodeScanTimer) {
+      clearInterval(barcodeScanTimer);
+      barcodeScanTimer = null;
+    }
+    if (barcodeStream && barcodeStream.getTracks) {
+      barcodeStream.getTracks().forEach(t => {
+        try { t.stop(); } catch (_) {}
+      });
+      barcodeStream = null;
+    }
+    const modal = global.document && global.document.getElementById('studio-camera-barcode-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function scanBarcodeIntoInventory() {
+    if (!global.document) return;
+    ensureBarcodeCameraModal();
+    const modal = global.document.getElementById('studio-camera-barcode-modal');
+    const video = global.document.getElementById('studio-camera-video');
+    const statusEl = global.document.getElementById('studio-camera-status');
+    const inp = global.document.getElementById('studio-barcode-id');
+
+    if (modal) modal.classList.remove('hidden');
+
+    const hasMedia = Boolean(global.navigator && global.navigator.mediaDevices && global.navigator.mediaDevices.getUserMedia);
+    if (!hasMedia) {
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = 'الكاميرا غير متاحة على هذا الجهاز؛ يمكنك إدخال الباركود يدوياً أو توليده.';
+      }
+      return;
+    }
+
+    try {
+      barcodeStream = await global.navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      if (video) {
+        video.srcObject = barcodeStream;
+        await video.play().catch(() => {});
+      }
+      if (statusEl) statusEl.classList.add('hidden');
+
+      if ('BarcodeDetector' in global) {
+        const detector = new global.BarcodeDetector();
+        barcodeScanTimer = setInterval(async () => {
+          if (!video || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              const detected = String(codes[0].rawValue).trim();
+              if (inp) inp.value = detected;
+              stopCameraScanner();
+              if (typeof global.showToast === 'function') {
+                global.showToast(`تم مسح الباركود: ${detected}`, 'success');
+              }
+            }
+          } catch (_) {}
+        }, 450);
+      }
+    } catch (_) {
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = 'تعذر الوصول للكاميرا؛ استخدم الإدخال اليدوي أو توليد الباركود.';
+      }
     }
   }
 
@@ -182,6 +319,10 @@
     if (docInput && docInput.files && docInput.files[0]) {
       const upDoc = await CORE.uploadAssetToStudioBucket(docInput.files[0], tenantCode, 'doc');
       if (upDoc && upDoc.ok) doc_image_url = upDoc.url;
+    } else if (docInput && docInput.dataset && docInput.dataset.capturedDataUrl) {
+      const upSnap = await CORE.uploadAssetToStudioBucket(docInput.dataset.capturedDataUrl, tenantCode, 'doc');
+      if (upSnap && upSnap.ok) doc_image_url = upSnap.url;
+      delete docInput.dataset.capturedDataUrl;
     }
 
     if (glbInput && glbInput.files && glbInput.files[0]) {
@@ -202,7 +343,10 @@
     const d = global.document.getElementById('studio-doc-image');
     const g = global.document.getElementById('studio-glb-file');
     if (b) b.value = '';
-    if (d) d.value = '';
+    if (d) {
+      d.value = '';
+      if (d.dataset && d.dataset.capturedDataUrl) delete d.dataset.capturedDataUrl;
+    }
     if (g) g.value = '';
   }
 
@@ -254,6 +398,9 @@
     connectElectronicScale,
     applyScaleWeight,
     scanBarcodeIntoInventory,
+    generateManualBarcode,
+    captureSnapshotToDoc,
+    stopCameraScanner,
     captureOrUploadStudioAssets,
     clearStudioFormInputs,
     renderStudioToolbox,
