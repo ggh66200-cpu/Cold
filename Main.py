@@ -24,12 +24,27 @@ ALLOWED_STATIC_FILES = {
 SAFE_SHOWCASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,48}$")
 
 
+def _apply_security_headers(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return resp
+
+
+@app.after_request
+def add_default_headers(response):
+    return _apply_security_headers(response)
+
+
 def _serve_html_file(filename):
     filepath = os.path.join(BASE_DIR, filename)
     if not os.path.isfile(filepath):
         abort(404)
     with open(filepath, "r", encoding="utf-8") as f:
-        return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
+        html_content = f.read()
+    resp = make_response(html_content, 200)
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 
 
 def _read_supabase_env():
@@ -111,7 +126,7 @@ def service_worker():
         abort(404)
     resp = make_response(send_from_directory(BASE_DIR, "sw.js", mimetype="application/javascript"))
     resp.headers["Service-Worker-Allowed"] = "/"
-    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
 
 
@@ -120,7 +135,7 @@ def service_worker():
 @app.route("/api/config", methods=["GET"])
 def api_supabase_config():
     env = _read_supabase_env()
-    return jsonify({
+    resp = make_response(jsonify({
         "ok": env["configured"],
         "configured": env["configured"],
         "missing": env["missing"],
@@ -129,17 +144,21 @@ def api_supabase_config():
         "supabaseAnonKey": env["supabaseAnonKey"],
         "supabaseTable": env["supabaseTable"],
         "renderApiBase": env["renderApiBase"],
-    }), 200
+    }), 200)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/api/health", methods=["GET"])
 def api_health():
     env = _read_supabase_env()
-    return jsonify({
+    resp = make_response(jsonify({
         "status": "ok",
         "supabaseConfigured": env["configured"],
         "missingEnv": env["missing"],
-    }), 200
+    }), 200)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/<path:filename>")
@@ -150,7 +169,10 @@ def serve_static_asset(filename):
     filepath = os.path.join(BASE_DIR, clean_name)
     if not os.path.isfile(filepath):
         abort(404)
-    return send_from_directory(BASE_DIR, clean_name)
+    resp = make_response(send_from_directory(BASE_DIR, clean_name))
+    if clean_name.endswith(".js") or clean_name.endswith(".json"):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 
 
 if __name__ == "__main__":
