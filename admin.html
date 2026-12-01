@@ -114,7 +114,7 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="cycleAdminLanguage()" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition cursor-pointer">
-          <span id="admin-lang-btn-label">العربية / کوردی / EN</span>
+          <span id="admin-lang-btn-label">العربية / کوردی</span>
         </button>
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
@@ -369,20 +369,13 @@
         : String(val || '').replace(/\D+/g, '');
     }
 
-    function syncAdminLangLabel(lang) {
-      const lbl = document.getElementById('admin-lang-btn-label');
-      if (!lbl) return;
-      if (lang === 'ku') lbl.textContent = 'کوردی (KU)';
-      else if (lang === 'en') lbl.textContent = 'English (EN)';
-      else lbl.textContent = 'العربية (AR)';
-    }
-
     function cycleAdminLanguage() {
       if (!I18N) return;
       const cur = I18N.getLanguage();
-      const next = cur === 'ar' ? 'ku' : (cur === 'ku' ? 'en' : 'ar');
+      const next = cur === 'ar' ? 'ku' : 'ar';
       I18N.setLanguage(next);
-      syncAdminLangLabel(next);
+      const lbl = document.getElementById('admin-lang-btn-label');
+      if (lbl) lbl.textContent = next === 'ku' ? 'کوردی (KU)' : 'العربية (AR)';
     }
 
     function setSubscriberActivePlan(planVal) {
@@ -1120,12 +1113,8 @@
 
     (async function initAdminPage() {
       try {
-        if (I18N) {
-          const curLang = I18N.getLanguage();
-          syncAdminLangLabel(curLang);
-          if (typeof I18N.applyLanguageToDom === 'function') {
-            I18N.applyLanguageToDom(curLang);
-          }
+        if (I18N && typeof I18N.applyLanguageToDom === 'function') {
+          I18N.applyLanguageToDom(I18N.getLanguage());
         }
         if (CORE && typeof CORE.hydrateCloudConfigFromServer === 'function') {
           await CORE.hydrateCloudConfigFromServer().catch(() => {});
