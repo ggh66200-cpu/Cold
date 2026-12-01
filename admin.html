@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070a12" />
-  <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS v28.3</title>
+  <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS</title>
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -73,7 +73,7 @@
       <div class="text-center space-y-2">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-3xl text-gold">🛡️</div>
         <h1 class="text-2xl font-black gold-gradient-text">بوابة إدارة النظام المركزي</h1>
-        <p class="text-xs text-slate-400 leading-relaxed">ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب (v28.3)</p>
+        <p class="text-xs text-slate-400 leading-relaxed">ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب</p>
       </div>
       <form id="admin-login-form" class="space-y-3.5 text-xs">
         <div>
@@ -101,18 +101,21 @@
   <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
     <header class="glass-card rounded-3xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
-        <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 rounded-2xl object-cover border border-gold/40 bg-darkbg" />
+        <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 rounded-2xl object-contain border border-gold/40 bg-darkbg" />
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-lg sm:text-xl font-black gold-gradient-text">لوحة إدارة المشتركين والربط السحابي</h1>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">v28.3</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">Gold OS</span>
             <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
           </div>
-          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، مدة الاشتراك، حالة الحساب، وربط Supabase + Render</p>
+          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، وربط Supabase</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" onclick="cycleAdminLanguage()" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition cursor-pointer">
+          <span id="admin-lang-btn-label">العربية / EN</span>
+        </button>
         <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
           فحص الربط الآن
         </button>
@@ -145,7 +148,7 @@
     </section>
 
     <section id="restricted-admin-controls" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4">
+      <div class="lg:col-span-6 glass-card rounded-3xl p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 class="text-base font-black text-gold flex items-center gap-2">
             <span>➕</span>
@@ -172,7 +175,7 @@
         <form id="subscriber-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">كود الاشتراك</label>
+              <label class="block text-slate-300 font-bold mb-1">كود الاشتراك (tenant_code)</label>
               <input id="sub-code" type="text" required placeholder="أدخل كود الاشتراك" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono uppercase outline-none text-white" />
             </div>
             <div>
@@ -181,14 +184,41 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">رقم الهاتف / واتساب</label>
-              <input id="sub-phone" type="text" placeholder="أدخل رقم الهاتف" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+              <label class="block text-slate-300 font-bold mb-1">رقم الهاتف</label>
+              <input id="sub-phone" type="text" placeholder="07XXXXXXXXX" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">واتساب المحل (دولي)</label>
+              <input id="sub-whatsapp" type="text" placeholder="9647XXXXXXXXX" class="w-full bg-darkbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">كلمة مرور الحساب</label>
               <input id="sub-pass" type="text" placeholder="أدخل رمز الحساب" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+            </div>
+          </div>
+
+          <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div>
+              <label class="block text-gold font-bold mb-1.5">الباقة النشطة (active_plan):</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-active-plan-mark" onclick="setSubscriberActivePlan('mark')" class="py-2 px-3 rounded-xl bg-gold text-slate-950 font-black text-xs transition cursor-pointer">
+                  Mark (مارك)
+                </button>
+                <button type="button" id="btn-active-plan-studio" onclick="setSubscriberActivePlan('studio')" class="py-2 px-3 rounded-xl bg-cardbg text-amber-300 border border-gold/40 font-black text-xs transition cursor-pointer">
+                  Studio (ستوديو)
+                </button>
+              </div>
+              <input type="hidden" id="sub-active-plan" value="mark" />
+            </div>
+
+            <div>
+              <label class="block text-emerald-300 font-bold mb-1.5">صلاحية التبديل (can_switch):</label>
+              <label class="flex items-center justify-between bg-cardbg border border-slate-700 rounded-xl px-3 py-2 cursor-pointer">
+                <span id="sub-can-switch-label" class="font-bold text-slate-200">مغلق (false)</span>
+                <input type="checkbox" id="sub-can-switch" onchange="updateCanSwitchLabel()" class="w-4 h-4 accent-emerald-400" />
+              </label>
             </div>
           </div>
 
@@ -225,11 +255,11 @@
         </form>
       </div>
 
-      <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+      <div class="lg:col-span-6 glass-card rounded-3xl p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 class="text-base font-black text-gold flex items-center gap-2">
             <span>☁️</span>
-            <span>إعدادات الربط السحابي</span>
+            <span>إعدادات الربط السحابي و Supabase</span>
           </h2>
           <span id="cloud-diag-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">جاهز</span>
         </div>
@@ -246,9 +276,15 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-slate-300 font-bold mb-1">Supabase Anon / Public Key</label>
-            <input id="cfg-supabase-key" type="password" placeholder="أدخل مفتاح الوصول العام" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">Supabase Anon / Public Key</label>
+              <input id="cfg-supabase-key" type="password" placeholder="أدخل مفتاح الوصول العام" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">مجلد التخزين (Storage Bucket)</label>
+              <input id="cfg-studio-bucket" type="text" placeholder="studio-assets" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-amber-300 outline-none" />
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -280,7 +316,7 @@
     <section class="glass-card rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 class="text-base font-black text-gold">📋 قائمة حسابات المشتركين</h2>
-        <input id="sub-search-input" type="search" oninput="renderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-64" />
+        <input id="sub-search-input" type="search" oninput="renderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل أو واتساب..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-72" />
       </div>
 
       <div class="overflow-x-auto">
@@ -289,9 +325,10 @@
             <tr class="border-b border-slate-800 text-slate-400">
               <th class="py-3 px-3">الكود</th>
               <th class="py-3 px-3">اسم المحل</th>
-              <th class="py-3 px-3">الهاتف</th>
-              <th class="py-3 px-3">الباقة والعدّاد</th>
-              <th class="py-3 px-3">الانتهاء</th>
+              <th class="py-3 px-3">واتساب / هاتف</th>
+              <th class="py-3 px-3">الباقة</th>
+              <th class="py-3 px-3">التبديل</th>
+              <th class="py-3 px-3">الانتهاء والعدّاد</th>
               <th class="py-3 px-3">الحالة</th>
               <th class="py-3 px-3">إجراءات</th>
             </tr>
@@ -313,8 +350,10 @@
   </div>
 
   <script src="./aramky-core.js"></script>
+  <script src="./aramky-i18n.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
+    const I18N = window.ARAMKY_I18N;
     const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_DIGEST';
     let subCountdownTimer = null;
 
@@ -322,6 +361,49 @@
       return CORE && typeof CORE.normalizePhoneNumber === 'function'
         ? CORE.normalizePhoneNumber(val)
         : String(val || '').replace(/\D+/g, '');
+    }
+
+    function normalizeWhatsappDigits(val) {
+      return CORE && typeof CORE.normalizeWhatsappNumber === 'function'
+        ? CORE.normalizeWhatsappNumber(val)
+        : String(val || '').replace(/\D+/g, '');
+    }
+
+    function cycleAdminLanguage() {
+      if (!I18N) return;
+      const cur = I18N.getLanguage();
+      const next = cur === 'ar' ? 'en' : 'ar';
+      I18N.setLanguage(next);
+      const lbl = document.getElementById('admin-lang-btn-label');
+      if (lbl) lbl.textContent = next === 'en' ? 'English (EN)' : 'العربية (AR)';
+    }
+
+    function setSubscriberActivePlan(planVal) {
+      const clean = CORE && typeof CORE.normalizePlanType === 'function'
+        ? CORE.normalizePlanType(planVal)
+        : (planVal === 'studio' ? 'studio' : 'mark');
+      const hid = document.getElementById('sub-active-plan');
+      if (hid) hid.value = clean;
+      const bMark = document.getElementById('btn-active-plan-mark');
+      const bStudio = document.getElementById('btn-active-plan-studio');
+      if (bMark) {
+        bMark.className = clean === 'mark'
+          ? 'py-2 px-3 rounded-xl bg-gold text-slate-950 font-black text-xs transition cursor-pointer shadow'
+          : 'py-2 px-3 rounded-xl bg-cardbg text-gold border border-gold/40 font-black text-xs transition cursor-pointer';
+      }
+      if (bStudio) {
+        bStudio.className = clean === 'studio'
+          ? 'py-2 px-3 rounded-xl bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer shadow'
+          : 'py-2 px-3 rounded-xl bg-cardbg text-amber-300 border border-amber-400/40 font-black text-xs transition cursor-pointer';
+      }
+    }
+
+    function updateCanSwitchLabel() {
+      const chk = document.getElementById('sub-can-switch');
+      const lbl = document.getElementById('sub-can-switch-label');
+      if (!chk || !lbl) return;
+      lbl.textContent = chk.checked ? 'مفعل (true)' : 'مغلق (false)';
+      lbl.className = chk.checked ? 'font-bold text-emerald-300' : 'font-bold text-slate-300';
     }
 
     function isPrivilegedCredentialMatch(codeVal, phoneVal, passVal) {
@@ -514,6 +596,10 @@
 
       loadCloudConfigForm();
       setUserEntryMode(document.getElementById('sub-entry-mode')?.value || 'auto');
+      setSubscriberActivePlan('mark');
+      const swChk = document.getElementById('sub-can-switch');
+      if (swChk) swChk.checked = false;
+      updateCanSwitchLabel();
       if (!document.getElementById('sub-expiry')?.value) {
         applySubscriptionPlan('monthly');
       }
@@ -570,15 +656,28 @@
       const isExpired = subscriber.expiresAt ? Date.now() > Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : false;
       const nextStatus = (subscriber.disabled || isExpired) ? 'متوقف' : 'نشط';
       const stamp = subscriber.updatedAt || new Date().toISOString();
+      const activePlan = CORE.normalizePlanType(subscriber.active_plan || subscriber.activePlan || 'mark');
+      const canSwitch = Boolean(subscriber.can_switch !== undefined ? subscriber.can_switch : subscriber.canSwitch);
+      const waNum = normalizeWhatsappDigits(subscriber.whatsapp_number || subscriber.phone || '');
+      const phoneNum = normalizePhoneDigits(subscriber.phone || waNum);
 
       const tenantKey = CORE.getTenantDataKey(code);
       const existingTenant = CORE.readSecureStorage(tenantKey, `TENANT_${code}`, {});
       const updatedTenant = CORE.normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
         code,
+        phone: phoneNum || (existingTenant && existingTenant.phone) || '',
+        whatsapp_number: waNum || (existingTenant && existingTenant.whatsapp_number) || '',
+        active_plan: activePlan,
+        can_switch: canSwitch,
         status: nextStatus,
         planType: subscriber.planType || 'monthly',
         expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
         expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
+        store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
+          name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || code,
+          phone: phoneNum || (existingTenant && existingTenant.store && existingTenant.store.phone) || '',
+          whatsapp_number: waNum || (existingTenant && existingTenant.store && existingTenant.store.whatsapp_number) || ''
+        }),
         updatedAt: stamp
       }), code);
 
@@ -586,7 +685,12 @@
 
       if (typeof CORE.isSupabaseReady === 'function' && CORE.isSupabaseReady()) {
         if (typeof CORE.syncSubscriberToSupabase === 'function') {
-          await CORE.syncSubscriberToSupabase(subscriber).catch(() => {});
+          await CORE.syncSubscriberToSupabase(Object.assign({}, subscriber, {
+            phone: phoneNum,
+            whatsapp_number: waNum,
+            active_plan: activePlan,
+            can_switch: canSwitch
+          })).catch(() => {});
         }
         if (typeof CORE.syncTenantToSupabase === 'function') {
           await CORE.syncTenantToSupabase(code, updatedTenant).catch(() => {});
@@ -598,6 +702,10 @@
       document.getElementById('subscriber-form').reset();
       const mode = document.getElementById('sub-entry-mode')?.value || 'auto';
       setUserEntryMode(mode);
+      setSubscriberActivePlan('mark');
+      const swChk = document.getElementById('sub-can-switch');
+      if (swChk) swChk.checked = false;
+      updateCanSwitchLabel();
       applySubscriptionPlan('monthly');
     }
 
@@ -610,7 +718,11 @@
       const code = document.getElementById('sub-code').value.trim().toUpperCase();
       const name = document.getElementById('sub-name').value.trim();
       const phone = normalizePhoneDigits(document.getElementById('sub-phone').value.trim());
+      const rawWa = document.getElementById('sub-whatsapp').value.trim();
+      const whatsapp_number = normalizeWhatsappDigits(rawWa || phone);
       const pass = document.getElementById('sub-pass').value.trim() || '1234';
+      const active_plan = CORE.normalizePlanType(document.getElementById('sub-active-plan').value || 'mark');
+      const can_switch = Boolean(document.getElementById('sub-can-switch')?.checked);
       const planType = document.getElementById('sub-plan-type').value || 'monthly';
       const expiresAt = document.getElementById('sub-expiry').value || computeExpiryDateByPlan(planType);
       const entryMode = document.getElementById('sub-entry-mode').value || 'auto';
@@ -631,6 +743,9 @@
         code,
         name,
         phone,
+        whatsapp_number,
+        active_plan,
+        can_switch,
         pass,
         planType,
         entryMode,
@@ -650,7 +765,7 @@
       await pushSubscriberStateToCloud(record);
       renderSubscribersTable();
       resetSubscriberForm();
-      showAdminToast('تم حفظ بيانات المشترك والعدّاد ومزامنتها', 'success');
+      showAdminToast('تم حفظ بيانات المشترك والباقة والواتساب ومزامنتها', 'success');
     });
 
     function editSubscriberRow(idx) {
@@ -665,10 +780,40 @@
       document.getElementById('sub-code').value = s.code || '';
       document.getElementById('sub-name').value = s.name || '';
       document.getElementById('sub-phone').value = s.phone || '';
+      document.getElementById('sub-whatsapp').value = s.whatsapp_number || '';
       document.getElementById('sub-pass').value = s.pass || '';
+      setSubscriberActivePlan(s.active_plan || 'mark');
+      const swChk = document.getElementById('sub-can-switch');
+      if (swChk) swChk.checked = Boolean(s.can_switch);
+      updateCanSwitchLabel();
       document.getElementById('sub-expiry').value = s.expiresAt || computeExpiryDateByPlan('monthly');
       updatePlanButtonsUi(s.planType || 'monthly');
       showAdminToast(`تم تحميل بيانات ${s.code} للتعديل اليدوي`, 'info');
+    }
+
+    async function quickToggleCanSwitch(idx) {
+      if (!hasPrivilegedAdminAccess()) return;
+      const list = getSubscribersListSafe();
+      if (!list[idx]) return;
+      list[idx].can_switch = !Boolean(list[idx].can_switch);
+      list[idx].updatedAt = new Date().toISOString();
+      saveSubscribersListSafe(list);
+      await pushSubscriberStateToCloud(list[idx]);
+      renderSubscribersTable();
+      showAdminToast(list[idx].can_switch ? 'تم تفعيل التبديل للمشترك' : 'تم إغلاق التبديل للمشترك', 'success');
+    }
+
+    async function quickSwitchActivePlan(idx) {
+      if (!hasPrivilegedAdminAccess()) return;
+      const list = getSubscribersListSafe();
+      if (!list[idx]) return;
+      const cur = CORE.normalizePlanType(list[idx].active_plan);
+      list[idx].active_plan = cur === 'studio' ? 'mark' : 'studio';
+      list[idx].updatedAt = new Date().toISOString();
+      saveSubscribersListSafe(list);
+      await pushSubscriberStateToCloud(list[idx]);
+      renderSubscribersTable();
+      showAdminToast(`تم تغيير الباقة إلى ${list[idx].active_plan.toUpperCase()}`, 'success');
     }
 
     async function toggleSubscriberStatus(idx) {
@@ -727,11 +872,12 @@
           if (!query) return true;
           return String(item.code || '').toLowerCase().includes(query)
             || String(item.name || '').toLowerCase().includes(query)
-            || String(item.phone || '').toLowerCase().includes(query);
+            || String(item.phone || '').toLowerCase().includes(query)
+            || String(item.whatsapp_number || '').toLowerCase().includes(query);
         });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500">لا توجد حسابات مشتركين مطابقة.</td></tr>';
         return;
       }
 
@@ -739,6 +885,8 @@
         const expMs = item.expiresAt ? Date.parse(`${String(item.expiresAt).slice(0, 10)}T23:59:59`) : Infinity;
         const isExpired = !isNaN(expMs) && Date.now() > expMs;
         const effectivelyActive = !item.disabled && !isExpired;
+        const planVal = CORE.normalizePlanType(item.active_plan);
+        const canSw = Boolean(item.can_switch);
         const statusBadge = effectivelyActive
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">نشط</span>'
           : '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">' + (isExpired ? 'منتهي' : 'متوقف') + '</span>';
@@ -749,9 +897,14 @@
           <tr class="hover:bg-white/[0.02]">
             <td class="py-3 px-3 font-mono font-bold text-gold">${item.code || ''}</td>
             <td class="py-3 px-3 font-bold text-white">${item.name || ''}</td>
-            <td class="py-3 px-3 font-mono text-slate-300">${item.phone || '—'}</td>
-            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span></td>
-            <td class="py-3 px-3 font-mono text-slate-300">${item.expiresAt || '—'}</td>
+            <td class="py-3 px-3 font-mono text-emerald-300">${item.whatsapp_number || item.phone || '—'}</td>
+            <td class="py-3 px-3">
+              <button type="button" onclick="quickSwitchActivePlan(${idx})" class="px-2.5 py-1 rounded-lg font-mono font-black text-[11px] cursor-pointer ${planVal === 'studio' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40' : 'bg-gold/20 text-gold border border-gold/40'}">${planVal.toUpperCase()}</button>
+            </td>
+            <td class="py-3 px-3">
+              <button type="button" onclick="quickToggleCanSwitch(${idx})" class="px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] cursor-pointer ${canSw ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${canSw ? 'TRUE' : 'FALSE'}</button>
+            </td>
+            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span> <div class="text-slate-400 text-[10px]">${item.expiresAt || '—'}</div></td>
             <td class="py-3 px-3">${statusBadge}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -807,7 +960,7 @@
           </div>
           ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
           ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
-          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق رسالة')" class="w-24 h-24 rounded-xl object-cover border border-gold/40 cursor-pointer">` : ''}
+          ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق رسالة')" class="w-24 h-24 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
         </div>
       `).join('');
     }
@@ -817,6 +970,7 @@
       document.getElementById('cfg-supabase-url').value = cfg.supabaseUrl || '';
       document.getElementById('cfg-supabase-table').value = cfg.supabaseTable || 'aramky_stores_data';
       document.getElementById('cfg-supabase-key').value = cfg.supabaseKey || '';
+      document.getElementById('cfg-studio-bucket').value = cfg.studioBucket || 'studio-assets';
       document.getElementById('cfg-render-url').value = cfg.renderApiBase || '';
       document.getElementById('cfg-admin-pass').value = '';
     }
@@ -832,6 +986,7 @@
         supabaseUrl: document.getElementById('cfg-supabase-url').value.trim(),
         supabaseTable: document.getElementById('cfg-supabase-table').value.trim() || 'aramky_stores_data',
         supabaseKey: document.getElementById('cfg-supabase-key').value.trim(),
+        studioBucket: document.getElementById('cfg-studio-bucket').value.trim() || 'studio-assets',
         renderApiBase: document.getElementById('cfg-render-url').value.trim()
       };
 
@@ -858,7 +1013,7 @@
       if (ready) {
         statusEl.textContent = 'متصل ومفعّل';
         statusEl.className = 'text-sm font-extrabold text-emerald-400 pt-1.5';
-        badgeEl.textContent = cfg.supabaseTable || 'Supabase Ready';
+        badgeEl.textContent = `${cfg.supabaseTable || 'aramky_stores_data'} • ${cfg.studioBucket || 'studio-assets'}`;
         badgeEl.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       } else {
         statusEl.textContent = 'غير مهيأ بعد';
@@ -908,6 +1063,9 @@
 
     (async function initAdminPage() {
       try {
+        if (I18N && typeof I18N.applyLanguageToDom === 'function') {
+          I18N.applyLanguageToDom(I18N.getLanguage());
+        }
         if (CORE && typeof CORE.hydrateCloudConfigFromServer === 'function') {
           await CORE.hydrateCloudConfigFromServer().catch(() => {});
         }
