@@ -63,13 +63,21 @@
     );
   }
 
-  function buildStorefrontLinkWithAramky() {
+  function buildStorefrontLinkWithAramky(tenantCode) {
     if (!global.location) return '';
-    const code = String(global.activeTenantCode || (CORE && CORE.getActiveSubscriberSession && CORE.getActiveSubscriberSession()) || 'ARAMKY').trim().toUpperCase();
+    const code = String(
+      tenantCode ||
+      global.activeTenantCode ||
+      (CORE && CORE.getActiveSubscriberSession && CORE.getActiveSubscriberSession()) ||
+      'ARAMKY'
+    ).trim().toUpperCase();
     const encoded = CORE && typeof CORE.encodeCatalogRef === 'function'
       ? CORE.encodeCatalogRef(code)
       : `aramky-${code}`;
-    return `${global.location.origin}${global.location.pathname}?store=${encodeURIComponent(encoded)}`;
+    const url = new URL(global.location.href);
+    url.searchParams.set('aramky_store', encoded);
+    url.searchParams.set('store', encoded);
+    return url.toString();
   }
 
   function buildItemWhatsappLink(item, priceIqd, priceUsd) {
