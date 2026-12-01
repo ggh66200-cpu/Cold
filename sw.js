@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v28-7";
+const CACHE_NAME = "aramky-gold-os-v28-8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./manifest.json",
   "./aramky-i18n.js",
   "./aramky-core.js",
+  "./aramky-studio.js",
   "./main.js",
   "./icon.png"
 ];
@@ -54,16 +55,19 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   if (event.request.mode === "navigate") {
+    const fallbackTarget = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
     event.respondWith(
       fetch(event.request, { cache: "no-store" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put("./index.html", copy));
+            caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
           }
           return res;
         })
-        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match(event.request)))
+        .catch(() =>
+          caches.match(event.request).then((cached) => cached || caches.match(fallbackTarget))
+        )
     );
     return;
   }
