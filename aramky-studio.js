@@ -479,6 +479,104 @@
     }
   }
 
+  function getToolsBindingStatusReport() {
+    const plan = getActivePlan();
+    const isStudio = plan === 'studio';
+    const sv = getSharedValues();
+    const hasSerial = Boolean(global.navigator && global.navigator.serial);
+    const hasCamera = Boolean(global.navigator && global.navigator.mediaDevices && global.navigator.mediaDevices.getUserMedia);
+    const hasModelViewer = Boolean(global.customElements && global.customElements.get('model-viewer'));
+    const cloudReady = Boolean(CORE && typeof CORE.isSupabaseReady === 'function' && CORE.isSupabaseReady());
+    const bucketName = (CORE && typeof CORE.getCloudConfig === 'function' && CORE.getCloudConfig().studioBucket) || 'studio-assets';
+
+    return {
+      plan,
+      isStudio,
+      sharedValues: sv,
+      tools: [
+        {
+          id: 'scale',
+          name: 'الميزان الإلكتروني (Web Serial / محاكاة)',
+          status: hasSerial ? 'مفعّل (Serial جاهز)' : 'متاح للاختبار / المحاكاة اليدوية',
+          binding: `القيمة المشتركة: ${sv.weight || scaleConnectedWeight || 0} غ • المصدر: ${sv.source || 'sync'} • تعويض الوزن والحاسبة والكسر`
+        },
+        {
+          id: 'scanner_qrk',
+          name: 'الماسح الضوئي / الكاميرا والباركود التسلسلي QRK',
+          status: hasCamera ? 'مفعّل (كاميرا وباركود)' : 'متاح للاختبار / التوليد والإدخال اليدوي',
+          binding: `الباركود الحالي: ${sv.barcode || 'غير محدد'} • مرتبط بالمخزن والقيم المشتركة`
+        },
+        {
+          id: 'upload_glb',
+          name: 'رفع الصور وملفات المجسمات .GLB',
+          status: isStudio ? (cloudReady ? `مفعّل (${bucketName})` : 'مفعّل محلياً / اختبار') : 'مرتبط بوضع Studio',
+          binding: `مجسم 3D: ${sv.model3dUrl ? 'مرفق' : 'لا يوجد'} • توثيق: ${sv.docUrl ? 'مرفق' : 'لا يوجد'} • عارض .GLB ${hasModelViewer ? 'متقدم' : 'جاهز'}`
+        },
+        {
+          id: 'second_display',
+          name: 'شاشة العرض الثانية في Studio',
+          status: isStudio ? 'مفعّل (خاص بـ Studio)' : 'متاح عند تفعيل وضع Studio',
+          binding: `السعر المشترك: ${Number(sv.priceIqd || 0).toLocaleString('en-US')} د.ع / $${Number(sv.priceUsd || 0).toLocaleString('en-US')} • يعوّض مباشرة عند تغيير القطعة أو الوزن`
+        }
+      ]
+    };
+  }
+
+  function renderStoreSettingsToolBindings(containerId = 'store-tools-binding-section') {
+    if (!global.document) return;
+    const host = global.document.getElementById(containerId);
+    if (!host) return;
+    const report = getToolsBindingStatusReport();
+    const sv = report.sharedValues || {};
+
+    host.innerHTML = `
+      <div class="bg-darkbg/95 border border-gold/40 rounded-2xl p-4 space-y-4 text-xs shadow-inner">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div>
+            <h4 class="font-black text-gold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-plug-circle-check"></i> حالة الأدوات والربط بالقيم المشتركة والتعويض
+            </h4>
+            <p class="text-[11px] text-slate-400">الباقة الحالية: <strong class="text-amber-300 font-mono">${report.plan.toUpperCase()}</strong> • حالة التفعيل والتعويض التلقائي مع القيم المشتركة</p>
+          </div>
+          <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.renderStoreSettingsToolBindings('${containerId}')" class="bg-gold/15 border border-gold/40 text-gold px-3 py-1.5 rounded-xl font-bold text-[11px] cursor-pointer">
+            <i class="fa-solid fa-rotate"></i> تحديث الحالة
+          </button>
+        </div>
+
+        <div class="bg-cardbg/90 border border-gold/25 rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+          <div><span class="text-slate-400 block">الوزن المشترك:</span><strong class="text-amber-300 font-mono">${sv.weight || 0} غ</strong></div>
+          <div><span class="text-slate-400 block">العيار المشترك:</span><strong class="text-gold font-mono">${sv.karat || '21'}K</strong></div>
+          <div><span class="text-slate-400 block">الباركود QRK:</span><strong class="text-cyan-300 font-mono truncate block">${sv.barcode || '—'}</strong></div>
+          <div><span class="text-slate-400 block">التسعير المشترك:</span><strong class="text-emerald-400 font-mono">${Number(sv.priceIqd || 0).toLocaleString('en-US')} د.ع</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${report.tools.map(t => `
+            <div class="bg-cardbg border border-slate-800 hover:border-gold/40 rounded-2xl p-3.5 space-y-2 transition">
+              <div class="flex items-center justify-between gap-2">
+                <strong class="text-white font-bold">${t.name}</strong>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${t.status}</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">${t.binding}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.connectElectronicScale()" class="bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 px-3 py-2 rounded-xl font-bold text-[11px] cursor-pointer">
+            <i class="fa-solid fa-weight-scale"></i> اختبار / قراءة الميزان
+          </button>
+          <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.scanBarcodeIntoInventory()" class="bg-gold/20 border border-gold/50 text-gold px-3 py-2 rounded-xl font-bold text-[11px] cursor-pointer">
+            <i class="fa-solid fa-qrcode"></i> اختبار الكاميرا / QRK
+          </button>
+          <button type="button" onclick="if(window.openCustomerDisplayWindow) window.openCustomerDisplayWindow();" class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-3 py-2 rounded-xl font-bold text-[11px] cursor-pointer">
+            <i class="fa-solid fa-tv"></i> شاشة العرض الثانية (Studio)
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
     const safeItem = item || {};
     const waUrl = buildItemWhatsappLink(safeItem, priceIqd, priceUsd);
@@ -533,6 +631,8 @@
     captureOrUploadStudioAssets,
     clearStudioFormInputs,
     renderStudioToolbox,
+    getToolsBindingStatusReport,
+    renderStoreSettingsToolBindings,
     renderStudioBadgesAndActions
   };
 })(window);
