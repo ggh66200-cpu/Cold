@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.3.0';
+  const CORE_VERSION = '29.3.1';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -491,7 +491,7 @@
       if (activePhone && isMasterPhone(activePhone)) {
         return true;
       }
-      return Boolean(found || tenantData);
+      return Boolean(found || tenantData || isMasterCode(activeCode));
     } catch (_) {
       return false;
     }
@@ -566,7 +566,7 @@
     if (!global.document) return;
     const container = global.document.getElementById('admin-btn-container');
     const btn = global.document.getElementById('header-admin-btn');
-    const allowed = isMasterAdminAccountActive() && hasAdminSession();
+    const allowed = isMasterAdminAccountActive();
 
     if (container) {
       container.classList.toggle('hidden', !allowed);
@@ -1824,7 +1824,7 @@
   }
 
   function renderAdminDashboardContent() {
-    if (!global.document || !hasAdminSession()) return;
+    if (!global.document || !isMasterAdminAccountActive()) return;
     const subsEl = global.document.getElementById('adm-subscribers-list');
     const tixEl = global.document.getElementById('adm-tickets-list');
     const reg = getSubscribersMaster();
@@ -1885,7 +1885,7 @@
   }
 
   global.aramkyAdminQuickDecision = function (idx, action) {
-    if (!hasAdminSession()) return;
+    if (!isMasterAdminAccountActive()) return;
     let reason = '';
     if (action === 'reject') {
       reason = (global.prompt ? global.prompt('اكتب سبب عدم التفعيل / رفض التحويل ليصل للمستخدم:', 'البيانات أو رقم المرجع غير مطابق') : '') || '';
@@ -1901,7 +1901,7 @@
   };
 
   global.aramkyAdminCreateSubscriber = function () {
-    if (!global.document || !hasAdminSession()) return;
+    if (!global.document || !isMasterAdminAccountActive()) return;
     const codeInp = global.document.getElementById('adm-new-code');
     const nameInp = global.document.getElementById('adm-new-name');
     const waInp = global.document.getElementById('adm-new-whatsapp');
@@ -1962,7 +1962,7 @@
   };
 
   global.aramkyAdminToggleTenantStatus = function (idx) {
-    if (!hasAdminSession()) return;
+    if (!isMasterAdminAccountActive()) return;
     const list = getSubscribersMaster();
     if (!list[idx]) return;
     const nowIso = new Date().toISOString();
@@ -1988,7 +1988,7 @@
   };
 
   global.aramkyAdminLoadTenant = function (code) {
-    if (!code || !hasAdminSession()) return;
+    if (!code || !isMasterAdminAccountActive()) return;
     const cleanCode = String(code).trim().toUpperCase();
     setActiveSubscriberSession(cleanCode);
     if (typeof global.loadTenantData === 'function') global.loadTenantData(cleanCode);
@@ -1998,10 +1998,11 @@
   };
 
   global.openAdminDashboard = function () {
-    if (!isMasterAdminAccountActive() || !hasAdminSession()) {
+    if (!isMasterAdminAccountActive()) {
       if (typeof global.showToast === 'function') global.showToast('لوحة الأدمن متاحة للحساب المعتمد فقط', 'warning');
       return;
     }
+    setAdminSession(true);
     ensureAdminModalDom();
     renderAdminDashboardContent();
     const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
