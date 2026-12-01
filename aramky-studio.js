@@ -9,6 +9,19 @@
   let barcodeStream = null;
   let barcodeScanTimer = null;
 
+  const sharedState = {
+    weight: 0,
+    karat: '21',
+    barcode: '',
+    priceIqd: 0,
+    priceUsd: 0,
+    source: 'system',
+    itemName: '',
+    studioActive: false,
+    docUrl: '',
+    model3dUrl: ''
+  };
+
   function getActivePlan() {
     if (!CORE) return 'mark';
     if (typeof global.getCurrentActivePlan === 'function') {
@@ -22,6 +35,23 @@
     return getActivePlan() === 'studio';
   }
 
+  function setPlanMode(plan) {
+    const clean = CORE && typeof CORE.normalizePlanType === 'function'
+      ? CORE.normalizePlanType(plan)
+      : (plan === 'studio' ? 'studio' : 'mark');
+    sharedState.studioActive = (clean === 'studio');
+    if (global.tenantData) {
+      global.tenantData.active_plan = clean;
+      if (typeof global.persistTenantData === 'function') {
+        global.persistTenantData(true);
+      }
+    }
+    renderStudioToolbox();
+    if (typeof global.renderAll === 'function') {
+      global.renderAll();
+    }
+  }
+
   function getStoreWhatsappNumber() {
     if (!CORE) return '9647766083622';
     const td = global.tenantData || {};
@@ -33,6 +63,15 @@
     );
   }
 
+  function buildStorefrontLinkWithAramky() {
+    if (!global.location) return '';
+    const code = String(global.activeTenantCode || (CORE && CORE.getActiveSubscriberSession && CORE.getActiveSubscriberSession()) || 'ARAMKY').trim().toUpperCase();
+    const encoded = CORE && typeof CORE.encodeCatalogRef === 'function'
+      ? CORE.encodeCatalogRef(code)
+      : `aramky-${code}`;
+    return `${global.location.origin}${global.location.pathname}?store=${encodeURIComponent(encoded)}`;
+  }
+
   function buildItemWhatsappLink(item, priceIqd, priceUsd) {
     if (!CORE) return 'https://wa.me/9647766083622';
     const waNumber = getStoreWhatsappNumber();
@@ -41,13 +80,66 @@
     const usdVal = Number(priceUsd || 0);
     const iqdTxt = `${iqdVal.toLocaleString('en-US')} د.ع`;
     const usdTxt = `$${Number.isInteger(usdVal) ? usdVal.toLocaleString('en-US') : usdVal.toFixed(2)}`;
+    const linkUrl = buildStorefrontLinkWithAramky();
     return CORE.buildStoreWhatsappUrl(waNumber, {
       name: safeItem.name || 'قطعة ذهب',
-      code: safeItem.barcode_id || safeItem.code || safeItem.id || '',
+      code: safeItem.barcode_id || safeItem.code || safeItem.id || 'BRK-000',
       karat: safeItem.karat ? `عيار ${safeItem.karat}` : 'عيار 21',
-      weight: safeItem.weight !== undefined && safeItem.weight !== '' ? safeItem.weight : '',
-      priceLabel: `${iqdTxt} (${usdTxt})`
+      weight: safeItem.weight !== undefined && safeItem.weight !== '' ? safeItem.weight : '0',
+      priceLabel: `${iqdTxt} (${usdTxt})`,
+      url: linkUrl
     });
+  }
+
+  function syncSharedValues(patch = {}, source = 'sync') {
+    sharedState.studioActive = isStudioEnabled();
+    if (patch.weight !== undefined && patch.weight !== null && !Number.isNaN(Number(patch.weight))) {
+      sharedState.weight = Number(patch.weight);
+    }
+    if (patch.karat !== undefined && patch.karat !== null && String(patch.karat).trim() !== '') {
+      sharedState.karat = String(patch.karat).trim();
+    }
+    if (patch.barcode !== undefined && patch.barcode !== null) {
+      sharedState.barcode = String(patch.barcode).trim();
+    }
+    if (patch.priceIqd !== undefined && patch.priceIqd !== null && !Number.isNaN(Number(patch.priceIqd))) {
+      sharedState.priceIqd = Math.round(Number(patch.priceIqd));
+    }
+    if (patch.priceUsd !== undefined && patch.priceUsd !== null && !Number.isNaN(Number(patch.priceUsd))) {
+      sharedState.priceUsd = Number(Number(patch.priceUsd).toFixed(2));
+    }
+    if (patch.itemName !== undefined && patch.itemName !== null) {
+      sharedState.itemName = String(patch.itemName);
+    }
+    if (patch.docUrl !== undefined && patch.docUrl !== null) {
+      sharedState.docUrl = String(patch.docUrl);
+    }
+    if (patch.model3dUrl !== undefined && patch.model3dUrl !== null) {
+      sharedState.model3dUrl = String(patch.model3dUrl);
+    }
+    sharedState.source = source || sharedState.source || 'sync';
+
+    if (global.document) {
+      const barcodeInp = global.document.getElementById('studio-barcode-id');
+      if (barcodeInp && patch.barcode !== undefined && barcodeInp.value !== sharedState.barcode) {
+        barcodeInp.value = sharedState.barcode;
+      }
+      const cName = global.document.getElementById('cdisp-name');
+      const cWeight = global.document.getElementById('cdisp-weight');
+      const cKarat = global.document.getElementById('cdisp-karat');
+      const cIqd = global.document.getElementById('cdisp-iqd');
+      const cUsd = global.document.getElementById('cdisp-usd');
+      if (cName && sharedState.itemName) cName.textContent = sharedState.itemName;
+      if (cWeight && sharedState.weight > 0) cWeight.textContent = `${sharedState.weight} غ`;
+      if (cKarat && sharedState.karat) cKarat.textContent = `عيار ${sharedState.karat}`;
+      if (cIqd && sharedState.priceIqd >= 0) cIqd.textContent = `${sharedState.priceIqd.toLocaleString('en-US')} د.ع`;
+      if (cUsd && sharedState.priceUsd >= 0) cUsd.textContent = `$${Number.isInteger(sharedState.priceUsd) ? sharedState.priceUsd.toLocaleString('en-US') : sharedState.priceUsd.toFixed(2)}`;
+    }
+    return Object.assign({}, sharedState);
+  }
+
+  function getSharedValues() {
+    return Object.assign({}, sharedState, { studioActive: isStudioEnabled() });
   }
 
   function ensureStudioViewerModal() {
@@ -56,7 +148,7 @@
     modal.id = 'studio-3d-viewer-modal';
     modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[340] flex items-center justify-center hidden p-4';
     modal.innerHTML = `
-      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-2xl p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-2xl p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-cube"></i> معاينة المجسم ثلاثي الأبعاد (.GLB)</h3>
@@ -73,6 +165,7 @@
   function open3dViewer(url, title) {
     if (!url || !global.document) return;
     currentGlbModelUrl = String(url).trim();
+    syncSharedValues({ model3dUrl: currentGlbModelUrl, itemName: title || sharedState.itemName }, 'glb_viewer');
     ensureStudioViewerModal();
     const modal = global.document.getElementById('studio-3d-viewer-modal');
     const stage = global.document.getElementById('studio-glb-stage');
@@ -144,6 +237,7 @@
     const w = Number(weightGrams);
     if (Number.isNaN(w) || w <= 0) return;
     scaleConnectedWeight = Number(w.toFixed(3));
+    syncSharedValues({ weight: scaleConnectedWeight }, 'scale');
     if (!global.document) return;
     const invWeight = global.document.getElementById('inv-weight');
     const calcWeight = global.document.getElementById('calc-weight');
@@ -161,6 +255,9 @@
     if (readBadge) {
       readBadge.textContent = `${scaleConnectedWeight} غ`;
     }
+    if (typeof global.updateCustomerDisplayScreen === 'function') {
+      global.updateCustomerDisplayScreen();
+    }
     if (typeof global.showToast === 'function') {
       global.showToast(`قراءة الميزان: ${scaleConnectedWeight} غرام`, 'success');
     }
@@ -172,7 +269,7 @@
     modal.id = 'studio-camera-barcode-modal';
     modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[350] flex items-center justify-center hidden p-4';
     modal.innerHTML = `
-      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود وتوثيق القطعة</h3>
@@ -205,6 +302,7 @@
       inp.value = code;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    syncSharedValues({ barcode: code }, 'barcode');
     stopCameraScanner();
     if (typeof global.showToast === 'function') {
       global.showToast(`تم اعتماد الباركود: ${code}`, 'success');
@@ -229,6 +327,7 @@
       if (docInput) {
         docInput.dataset.capturedDataUrl = dataUrl;
       }
+      syncSharedValues({ docUrl: dataUrl }, 'camera_doc');
       if (typeof global.showToast === 'function') {
         global.showToast('تم التقاط صورة التوثيق بنجاح', 'success');
       }
@@ -291,6 +390,7 @@
             if (codes && codes.length && codes[0].rawValue) {
               const detected = String(codes[0].rawValue).trim();
               if (inp) inp.value = detected;
+              syncSharedValues({ barcode: detected }, 'barcode_camera');
               stopCameraScanner();
               if (typeof global.showToast === 'function') {
                 global.showToast(`تم مسح الباركود: ${detected}`, 'success');
@@ -330,6 +430,12 @@
       if (upGlb && upGlb.ok) model_3d_url = upGlb.url;
     }
 
+    syncSharedValues({
+      barcode: barcode_id || sharedState.barcode,
+      docUrl: doc_image_url || sharedState.docUrl,
+      model3dUrl: model_3d_url || sharedState.model3dUrl
+    }, 'studio_upload');
+
     return {
       barcode_id,
       doc_image_url,
@@ -353,9 +459,11 @@
   function renderStudioToolbox() {
     if (!global.document) return;
     const box = global.document.getElementById('studio-inventory-toolbox');
-    if (!box) return;
     const enabled = isStudioEnabled();
-    box.classList.toggle('hidden', !enabled);
+    sharedState.studioActive = enabled;
+    if (box) {
+      box.classList.toggle('hidden', !enabled);
+    }
     const readBadge = global.document.getElementById('studio-scale-live-readout');
     if (readBadge && scaleConnectedWeight > 0) {
       readBadge.textContent = `${scaleConnectedWeight} غ`;
@@ -363,19 +471,27 @@
   }
 
   function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
-    if (!isStudioEnabled() || !item) return '';
-    const waUrl = buildItemWhatsappLink(item, priceIqd, priceUsd);
-    const barcodeHtml = item.barcode_id
-      ? `<span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-gold/40 text-amber-200 font-mono text-[10px]"><i class="fa-solid fa-barcode"></i> ${item.barcode_id}</span>`
-      : '';
-    const glbBtn = item.model_3d_url
-      ? `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${String(item.model_3d_url).replace(/'/g, "\\'")}', '${String(item.name || '').replace(/'/g, "\\'")}')" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1"><i class="fa-solid fa-cube"></i> <span>3D</span></button>`
-      : '';
+    const safeItem = item || {};
+    const waUrl = buildItemWhatsappLink(safeItem, priceIqd, priceUsd);
     const waBtn = `
       <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 shadow">
         <i class="fa-brands fa-whatsapp text-sm"></i> <span>واتساب</span>
       </a>
     `;
+
+    if (!isStudioEnabled()) {
+      return `
+        <div class="pt-2 border-t border-gold/15 flex items-center justify-end gap-2">
+          ${waBtn}
+        </div>
+      `;
+    }
+
+    const barcodeCode = safeItem.barcode_id || safeItem.code || safeItem.id || 'STUDIO-ITEM';
+    const barcodeHtml = `<span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-gold/40 text-amber-200 font-mono text-[10px]"><i class="fa-solid fa-barcode"></i> ${barcodeCode}</span>`;
+    const glbBtn = safeItem.model_3d_url
+      ? `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${String(safeItem.model_3d_url).replace(/'/g, "\\'")}', '${String(safeItem.name || 'قطعة ذهب').replace(/'/g, "\\'")}')" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1"><i class="fa-solid fa-cube"></i> <span>3D</span></button>`
+      : '';
 
     return `
       <div class="pt-2 border-t border-gold/20 flex items-center justify-between gap-2 flex-wrap">
@@ -391,8 +507,12 @@
   global.ARAMKY_STUDIO = {
     isStudioEnabled,
     getActivePlan,
+    setPlanMode,
     getStoreWhatsappNumber,
+    buildStorefrontLinkWithAramky,
     buildItemWhatsappLink,
+    syncSharedValues,
+    getSharedValues,
     open3dViewer,
     close3dViewer,
     connectElectronicScale,
