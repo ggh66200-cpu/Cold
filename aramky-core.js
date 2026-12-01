@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.0.0';
+  const CORE_VERSION = '29.2.0';
   const SUPPORT_PHONE = '07766083622';
   const SUPPORT_WHATSAPP = '9647766083622';
   const MASTER_CARD_NUMBER = '910400201646';
@@ -386,9 +386,9 @@
       (data && (data.active_plan || data.activePlan)) || merged.active_plan || base.active_plan
     );
     merged.can_switch = Boolean(
-      data && (data.can_switch !== undefined ? data.can_switch : data.canSwitch)
-        ? (data.can_switch !== undefined ? data.can_switch : data.canSwitch)
-        : merged.can_switch
+      (data && data.can_switch !== undefined)
+        ? data.can_switch
+        : ((data && data.canSwitch !== undefined) ? data.canSwitch : merged.can_switch)
     );
     merged.whatsapp_number = extractWhatsappNumber(Object.assign({}, base, data || {})) || resolvedWhatsapp;
     merged.updatedAt = (data && typeof data.updatedAt === 'string' && data.updatedAt.trim())
@@ -792,14 +792,19 @@
       if (!item) return;
       mergedMap.set(getTicketSignature(item), item);
     });
+    const normalizedTicket = Object.assign({
+      id: `TKT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      status: 'pending',
+      adminReason: ''
+    }, ticket || {});
     if (ticket) {
       const sig = getTicketSignature(ticket);
       mergedMap.delete(sig);
     }
-    const arr = [ticket, ...Array.from(mergedMap.values())].filter(Boolean);
+    const arr = [normalizedTicket, ...Array.from(mergedMap.values())].filter(Boolean);
     writeSecureStorage(KEYS.supportTickets, arr, 'SUP');
     writeSecureStorage(KEYS.supportTickets, arr, 'GLOBAL_TICKETS');
-    return true;
+    return normalizedTicket;
   }
 
   function getAdminSupportTickets() {
@@ -816,6 +821,132 @@
       }
     });
     return out;
+  }
+
+  function saveAdminSupportTickets(list) {
+    const clean = Array.isArray(list) ? list : [];
+    writeSecureStorage(KEYS.supportTickets, clean, 'SUP');
+    writeSecureStorage(KEYS.supportTickets, clean, 'GLOBAL_TICKETS');
+    return true;
+  }
+
+  function resolveTransferTicketDecision(ticketIndexOrId, decision, reasonText = '') {
+    const tickets = getAdminSupportTickets();
+    const idx = typeof ticketIndexOrId === 'number'
+      ? ticketIndexOrId
+      : tickets.findIndex(t => t && (t.id === ticketIndexOrId || getTicketSignature(t) === ticketIndexOrId));
+    if (idx < 0 || !tickets[idx]) {
+      return { ok: false, message: 'لم يتم العثور على طلب التحويل' };
+    }
+
+    const ticket = Object.assign({}, tickets[idx]);
+    const cleanDecision = decision === 'approve' ? 'approved' : 'rejected';
+    const cleanCode = String(ticket.tenant || ticket.tenantCode || '').trim().toUpperCase();
+    const nowIso = new Date().toISOString();
+    const nowLocale = new Date().toLocaleString('ar-IQ');
+    const cleanReason = String(reasonText || '').trim() || (
+      cleanDecision === 'rejected'
+        ? 'تم رفض التحويل من قِبل الإدارة؛ يرجى مراجعة بيانات التحويل أو التواصل مع الدعم.'
+        : 'تم اعتماد التحويل وتفعيل الاشتراك بنجاح.'
+    );
+
+    ticket.status = cleanDecision;
+    ticket.adminReason = cleanReason;
+    ticket.resolvedAt = nowIso;
+    ticket.resolvedAtLabel = nowLocale;
+    tickets[idx] = ticket;
+    saveAdminSupportTickets(tickets);
+
+    let targetSub = null;
+    if (cleanCode) {
+      const subs = getSubscribersMaster();
+      const subIdx = subs.findIndex(s => String(s.code || '').trim().toUpperCase() === cleanCode);
+      const nextExpiry = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
+      if (cleanDecision === 'approve') {
+        clearDeletedSubscriberMark(cleanCode);
+        if (subIdx >= 0) {
+          const curExpMs = subs[subIdx].expiresAt ? Date.parse(`${String(subs[subIdx].expiresAt).slice(0, 10)}T23:59:59`) : 0;
+          const baseMs = (!isNaN(curExpMs) && curExpMs > Date.now()) ? curExpMs : Date.now();
+          const daysToAdd = subs[subIdx].planType === 'yearly' ? 365 : 30;
+          subs[subIdx].disabled = false;
+          subs[subIdx].expiresAt = new Date(baseMs + daysToAdd * 86400000).toISOString().slice(0, 10);
+          subs[subIdx].updatedAt = nowIso;
+          targetSub = subs[subIdx];
+        } else {
+          targetSub = normalizeSubscriberEntry({
+            code: cleanCode,
+            name: ticket.storeName || cleanCode,
+            phone: extractPhone(ticket),
+            whatsapp_number: extractWhatsappNumber(ticket),
+            active_plan: 'mark',
+            can_switch: false,
+            pass: '',
+            planType: 'monthly',
+            expiresAt: nextExpiry,
+            disabled: false,
+            updatedAt: nowIso
+          });
+          subs.unshift(targetSub);
+        }
+        saveSubscribersMaster(subs);
+      }
+
+      const tKey = getTenantDataKey(cleanCode);
+      const existingTenant = readSecureStorage(tKey, `TENANT_${cleanCode}`, {});
+      const baseTickets = Array.isArray(existingTenant && existingTenant.supportTickets)
+        ? existingTenant.supportTickets.slice()
+        : [];
+      const userNotice = {
+        id: ticket.id || `MSG-${Date.now()}`,
+        time: nowLocale,
+        date: nowLocale,
+        method: ticket.method || 'تحويل اشتراك',
+        ref: ticket.ref || '',
+        status: cleanDecision,
+        adminReason: cleanReason,
+        msg: cleanDecision === 'approve'
+          ? `تمت الموافقة وتفعيل الاشتراك (${cleanReason})`
+          : `لم يتم تفعيل الاشتراك: ${cleanReason}`
+      };
+      baseTickets.unshift(userNotice);
+
+      const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
+        code: cleanCode,
+        status: cleanDecision === 'approve' ? 'نشط' : ((existingTenant && existingTenant.status) || 'متوقف'),
+        expiryDate: cleanDecision === 'approve'
+          ? ((targetSub && targetSub.expiresAt) || (existingTenant && existingTenant.expiryDate) || nextExpiry)
+          : ((existingTenant && existingTenant.expiryDate) || ''),
+        lastAdminDecision: {
+          status: cleanDecision,
+          reason: cleanReason,
+          ref: ticket.ref || '',
+          at: nowIso,
+          atLabel: nowLocale
+        },
+        supportTickets: baseTickets,
+        updatedAt: nowIso
+      }), cleanCode);
+
+      writeSecureStorage(tKey, updatedTenant, `TENANT_${cleanCode}`);
+
+      if (typeof isSupabaseReady === 'function' && isSupabaseReady()) {
+        if (targetSub && typeof syncSubscriberToSupabase === 'function') {
+          syncSubscriberToSupabase(targetSub).catch(() => {});
+        }
+        if (typeof syncTenantToSupabase === 'function') {
+          syncTenantToSupabase(cleanCode, updatedTenant).catch(() => {});
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      decision: cleanDecision,
+      reason: cleanReason,
+      tenantCode: cleanCode,
+      ticket
+    };
   }
 
   function getCloudConfig() {
@@ -1729,18 +1860,43 @@
       if (!tickets.length) {
         tixEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-500">لا توجد رسائل دعم واردة حالياً.</div>';
       } else {
-        tixEl.innerHTML = tickets.slice(0, 20).map(tk => `
-          <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-1">
-            <div class="flex justify-between">
-              <strong class="text-sky-300">${tk.method || 'رسالة'} — <span class="font-mono text-amber-300">${tk.tenant || ''}</span></strong>
-              <span class="text-[10px] text-slate-400 font-mono">${tk.time || ''}</span>
+        tixEl.innerHTML = tickets.slice(0, 20).map((tk, tIdx) => {
+          const st = tk.status || 'pending';
+          return `
+            <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-2">
+              <div class="flex justify-between items-center gap-2">
+                <strong class="text-sky-300">${tk.method || 'رسالة'} — <span class="font-mono text-amber-300">${tk.tenant || ''}</span></strong>
+                <span class="text-[10px] text-slate-400 font-mono">${tk.time || ''}</span>
+              </div>
+              ${tk.msg ? `<p class="text-slate-200">${tk.msg}</p>` : ''}
+              ${st === 'pending' ? `
+                <div class="flex items-center gap-2 pt-1">
+                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'approve')" class="bg-emerald-600 text-white px-3 py-1 rounded-lg font-bold">✓ تفعيل</button>
+                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'reject')" class="bg-rose-600 text-white px-3 py-1 rounded-lg font-bold">✕ رفض بسبب</button>
+                </div>
+              ` : `<div class="text-[11px] font-bold ${st === 'approved' ? 'text-emerald-400' : 'text-rose-400'}">${st === 'approved' ? '✓ مفعّل' : '✕ مرفوض'}${tk.adminReason ? ` — ${tk.adminReason}` : ''}</div>`}
             </div>
-            ${tk.msg ? `<p class="text-slate-200">${tk.msg}</p>` : ''}
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
     }
   }
+
+  global.aramkyAdminQuickDecision = function (idx, action) {
+    if (!hasAdminSession()) return;
+    let reason = '';
+    if (action === 'reject') {
+      reason = (global.prompt ? global.prompt('اكتب سبب عدم التفعيل / رفض التحويل ليصل للمستخدم:', 'البيانات أو رقم المرجع غير مطابق') : '') || '';
+      if (reason === null) return;
+    }
+    const res = resolveTransferTicketDecision(idx, action, reason);
+    if (res && res.ok) {
+      renderAdminDashboardContent();
+      if (typeof global.showToast === 'function') {
+        global.showToast(action === 'approve' ? 'تم تفعيل الاشتراك' : 'تم رفض التحويل وإرسال السبب للمستخدم', action === 'approve' ? 'success' : 'warning');
+      }
+    }
+  };
 
   global.aramkyAdminCreateSubscriber = function () {
     if (!global.document || !hasAdminSession()) return;
@@ -1918,6 +2074,8 @@
     buildStoreWhatsappUrl,
     pushSupportTicketToAdmin,
     getAdminSupportTickets,
+    saveAdminSupportTickets,
+    resolveTransferTicketDecision,
     getCloudConfig,
     saveCloudConfig,
     isSupabaseReady,
