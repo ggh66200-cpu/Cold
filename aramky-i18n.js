@@ -7,8 +7,8 @@
 
   const DEFAULT_SETTINGS = {
     lang: 'ar',
-    printCopies: 1,
-    mode: 'mark',
+    printCopies: 1, // 1: فاتورة واحدة | 2: فاتورتين
+    mode: 'mark', // 'mark' | 'studio'
     vaultAuditEnabled: true,
     resetConfirmRequired: true,
     adminLockEnabled: false,
@@ -80,16 +80,16 @@
       printSingle: 'فاتورة واحدة (نسخة 1)',
       printDouble: 'فاتورتين (نسختان)',
       printReceiptHeader: 'إيصال نظام أرامكي الذهبي - ARAMKY Gold OS',
-      printCopyBadgeSingle: 'نسخة أصلية',
+      printCopyBadgeSingle: 'نسخة أصلية (1/1)',
       printCopyBadgeFirst: 'نسخة العميل (1/2)',
       printCopyBadgeSecond: 'نسخة المحل (2/2)',
       vaultTitle: 'إدارة الخزنة والجرد',
       vaultSyncStatusOnline: 'متصل - تمت المزامنة',
       vaultSyncStatusOffline: 'بدون نت - محفوظ محلياً وجاهز للمزامنة',
-      vaultResetTitle: 'تصفير العدادات اليومية',
-      vaultResetDesc: 'إعادة ضبط العدادات المؤقتة مع الحفاظ على الإعدادات المحلية والديون.',
-      vaultResetBtn: 'تصفير الآن',
-      vaultResetConfirm: 'هل أنت متأكد من تصفير العدادات اليومية؟',
+      vaultResetTitle: 'تصفير اختياري ومنظم',
+      vaultResetDesc: 'إعادة ضبط اختيارية للعدادات أو الأرباح مع الحفاظ على الإعدادات المحلية والديون.',
+      vaultResetBtn: 'تصفير اختياري',
+      vaultResetConfirm: 'هل أنت متأكد من تنفيذ التصفير المحدد؟',
       adminSectionTitle: 'حقول وإعدادات الأدمن',
       adminCodePlaceholder: 'أدخل كود الاشتراك أو التفعيل',
       adminNotePlaceholder: 'ملاحظة الأدمن للفرع أو الحساب',
@@ -163,16 +163,16 @@
       printSingle: 'یەک پسوولە (1 کۆپی)',
       printDouble: 'دوو پسوولە (2 کۆپی)',
       printReceiptHeader: 'پسوولەی سیستەمی زێڕی ئارامکی - ARAMKY Gold OS',
-      printCopyBadgeSingle: 'کۆپیی ڕەسەن',
+      printCopyBadgeSingle: 'کۆپیی ڕەسەن (1/1)',
       printCopyBadgeFirst: 'کۆپیی کڕیار (1/2)',
       printCopyBadgeSecond: 'کۆپیی دوکان (2/2)',
       vaultTitle: 'بەڕێوەبردنی قاسە و هەژماردن',
       vaultSyncStatusOnline: 'ئۆنلاین - هاوکاتکرا',
       vaultSyncStatusOffline: 'بێ ئینتەرنێت - بە ناوخۆیی پاشەکەوتکراوە و ئامادەی هاوکاتکردنە',
-      vaultResetTitle: 'سفرکردنەوەی ژمێرەرە ڕۆژانەکان',
-      vaultResetDesc: 'ڕێکخستنەوەی ژمێرەرە کاتییەکان لەگەڵ پاراستنی ڕێکخستنە ناوخۆییەکان و قەرزەکان.',
-      vaultResetBtn: 'سفرکردنەوە ئێستا',
-      vaultResetConfirm: 'دڵنیایت لە سفرکردنەوەی ژمێرەرە ڕۆژانەکان؟',
+      vaultResetTitle: 'سفرکردنەوەی هەڵبژاردەیی و ڕێکخراو',
+      vaultResetDesc: 'ڕێکخستنەوەی هەڵبژاردەیی بۆ ژمێرەرەکان یان قازانج لەگەڵ پاراستنی ڕێکخستنە ناوخۆییەکان و قەرزەکان.',
+      vaultResetBtn: 'سفرکردنەوەی هەڵبژاردەیی',
+      vaultResetConfirm: 'دڵنیایت لە ئەنجامدانی سفرکردنەوەی دیاریکراو؟',
       adminSectionTitle: 'خانە و ڕێکخستنەکانی ئەدمین',
       adminCodePlaceholder: 'کۆدی بەشداربوون یان چالاککردن بنووسە',
       adminNotePlaceholder: 'تێبینی ئەدمین بۆ لق یان هەژمار',
@@ -246,16 +246,16 @@
       printSingle: 'Single Invoice (1 Copy)',
       printDouble: 'Two Invoices (2 Copies)',
       printReceiptHeader: 'ARAMKY Gold OS Receipt',
-      printCopyBadgeSingle: 'Original Copy',
+      printCopyBadgeSingle: 'Original Copy (1/1)',
       printCopyBadgeFirst: 'Customer Copy (1/2)',
       printCopyBadgeSecond: 'Shop Copy (2/2)',
       vaultTitle: 'Vault & Audit Management',
       vaultSyncStatusOnline: 'Online - Synced',
       vaultSyncStatusOffline: 'Offline - Saved Locally & Queued for Sync',
-      vaultResetTitle: 'Reset Daily Counters',
-      vaultResetDesc: 'Reset temporary counters while preserving local settings and debt ledgers.',
-      vaultResetBtn: 'Reset Now',
-      vaultResetConfirm: 'Are you sure you want to reset daily counters?',
+      vaultResetTitle: 'Optional Structured Reset',
+      vaultResetDesc: 'Optional reset of selected counters or profits while preserving local settings and debt ledgers.',
+      vaultResetBtn: 'Optional Reset',
+      vaultResetConfirm: 'Are you sure you want to run the selected reset?',
       adminSectionTitle: 'Admin Fields & Controls',
       adminCodePlaceholder: 'Enter subscription or activation code',
       adminNotePlaceholder: 'Admin note for branch or account',
@@ -569,6 +569,17 @@
     const opts = options || {};
     const settings = loadSettings();
     const t = DICT[settings.lang] || DICT.ar;
+
+    if (
+      settings.resetConfirmRequired &&
+      !opts.skipConfirm &&
+      typeof global.confirm === 'function'
+    ) {
+      const accepted = global.confirm(t.vaultResetConfirm);
+      if (!accepted) {
+        return { reset: false, cancelled: true };
+      }
+    }
 
     if (typeof opts.onReset === 'function') {
       opts.onReset({
