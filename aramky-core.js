@@ -100,7 +100,6 @@
     contactConfig: 'aramky_contact_config_v29_6',
     barcodeSequence: 'aramky_barcode_seq_v29_6',
     offlineSyncQueue: 'aramky_offline_sync_queue_v29_6',
-    legacyOfflineQueue: 'aramky_offline_sync_queue_v28',
     lang: 'aramky_lang_v28'
   };
 
@@ -165,19 +164,17 @@
     }
   }
 
-  function buildStorefrontShareUrl(tenantCode, storeName) {
-    const base = global.location && global.location.href ? global.location.href : 'https://aramky.local/index.html';
-    const cleanCode = String(tenantCode || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
-    const encoded = encodeCatalogRef(cleanCode);
-    try {
-      const u = new URL(base);
-      u.searchParams.set('aramky_store', encoded);
-      u.searchParams.set('store', encoded);
-      if (storeName) u.searchParams.set('name', String(storeName).trim());
-      return u.toString();
-    } catch (_) {
-      return `${base}?store=${encodeURIComponent(encoded)}`;
+  function buildStorefrontShareUrl(code, storeName) {
+    if (!global.location) return '';
+    const clean = String(code || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
+    const encoded = encodeCatalogRef(clean);
+    const url = new URL(global.location.href);
+    url.searchParams.set('aramky_store', encoded);
+    url.searchParams.set('store', encoded);
+    if (storeName && String(storeName).trim()) {
+      url.searchParams.set('ref_name', String(storeName).trim());
     }
+    return url.toString();
   }
 
   function normalizePhoneNumber(phone) {
@@ -220,19 +217,6 @@
     };
   }
 
-  function applyContactConfigToDom() {
-    if (!global.document) return;
-    const cfg = getContactConfig();
-    const masterEl = global.document.getElementById('support-master-number');
-    const waEl = global.document.getElementById('support-whatsapp-number');
-    const waBtn = global.document.getElementById('sup-whatsapp-btn');
-    if (masterEl) masterEl.textContent = cfg.masterCardNumber;
-    if (waEl) waEl.textContent = cfg.supportPhone;
-    if (waBtn) {
-      waBtn.href = `https://wa.me/${encodeURIComponent(cfg.supportWhatsapp)}`;
-    }
-  }
-
   function saveContactConfig(cfg) {
     const prev = getContactConfig();
     const rawPhone = (cfg && cfg.supportPhone !== undefined) ? cfg.supportPhone : prev.supportPhone;
@@ -254,12 +238,6 @@
       payload: next,
       updatedAt: next.updatedAt
     });
-    applyContactConfigToDom();
-    if (global.document && typeof global.CustomEvent === 'function') {
-      try {
-        global.document.dispatchEvent(new global.CustomEvent('aramky:contact-config-updated', { detail: next }));
-      } catch (_) {}
-    }
     return next;
   }
 
@@ -273,22 +251,17 @@
 
     try {
       const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
-      if (tData) {
-        if (Number(tData.lastBarcodeSeq || 0) > currentNum) {
-          currentNum = Number(tData.lastBarcodeSeq || 0);
-        }
-        if (Array.isArray(tData.inventory)) {
-          tData.inventory.forEach(item => {
-            const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
-            const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
-            if (m && m[1]) {
-              const parsed = parseInt(m[1], 10);
-              if (!Number.isNaN(parsed) && parsed > currentNum) {
-                currentNum = parsed;
-              }
+      if (tData && Array.isArray(tData.inventory)) {
+        tData.inventory.forEach(item => {
+          const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
+          const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
+          if (m && m[1]) {
+            const parsed = parseInt(m[1], 10);
+            if (!Number.isNaN(parsed) && parsed > currentNum) {
+              currentNum = parsed;
             }
-          });
-        }
+          }
+        });
       }
     } catch (_) {}
 
@@ -316,20 +289,15 @@
     let currentNum = Number((seqMap && seqMap[key]) || 0);
     try {
       const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
-      if (tData) {
-        if (Number(tData.lastBarcodeSeq || 0) > currentNum) {
-          currentNum = Number(tData.lastBarcodeSeq || 0);
-        }
-        if (Array.isArray(tData.inventory)) {
-          tData.inventory.forEach(item => {
-            const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
-            const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
-            if (m && m[1]) {
-              const parsed = parseInt(m[1], 10);
-              if (!Number.isNaN(parsed) && parsed > currentNum) currentNum = parsed;
-            }
-          });
-        }
+      if (tData && Array.isArray(tData.inventory)) {
+        tData.inventory.forEach(item => {
+          const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
+          const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
+          if (m && m[1]) {
+            const parsed = parseInt(m[1], 10);
+            if (!Number.isNaN(parsed) && parsed > currentNum) currentNum = parsed;
+          }
+        });
       }
     } catch (_) {}
     return `${cleanPrefix}-${String(currentNum + 1).padStart(6, '0')}`;
@@ -337,40 +305,17 @@
 
   function getOfflineSyncQueue() {
     const q = readSecureStorage(KEYS.offlineSyncQueue, 'OFFLINE_QUEUE', []);
-    const legacy = readSecureStorage(KEYS.legacyOfflineQueue, 'LEGACY_QUEUE', []);
-    const merged = [];
-    const seen = new Set();
-    [...(Array.isArray(q) ? q : []), ...(Array.isArray(legacy) ? legacy : [])].forEach((item, idx) => {
-      if (!item || typeof item !== 'object') return;
-      const id = item.id || `${item.kind || 'tenant_data'}_${item.code || item.tenantCode || idx}`;
-      if (!seen.has(id)) {
-        seen.add(id);
-        merged.push(Object.assign({
-          id,
-          kind: item.kind || 'tenant_data',
-          tenantCode: item.tenantCode || item.code || '',
-          payload: item.payload || null,
-          createdAt: item.savedAt || item.createdAt || new Date().toISOString(),
-          attempts: Number(item.attempts || 0)
-        }, item));
-      }
-    });
-    return merged;
+    return Array.isArray(q) ? q : [];
   }
 
   function saveOfflineSyncQueue(queue) {
-    const clean = Array.isArray(queue) ? queue : [];
-    const ok = writeSecureStorage(KEYS.offlineSyncQueue, clean, 'OFFLINE_QUEUE');
-    try {
-      global.localStorage.setItem(KEYS.legacyOfflineQueue, JSON.stringify(clean));
-    } catch (_) {}
-    return ok;
+    return writeSecureStorage(KEYS.offlineSyncQueue, Array.isArray(queue) ? queue : [], 'OFFLINE_QUEUE');
   }
 
   function enqueueOfflineSyncTask(task) {
     if (!task || typeof task !== 'object') return false;
     const q = getOfflineSyncQueue();
-    const taskId = task.id || `${task.kind || 'task'}_${task.tenantCode || task.code || 'GLOBAL'}`;
+    const taskId = task.id || `${task.kind || 'task'}_${task.tenantCode || 'GLOBAL'}`;
     const filtered = q.filter(item => item && item.id !== taskId);
     filtered.push(Object.assign({
       id: taskId,
@@ -382,9 +327,12 @@
 
   let isFlushingOfflineQueue = false;
   async function flushOfflineSyncQueue() {
-    if (isFlushingOfflineQueue) return { ok: false, reason: 'busy', pending: getOfflineSyncQueue().length };
+    if (isFlushingOfflineQueue) return { ok: false, reason: 'busy' };
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return { ok: false, reason: 'offline', pending: getOfflineSyncQueue().length };
+    }
+    if (global.ARAMKY_I18N && typeof global.ARAMKY_I18N.syncSettingsNow === 'function') {
+      await global.ARAMKY_I18N.syncSettingsNow().catch(() => {});
     }
     if (!isSupabaseReady()) {
       return { ok: false, reason: 'cloud_not_configured', pending: getOfflineSyncQueue().length };
@@ -399,14 +347,15 @@
         if (!task) continue;
         let done = false;
         try {
-          const tCode = String(task.tenantCode || task.code || '').trim().toUpperCase();
-          if (task.kind === 'tenant_data' && tCode) {
-            const localKey = getTenantDataKey(tCode);
-            const latestLocal = readSecureStorage(localKey, `TENANT_${tCode}`, task.payload);
-            const res = await syncTenantToSupabase(tCode, latestLocal || task.payload);
+          if (task.kind === 'tenant_data' && task.tenantCode) {
+            const localKey = getTenantDataKey(task.tenantCode);
+            const latestLocal = readSecureStorage(localKey, `TENANT_${task.tenantCode}`, task.payload);
+            const res = await syncTenantToSupabase(task.tenantCode, latestLocal || task.payload);
             done = Boolean(res && res.ok);
           } else if (task.kind === 'subscriber' && task.subscriber) {
             done = Boolean(await syncSubscriberToSupabase(task.subscriber));
+          } else if (task.kind === 'ledger_entry' && task.storeCode && task.entry) {
+            done = Boolean(await syncLedgerEntryToSupabase(task.storeCode, task.entry));
           } else {
             done = true;
           }
@@ -451,6 +400,7 @@
       obj.whatsappNumber ||
       (obj.store && (obj.store.whatsapp_number || obj.store.whatsapp)) ||
       obj.whatsapp ||
+      (obj.store && obj.store.whatsapp) ||
       obj.phone ||
       (obj.store && obj.store.phone) ||
       '';
@@ -604,7 +554,6 @@
       usd: 0,
       zain: 0,
       makingProfit: 0,
-      lastBarcodeSeq: 0,
       prices: { usd: 150000, m24: 640000, m22: 585000, m21: 560000, m18: 480000, m9: 240000 },
       inventory: [],
       debts: [],
@@ -644,7 +593,6 @@
       whatsapp_number: merged.whatsapp_number
     });
     merged.phone = resolvedPhone;
-    merged.lastBarcodeSeq = Number(merged.lastBarcodeSeq || 0);
     merged.inventory = Array.isArray(merged.inventory)
       ? merged.inventory.map(it => Object.assign({}, it, {
           condition: normalizeGoldCondition(it && it.condition),
@@ -1492,7 +1440,7 @@
 
     if (!isSupabaseReady()) {
       enqueueOfflineSyncTask({
-        id: `subscriber_${cleanCode}`,
+        id: `sub_${cleanCode}`,
         kind: 'subscriber',
         subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
         updatedAt: stamp
@@ -1511,7 +1459,7 @@
       const res = await postStoresDataRowWithColumnFallback(cfg, tableName, rowObj);
       if (!res.ok) {
         enqueueOfflineSyncTask({
-          id: `subscriber_${cleanCode}`,
+          id: `sub_${cleanCode}`,
           kind: 'subscriber',
           subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
           updatedAt: stamp
@@ -1520,7 +1468,7 @@
       return res.ok;
     } catch (_) {
       enqueueOfflineSyncTask({
-        id: `subscriber_${cleanCode}`,
+        id: `sub_${cleanCode}`,
         kind: 'subscriber',
         subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
         updatedAt: stamp
@@ -1654,8 +1602,7 @@
   }
 
   async function syncLedgerEntryToSupabase(storeCode, entry) {
-    if (!isSupabaseReady() || !entry) return false;
-    const cfg = getCloudConfig();
+    if (!entry) return false;
     const cleanStore = String(storeCode || '').trim().toUpperCase();
     if (!cleanStore) return false;
     const body = {
@@ -1667,14 +1614,43 @@
       total_amount: Number(entry.amount !== undefined ? entry.amount : (entry.total_amount || 0)) || 0,
       created_at: entry.isoDate || new Date().toISOString()
     };
+
+    if (!isSupabaseReady()) {
+      enqueueOfflineSyncTask({
+        id: `ledger_${cleanStore}_${entry.id || Date.now()}`,
+        kind: 'ledger_entry',
+        storeCode: cleanStore,
+        entry: body,
+        updatedAt: body.created_at
+      });
+      return false;
+    }
+
+    const cfg = getCloudConfig();
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}`, {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=representation' }),
         body: JSON.stringify(body)
       });
+      if (!res.ok) {
+        enqueueOfflineSyncTask({
+          id: `ledger_${cleanStore}_${entry.id || Date.now()}`,
+          kind: 'ledger_entry',
+          storeCode: cleanStore,
+          entry: body,
+          updatedAt: body.created_at
+        });
+      }
       return res.ok;
     } catch (_) {
+      enqueueOfflineSyncTask({
+        id: `ledger_${cleanStore}_${entry.id || Date.now()}`,
+        kind: 'ledger_entry',
+        storeCode: cleanStore,
+        entry: body,
+        updatedAt: body.created_at
+      });
       return false;
     }
   }
@@ -2058,17 +2034,17 @@
   function printReceiptOnly(widthMm, copiesCount) {
     const modalBox = global.document.querySelector('#invoice-modal > div');
     const printableArea = global.document.getElementById('invoice-printable-area');
-    const dupContainer = global.document.getElementById('invoice-duplicate-copies') || global.document.getElementById('inv-print-copies-container');
+    const dupContainer = global.document.getElementById('invoice-duplicate-copies');
     const copies = Math.max(1, Math.min(2, Number(copiesCount || 1)));
 
     if (modalBox) {
       modalBox.style.maxWidth = Number(widthMm) === 58 ? '22rem' : '32rem';
     }
-    if (dupContainer && printableArea && dupContainer.id === 'invoice-duplicate-copies') {
+    if (dupContainer && printableArea) {
       if (copies === 2) {
         dupContainer.innerHTML = `
           <div class="border-t-2 border-dashed border-slate-400 my-5 pt-4 text-center text-[11px] font-bold text-slate-600">
-            --- نسخة ثانية (مكرر الفاتورة) • ARAMKY | أرامكي للحلول الرقمية ---
+            --- نسخة ثانية (مكرر الفاتورة 2/2) • ARAMKY | أرامكي للحلول الرقمية ---
           </div>
           ${printableArea.innerHTML}
         `;
@@ -2080,11 +2056,11 @@
     }
     global.print();
     setTimeout(() => {
-      if (dupContainer && dupContainer.id === 'invoice-duplicate-copies') {
+      if (dupContainer) {
         dupContainer.innerHTML = '';
         dupContainer.classList.add('hidden');
       }
-    }, 600);
+    }, 900);
   }
 
   if (global.addEventListener) {
@@ -2099,7 +2075,6 @@
 
   if (global.document && typeof global.document.addEventListener === 'function') {
     global.document.addEventListener('DOMContentLoaded', function () {
-      applyContactConfigToDom();
       syncAdminUiVisibility();
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         flushOfflineSyncQueue().catch(() => {});
@@ -2129,7 +2104,6 @@
     normalizePhoneNumber,
     normalizeWhatsappNumber,
     getContactConfig,
-    applyContactConfigToDom,
     saveContactConfig,
     getNextSequentialBarcode,
     peekNextSequentialBarcode,
