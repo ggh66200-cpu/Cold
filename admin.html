@@ -109,7 +109,7 @@
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">Gold OS</span>
             <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
           </div>
-          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، أرقام الدعم والماستر، وربط Supabase</p>
+          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، رابط أرامكي، وربط Supabase</p>
         </div>
       </div>
 
@@ -289,27 +289,31 @@
         <form id="cloud-config-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">Supabase Project URL</label>
+              <label class="block text-slate-300 font-bold mb-1">Supabase Project URL (قاعدة البيانات والملفات)</label>
               <input id="cfg-supabase-url" type="url" placeholder="https://project.supabase.co" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
+            <div>
+              <label class="block text-gold font-bold mb-1">رابط أرامكي (Aramky Domain)</label>
+              <input id="cfg-aramky-domain" type="text" placeholder="aramky.com" class="w-full bg-darkbg border border-gold/40 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-gold outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">اسم جدول Supabase</label>
               <input id="cfg-supabase-table" type="text" placeholder="aramky_stores_data" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">Supabase Anon / Public Key</label>
               <input id="cfg-supabase-key" type="password" placeholder="أدخل مفتاح الوصول العام" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">مجلد التخزين (Storage Bucket)</label>
               <input id="cfg-studio-bucket" type="text" placeholder="studio-assets" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-amber-300 outline-none" />
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">رابط سيرفر Render (اختياري)</label>
               <input id="cfg-render-url" type="url" placeholder="https://service.onrender.com" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
@@ -1094,6 +1098,7 @@
     function loadCloudConfigForm() {
       const cfg = CORE && typeof CORE.getCloudConfig === 'function' ? CORE.getCloudConfig() : {};
       document.getElementById('cfg-supabase-url').value = cfg.supabaseUrl || '';
+      document.getElementById('cfg-aramky-domain').value = cfg.aramkyDomain || (CORE && CORE.defaultAramkyDomain) || 'aramky.com';
       document.getElementById('cfg-supabase-table').value = cfg.supabaseTable || 'aramky_stores_data';
       document.getElementById('cfg-supabase-key').value = cfg.supabaseKey || '';
       document.getElementById('cfg-studio-bucket').value = cfg.studioBucket || 'studio-assets';
@@ -1110,6 +1115,7 @@
 
       const nextCloud = {
         supabaseUrl: document.getElementById('cfg-supabase-url').value.trim(),
+        aramkyDomain: document.getElementById('cfg-aramky-domain').value.trim() || 'aramky.com',
         supabaseTable: document.getElementById('cfg-supabase-table').value.trim() || 'aramky_stores_data',
         supabaseKey: document.getElementById('cfg-supabase-key').value.trim(),
         studioBucket: document.getElementById('cfg-studio-bucket').value.trim() || 'studio-assets',
@@ -1121,13 +1127,13 @@
       if (enteredNewPass) {
         CORE.saveAdminConfig({ password: enteredNewPass });
       }
+      loadCloudConfigForm();
       updateCloudStatusBadge();
       if (typeof CORE.pullSubscribersFromSupabase === 'function') {
         await CORE.pullSubscribersFromSupabase().catch(() => {});
         renderSubscribersTable();
       }
-      document.getElementById('cfg-admin-pass').value = '';
-      showAdminToast('تم حفظ إعدادات الربط السحابي', 'success');
+      showAdminToast(`تم حفظ إعدادات الربط ورابط أرامكي (${nextCloud.aramkyDomain})`, 'success');
     });
 
     function updateCloudStatusBadge() {
@@ -1135,16 +1141,17 @@
       const badgeEl = document.getElementById('cloud-diag-badge');
       const ready = CORE && typeof CORE.isSupabaseReady === 'function' ? CORE.isSupabaseReady() : false;
       const cfg = CORE && typeof CORE.getCloudConfig === 'function' ? CORE.getCloudConfig() : {};
+      const domainLabel = cfg.aramkyDomain || 'aramky.com';
 
       if (ready) {
         statusEl.textContent = 'متصل ومفعّل';
         statusEl.className = 'text-sm font-extrabold text-emerald-400 pt-1.5';
-        badgeEl.textContent = `${cfg.supabaseTable || 'aramky_stores_data'} • ${cfg.studioBucket || 'studio-assets'}`;
+        badgeEl.textContent = `${domainLabel} • ${cfg.supabaseTable || 'aramky_stores_data'}`;
         badgeEl.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       } else {
         statusEl.textContent = 'غير مهيأ بعد';
         statusEl.className = 'text-sm font-extrabold text-amber-300 pt-1.5';
-        badgeEl.textContent = 'أدخل URL و Key';
+        badgeEl.textContent = `${domainLabel} • أدخل URL و Key`;
         badgeEl.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30';
       }
     }
