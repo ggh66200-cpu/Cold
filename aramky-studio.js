@@ -60,13 +60,13 @@
   }
 
   function getStoreWhatsappNumber() {
-    if (!CORE) return '9647766083622';
+    const fallbackWa = (CORE && typeof CORE.getContactConfig === 'function' && CORE.getContactConfig().supportWhatsapp) || '9647766083622';
+    if (!CORE) return fallbackWa;
     const td = global.tenantData || {};
     return (
       CORE.extractWhatsappNumber(td) ||
       CORE.extractWhatsappNumber(td.store) ||
-      CORE.whatsappNumber ||
-      '9647766083622'
+      fallbackWa
     );
   }
 
@@ -88,7 +88,8 @@
   }
 
   function buildItemWhatsappLink(item, priceIqd, priceUsd) {
-    if (!CORE) return 'https://wa.me/9647766083622';
+    const fallbackWa = (CORE && typeof CORE.getContactConfig === 'function' && CORE.getContactConfig().supportWhatsapp) || '9647766083622';
+    if (!CORE) return `https://wa.me/${fallbackWa}`;
     const waNumber = getStoreWhatsappNumber();
     const safeItem = item || {};
     const iqdVal = Number(priceIqd || 0);
@@ -96,10 +97,13 @@
     const iqdTxt = `${iqdVal.toLocaleString('en-US')} د.ع`;
     const usdTxt = `$${Number.isInteger(usdVal) ? usdVal.toLocaleString('en-US') : usdVal.toFixed(2)}`;
     const condLabel = CORE.normalizeGoldCondition(safeItem.condition) === 'used' ? 'مستعمل' : 'جديد';
+    const nextSeq = typeof CORE.peekNextSequentialBarcode === 'function'
+      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
+      : 'QRK-000001';
     const linkUrl = buildStorefrontLinkWithAramky();
     return CORE.buildStoreWhatsappUrl(waNumber, {
       name: `${safeItem.name || 'قطعة ذهب'} (${condLabel})`,
-      code: safeItem.barcode_id || safeItem.code || safeItem.id || 'QRK-000',
+      code: safeItem.barcode_id || safeItem.code || safeItem.id || nextSeq,
       karat: safeItem.karat ? `عيار ${safeItem.karat}` : 'عيار 21',
       weight: safeItem.weight !== undefined && safeItem.weight !== '' ? safeItem.weight : '0',
       priceLabel: `${iqdTxt} (${usdTxt})`,
@@ -168,7 +172,7 @@
     if (!global.document || global.document.getElementById('studio-3d-viewer-modal')) return;
     const modal = global.document.createElement('div');
     modal.id = 'studio-3d-viewer-modal';
-    modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[340] flex items-center justify-center hidden p-4';
+    modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[340] flex items-center justify-center hidden p-3 sm:p-4';
     modal.innerHTML = `
       <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-2xl p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -289,13 +293,13 @@
     if (!global.document || global.document.getElementById('studio-camera-barcode-modal')) return;
     const modal = global.document.createElement('div');
     modal.id = 'studio-camera-barcode-modal';
-    modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[350] flex items-center justify-center hidden p-4';
+    modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[350] flex items-center justify-center hidden p-3 sm:p-4';
     modal.innerHTML = `
       <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود والترقيم التسلسلي QRK</h3>
-            <p class="text-[11px] text-slate-400">مسح بالكاميرا، التقاط صورة توثيق، أو توليد ترقيم QRK</p>
+            <p class="text-[11px] text-slate-400">مسح بالكاميرا، التقاط صورة توثيق، أو توليد ترقيم متسلسل QRK</p>
           </div>
           <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
         </div>
@@ -308,7 +312,7 @@
             <i class="fa-solid fa-image"></i> التقاط صورة توثيق
           </button>
           <button type="button" onclick="window.ARAMKY_STUDIO.generateManualBarcode()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl text-xs">
-            <i class="fa-solid fa-barcode"></i> توليد / تأكيد QRK
+            <i class="fa-solid fa-barcode"></i> توليد تسلسلي QRK
           </button>
         </div>
       </div>
@@ -319,7 +323,10 @@
   function generateManualBarcode() {
     if (!global.document) return;
     const inp = global.document.getElementById('studio-barcode-id');
-    const code = (inp && inp.value.trim()) || `QRK-${Math.floor(100000 + Math.random() * 900000)}`;
+    const typed = (inp && inp.value.trim()) || '';
+    const code = typed || (CORE && typeof CORE.getNextSequentialBarcode === 'function'
+      ? CORE.getNextSequentialBarcode('QRK', global.activeTenantCode)
+      : 'QRK-000001');
     if (inp) {
       inp.value = code;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -387,7 +394,7 @@
     if (!hasMedia) {
       if (statusEl) {
         statusEl.classList.remove('hidden');
-        statusEl.textContent = 'الكاميرا غير متاحة على هذا الجهاز؛ يمكنك إدخال الباركود أو توليد QRK يدوياً.';
+        statusEl.textContent = 'الكاميرا غير متاحة على هذا الجهاز؛ يمكنك إدخال الباركود أو توليد ترقيم متسلسل QRK.';
       }
       return;
     }
@@ -434,7 +441,10 @@
     const glbInput = global.document && global.document.getElementById('studio-glb-file');
     const barcodeInp = global.document && global.document.getElementById('studio-barcode-id');
 
-    const barcode_id = barcodeInp ? String(barcodeInp.value || '').trim() : '';
+    let barcode_id = barcodeInp ? String(barcodeInp.value || '').trim() : '';
+    if (!barcode_id && CORE && typeof CORE.getNextSequentialBarcode === 'function') {
+      barcode_id = CORE.getNextSequentialBarcode('QRK', tenantCode);
+    }
     let doc_image_url = '';
     let model_3d_url = '';
 
@@ -509,7 +519,7 @@
       `;
     }
 
-    const barcodeCode = safeItem.barcode_id || safeItem.code || safeItem.id || 'QRK-ITEM';
+    const barcodeCode = safeItem.barcode_id || safeItem.code || safeItem.id || 'QRK-000001';
     const barcodeHtml = `<span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-gold/40 text-amber-200 font-mono text-[10px]"><i class="fa-solid fa-barcode"></i> ${barcodeCode}</span>`;
     const glbBtn = safeItem.model_3d_url
       ? `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${String(safeItem.model_3d_url).replace(/'/g, "\\'")}', '${String(safeItem.name || 'قطعة ذهب').replace(/'/g, "\\'")}')" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1"><i class="fa-solid fa-cube"></i> <span>3D</span></button>`
