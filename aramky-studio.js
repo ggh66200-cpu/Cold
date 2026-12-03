@@ -54,7 +54,6 @@
       }
     }
     renderStudioToolbox();
-    renderStudioConfigPanel();
     if (typeof global.renderAll === 'function') {
       global.renderAll();
     }
@@ -169,60 +168,6 @@
     return Object.assign({}, sharedState, { studioActive: isStudioEnabled() });
   }
 
-  function buildItem3dBadge(item) {
-    const safeItem = item || {};
-    if (!safeItem.model_3d_url) return '';
-    const safeUrl = String(safeItem.model_3d_url).replace(/'/g, "\\'");
-    const safeTitle = String(safeItem.name || 'قطعة ذهب').replace(/'/g, "\\'");
-    return `
-      <button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${safeUrl}', '${safeTitle}')" class="mt-1 inline-flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer">
-        <i class="fa-solid fa-cube"></i> <span>معاينة .GLB</span>
-      </button>
-    `;
-  }
-
-  function renderStudioConfigPanel() {
-    if (!global.document) return;
-    const panel = global.document.getElementById('studio-linking-settings-panel');
-    if (!panel) return;
-    if (!isStudioEnabled()) {
-      panel.classList.add('hidden');
-      return;
-    }
-    panel.classList.remove('hidden');
-    const nextSeq = CORE && typeof CORE.peekNextSequentialBarcode === 'function'
-      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
-      : 'QRK-000001';
-    const bucket = (CORE && typeof CORE.getCloudConfig === 'function' && CORE.getCloudConfig().studioBucket) || 'studio-assets';
-
-    panel.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <div>
-          <h4 class="font-black text-amber-300 text-sm"><i class="fa-solid fa-sliders"></i> إعدادات وربط أجهزة Studio</h4>
-          <p class="text-[11px] text-slate-400">ترقيم تسلسلي منظم QRK، ميزان إلكتروني، مسح كاميرا، ومجسمات ثلاثية الأبعاد</p>
-        </div>
-        <span class="font-mono text-[11px] bg-darkbg text-gold border border-gold/40 px-3 py-1 rounded-xl">التالي: ${nextSeq}</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800">
-          <span class="text-slate-400 block text-[10px]">حاوية الوسائط</span>
-          <strong class="text-emerald-300 font-mono text-xs mt-1 block">${bucket}</strong>
-        </div>
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800">
-          <span class="text-slate-400 block text-[10px]">آخر وزن مقروء</span>
-          <strong class="text-gold font-mono text-xs mt-1 block">${scaleConnectedWeight > 0 ? scaleConnectedWeight + ' غ' : 'غير متصل'}</strong>
-        </div>
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-2">
-          <div>
-            <span class="text-slate-400 block text-[10px]">شاشة العرض</span>
-            <strong class="text-amber-200 text-xs mt-1 block">متاحة للكاشير</strong>
-          </div>
-          <button type="button" onclick="typeof global.openCustomerDisplayWindow === 'function' && global.openCustomerDisplayWindow()" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">فتح</button>
-        </div>
-      </div>
-    `;
-  }
-
   function ensureStudioViewerModal() {
     if (!global.document || global.document.getElementById('studio-3d-viewer-modal')) return;
     const modal = global.document.createElement('div');
@@ -275,6 +220,41 @@
   function close3dViewer() {
     const modal = global.document && global.document.getElementById('studio-3d-viewer-modal');
     if (modal) modal.classList.add('hidden');
+  }
+
+  function buildItem3dBadge(item) {
+    if (!isStudioEnabled() || !item || !item.model_3d_url) return '';
+    const safeUrl = String(item.model_3d_url).replace(/'/g, "\\'");
+    const safeName = String(item.name || 'قطعة ذهب').replace(/'/g, "\\'");
+    return `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${safeUrl}', '${safeName}')" class="mt-1 inline-flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer"><i class="fa-solid fa-cube"></i> <span>عرض 3D</span></button>`;
+  }
+
+  function renderStudioConfigPanel() {
+    if (!global.document) return;
+    const panel = global.document.getElementById('studio-linking-settings-panel');
+    if (!panel) return;
+    const contact = CORE && typeof CORE.getContactConfig === 'function'
+      ? CORE.getContactConfig()
+      : { supportPhone: '07766083622', masterCardNumber: '910400201646' };
+    const nextBarcode = CORE && typeof CORE.peekNextSequentialBarcode === 'function'
+      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
+      : 'QRK-000001';
+
+    panel.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h4 class="font-black text-amber-300 text-sm"><i class="fa-solid fa-sliders"></i> ربط أجهزة Studio والترقيم التسلسلي</h4>
+          <p class="text-[11px] text-slate-400">حالة الأجهزة والباركود المتسلسل وخزنة Studio الموحدة</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-gold font-mono text-[10px] font-bold">NEXT: ${nextBarcode}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الميزان الإلكتروني</span><strong class="text-emerald-400 font-bold">Serial / يدوي نشط</strong></div>
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الباركود المتسلسل</span><strong class="text-amber-300 font-mono">${nextBarcode}</strong></div>
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الدعم الفني</span><strong class="text-emerald-300 font-mono">${contact.supportPhone}</strong></div>
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الماستر المعتمد</span><strong class="text-gold font-mono">${contact.masterCardNumber}</strong></div>
+      </div>
+    `;
   }
 
   async function connectElectronicScale() {
@@ -336,7 +316,6 @@
     if (readBadge) {
       readBadge.textContent = `${scaleConnectedWeight} غ`;
     }
-    renderStudioConfigPanel();
     if (typeof global.updateCustomerDisplayScreen === 'function') {
       global.updateCustomerDisplayScreen();
     }
@@ -388,7 +367,6 @@
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     }
     syncSharedValues({ barcode: code }, 'qrk_barcode');
-    renderStudioConfigPanel();
     stopCameraScanner();
     if (typeof global.showToast === 'function') {
       global.showToast(`تم اعتماد الترقيم التسلسلي: ${code}`, 'success');
@@ -557,6 +535,9 @@
     if (readBadge && scaleConnectedWeight > 0) {
       readBadge.textContent = `${scaleConnectedWeight} غ`;
     }
+    if (enabled) {
+      renderStudioConfigPanel();
+    }
   }
 
   function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
@@ -602,10 +583,10 @@
     buildItemWhatsappLink,
     syncSharedValues,
     getSharedValues,
-    buildItem3dBadge,
-    renderStudioConfigPanel,
     open3dViewer,
     close3dViewer,
+    buildItem3dBadge,
+    renderStudioConfigPanel,
     connectElectronicScale,
     applyScaleWeight,
     scanBarcodeIntoInventory,
