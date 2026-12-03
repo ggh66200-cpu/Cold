@@ -1,10 +1,10 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.5.0';
-  const SUPPORT_PHONE = '07766083622';
-  const SUPPORT_WHATSAPP = '9647766083622';
-  const MASTER_CARD_NUMBER = '910400201646';
+  const CORE_VERSION = '29.6.0';
+  const DEFAULT_SUPPORT_PHONE = '07766083622';
+  const DEFAULT_SUPPORT_WHATSAPP = '9647766083622';
+  const DEFAULT_MASTER_CARD_NUMBER = '910400201646';
   const AUTH_SALT = 'ARAMKY_GOLD_OS_V28_SECURE_SALT';
   const STUDIO_BUCKET = 'studio-assets';
 
@@ -61,7 +61,7 @@
 
   const OWNER_STORE_DEFAULTS = Object.freeze({
     name: 'ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب',
-    phone: '07766083622',
+    phone: DEFAULT_SUPPORT_PHONE,
     address: 'بغداد — سوق الكاظمية',
     openTime: '09:00 صباحاً',
     closeTime: '09:00 مساءً',
@@ -97,6 +97,9 @@
     supportTickets: 'aramky_support_tickets_v28',
     cloudConfig: 'aramky_cloud_config_v28_3',
     adminConfig: 'aramky_admin_config_v28_3',
+    contactConfig: 'aramky_contact_config_v29_6',
+    barcodeSequence: 'aramky_barcode_seq_v29_6',
+    offlineSyncQueue: 'aramky_offline_sync_queue_v29_6',
     lang: 'aramky_lang_v28'
   };
 
@@ -188,6 +191,171 @@
     return rawDigits;
   }
 
+  function getContactConfig() {
+    const saved = readSecureStorage(KEYS.contactConfig, 'CONTACT_CFG', {});
+    const cleanSupportPhone = normalizePhoneNumber((saved && saved.supportPhone) || DEFAULT_SUPPORT_PHONE) || DEFAULT_SUPPORT_PHONE;
+    const cleanSupportWa = normalizeWhatsappNumber((saved && saved.supportWhatsapp) || cleanSupportPhone || DEFAULT_SUPPORT_WHATSAPP) || DEFAULT_SUPPORT_WHATSAPP;
+    const cleanMasterCard = String((saved && saved.masterCardNumber) || DEFAULT_MASTER_CARD_NUMBER).replace(/\s+/g, '').trim() || DEFAULT_MASTER_CARD_NUMBER;
+    return {
+      supportPhone: cleanSupportPhone,
+      supportWhatsapp: cleanSupportWa,
+      masterCardNumber: cleanMasterCard,
+      updatedAt: (saved && saved.updatedAt) || ''
+    };
+  }
+
+  function saveContactConfig(cfg) {
+    const prev = getContactConfig();
+    const rawPhone = (cfg && cfg.supportPhone !== undefined) ? cfg.supportPhone : prev.supportPhone;
+    const supportPhone = normalizePhoneNumber(rawPhone) || DEFAULT_SUPPORT_PHONE;
+    const rawWa = (cfg && cfg.supportWhatsapp !== undefined && String(cfg.supportWhatsapp).trim()) ? cfg.supportWhatsapp : supportPhone;
+    const supportWhatsapp = normalizeWhatsappNumber(rawWa) || DEFAULT_SUPPORT_WHATSAPP;
+    const rawMaster = (cfg && cfg.masterCardNumber !== undefined) ? cfg.masterCardNumber : prev.masterCardNumber;
+    const masterCardNumber = String(rawMaster || '').replace(/\s+/g, '').trim() || DEFAULT_MASTER_CARD_NUMBER;
+    const next = {
+      supportPhone,
+      supportWhatsapp,
+      masterCardNumber,
+      updatedAt: new Date().toISOString()
+    };
+    writeSecureStorage(KEYS.contactConfig, next, 'CONTACT_CFG');
+    enqueueOfflineSyncTask({
+      kind: 'contact_config',
+      payload: next,
+      updatedAt: next.updatedAt
+    });
+    return next;
+  }
+
+  function getNextSequentialBarcode(prefix = 'QRK', tenantCode = '') {
+    const cleanPrefix = String(prefix || 'QRK').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'QRK';
+    const cleanTenant = String(tenantCode || getActiveSubscriberSession() || 'GLOBAL').trim().toUpperCase();
+    const seqMap = readSecureStorage(KEYS.barcodeSequence, 'BARCODE_SEQ', {});
+    const mapObj = (seqMap && typeof seqMap === 'object' && !Array.isArray(seqMap)) ? seqMap : {};
+    const key = `${cleanTenant}::${cleanPrefix}`;
+    let currentNum = Number(mapObj[key] || 0);
+
+    try {
+      const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
+      if (tData && Array.isArray(tData.inventory)) {
+        tData.inventory.forEach(item => {
+          const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
+          const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
+          if (m && m[1]) {
+            const parsed = parseInt(m[1], 10);
+            if (!Number.isNaN(parsed) && parsed > currentNum) {
+              currentNum = parsed;
+            }
+          }
+        });
+      }
+    } catch (_) {}
+
+    const nextNum = currentNum + 1;
+    mapObj[key] = nextNum;
+    writeSecureStorage(KEYS.barcodeSequence, mapObj, 'BARCODE_SEQ');
+    const formatted = `${cleanPrefix}-${String(nextNum).padStart(6, '0')}`;
+    enqueueOfflineSyncTask({
+      kind: 'barcode_seq',
+      tenantCode: cleanTenant,
+      prefix: cleanPrefix,
+      seq: nextNum,
+      barcode: formatted,
+      updatedAt: new Date().toISOString()
+    });
+    return formatted;
+  }
+
+  function peekNextSequentialBarcode(prefix = 'QRK', tenantCode = '') {
+    const cleanPrefix = String(prefix || 'QRK').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'QRK';
+    const cleanTenant = String(tenantCode || getActiveSubscriberSession() || 'GLOBAL').trim().toUpperCase();
+    const seqMap = readSecureStorage(KEYS.barcodeSequence, 'BARCODE_SEQ', {});
+    const key = `${cleanTenant}::${cleanPrefix}`;
+    let currentNum = Number((seqMap && seqMap[key]) || 0);
+    try {
+      const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
+      if (tData && Array.isArray(tData.inventory)) {
+        tData.inventory.forEach(item => {
+          const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
+          const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
+          if (m && m[1]) {
+            const parsed = parseInt(m[1], 10);
+            if (!Number.isNaN(parsed) && parsed > currentNum) currentNum = parsed;
+          }
+        });
+      }
+    } catch (_) {}
+    return `${cleanPrefix}-${String(currentNum + 1).padStart(6, '0')}`;
+  }
+
+  function getOfflineSyncQueue() {
+    const q = readSecureStorage(KEYS.offlineSyncQueue, 'OFFLINE_QUEUE', []);
+    return Array.isArray(q) ? q : [];
+  }
+
+  function saveOfflineSyncQueue(queue) {
+    return writeSecureStorage(KEYS.offlineSyncQueue, Array.isArray(queue) ? queue : [], 'OFFLINE_QUEUE');
+  }
+
+  function enqueueOfflineSyncTask(task) {
+    if (!task || typeof task !== 'object') return false;
+    const q = getOfflineSyncQueue();
+    const taskId = task.id || `${task.kind || 'task'}_${task.tenantCode || 'GLOBAL'}`;
+    const filtered = q.filter(item => item && item.id !== taskId);
+    filtered.push(Object.assign({
+      id: taskId,
+      createdAt: new Date().toISOString(),
+      attempts: 0
+    }, task));
+    return saveOfflineSyncQueue(filtered);
+  }
+
+  let isFlushingOfflineQueue = false;
+  async function flushOfflineSyncQueue() {
+    if (isFlushingOfflineQueue) return { ok: false, reason: 'busy' };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, reason: 'offline', pending: getOfflineSyncQueue().length };
+    }
+    if (!isSupabaseReady()) {
+      return { ok: false, reason: 'cloud_not_configured', pending: getOfflineSyncQueue().length };
+    }
+    isFlushingOfflineQueue = true;
+    const queue = getOfflineSyncQueue();
+    const remaining = [];
+    let syncedCount = 0;
+
+    try {
+      for (const task of queue) {
+        if (!task) continue;
+        let done = false;
+        try {
+          if (task.kind === 'tenant_data' && task.tenantCode) {
+            const localKey = getTenantDataKey(task.tenantCode);
+            const latestLocal = readSecureStorage(localKey, `TENANT_${task.tenantCode}`, task.payload);
+            const res = await syncTenantToSupabase(task.tenantCode, latestLocal || task.payload);
+            done = Boolean(res && res.ok);
+          } else if (task.kind === 'subscriber' && task.subscriber) {
+            done = Boolean(await syncSubscriberToSupabase(task.subscriber));
+          } else {
+            done = true;
+          }
+        } catch (_) {
+          done = false;
+        }
+        if (done) {
+          syncedCount += 1;
+        } else {
+          task.attempts = Number(task.attempts || 0) + 1;
+          remaining.push(task);
+        }
+      }
+      saveOfflineSyncQueue(remaining);
+      return { ok: true, syncedCount, pending: remaining.length };
+    } finally {
+      isFlushingOfflineQueue = false;
+    }
+  }
+
   function normalizePlanType(plan) {
     return String(plan || '').trim().toLowerCase() === 'studio' ? 'studio' : 'mark';
   }
@@ -231,8 +399,9 @@
   }
 
   function getStoreDefaultsForCode(code) {
+    const contact = getContactConfig();
     return isMasterCode(code)
-      ? Object.assign({}, OWNER_STORE_DEFAULTS)
+      ? Object.assign({}, OWNER_STORE_DEFAULTS, { phone: contact.supportPhone })
       : Object.assign({}, MERCHANT_STORE_DEFAULTS, {
           name: code ? `معرض ${String(code).trim().toUpperCase()}` : MERCHANT_STORE_DEFAULTS.name
         });
@@ -321,7 +490,7 @@
     const storeDefaults = getStoreDefaultsForCode(cleanCode);
 
     const incomingPhone = extractPhone(data);
-    const resolvedPhone = incomingPhone || (isOwner ? normalizePhoneNumber(OWNER_STORE_DEFAULTS.phone) : '');
+    const resolvedPhone = incomingPhone || (isOwner ? normalizePhoneNumber(storeDefaults.phone) : '');
     const resolvedWhatsapp = extractWhatsappNumber(data) || (resolvedPhone ? normalizeWhatsappNumber(resolvedPhone) : '');
     const resolvedActivePlan = normalizePlanType(
       (data && (data.active_plan || data.activePlan)) ||
@@ -756,18 +925,21 @@
   }
 
   function getContactInfo() {
+    const cfg = getContactConfig();
     return {
-      masterCardNumber: MASTER_CARD_NUMBER,
-      supportPhone: SUPPORT_PHONE,
-      whatsappUrl: `https://wa.me/${SUPPORT_WHATSAPP}`
+      masterCardNumber: cfg.masterCardNumber,
+      supportPhone: cfg.supportPhone,
+      whatsappNumber: cfg.supportWhatsapp,
+      whatsappUrl: `https://wa.me/${cfg.supportWhatsapp}`
     };
   }
 
   function buildStoreWhatsappUrl(phoneOrObj, itemDetails) {
+    const contactCfg = getContactConfig();
     const rawWa = typeof phoneOrObj === 'string'
       ? normalizeWhatsappNumber(phoneOrObj)
       : extractWhatsappNumber(phoneOrObj);
-    const targetWa = rawWa || SUPPORT_WHATSAPP;
+    const targetWa = rawWa || contactCfg.supportWhatsapp || DEFAULT_SUPPORT_WHATSAPP;
     const d = itemDetails || {};
     const lines = [
       'مرحباً، أرغب بالاستفسار عن القطعة التالية:',
@@ -1245,7 +1417,14 @@
 
     writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
 
-    if (!isSupabaseReady()) return false;
+    if (!isSupabaseReady()) {
+      enqueueOfflineSyncTask({
+        kind: 'subscriber',
+        subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
+        updatedAt: stamp
+      });
+      return false;
+    }
     const cfg = getCloudConfig();
     const tableName = cfg.supabaseTable || TABLES.storesData;
 
@@ -1256,8 +1435,20 @@
         whatsapp_number: subWhatsapp
       });
       const res = await postStoresDataRowWithColumnFallback(cfg, tableName, rowObj);
+      if (!res.ok) {
+        enqueueOfflineSyncTask({
+          kind: 'subscriber',
+          subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
+          updatedAt: stamp
+        });
+      }
       return res.ok;
     } catch (_) {
+      enqueueOfflineSyncTask({
+        kind: 'subscriber',
+        subscriber: Object.assign({}, subscriber, { code: cleanCode, updatedAt: stamp }),
+        updatedAt: stamp
+      });
       return false;
     }
   }
@@ -1562,13 +1753,21 @@
   }
 
   async function syncTenantToSupabase(code, payload) {
-    if (!isSupabaseReady()) return { ok: false, reason: 'cloud_not_configured' };
-    const cfg = getCloudConfig();
-    const tableName = cfg.supabaseTable || TABLES.storesData;
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return { ok: false, reason: 'missing_code' };
     const normalized = normalizeTenantPayload(payload, cleanCode);
     const stamp = normalized.updatedAt || new Date().toISOString();
+
+    enqueueOfflineSyncTask({
+      kind: 'tenant_data',
+      tenantCode: cleanCode,
+      payload: normalized,
+      updatedAt: stamp
+    });
+
+    if (!isSupabaseReady()) return { ok: false, reason: 'cloud_not_configured', queuedOffline: true };
+    const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
     const isStoresDataTable = tableName === TABLES.storesData;
     const isSubscribersTable = tableName === TABLES.subscribers;
     const isLedgerTable = tableName === TABLES.ledger;
@@ -1588,12 +1787,14 @@
       try {
         const res = await postStoresDataRowWithColumnFallback(cfg, tableName, bodyPayload);
         if (!res.ok) {
-          return { ok: false, status: res.status, reason: 'http_error' };
+          return { ok: false, status: res.status, reason: 'http_error', queuedOffline: true };
         }
         const verifiedAt = new Date().toISOString();
+        const q = getOfflineSyncQueue().filter(item => item && item.id !== `tenant_data_${cleanCode}`);
+        saveOfflineSyncQueue(q);
         return { ok: true, verifiedAt, updatedAt: stamp };
       } catch (err) {
-        return { ok: false, reason: (err && err.message) || 'network_error' };
+        return { ok: false, reason: (err && err.message) || 'network_error', queuedOffline: true };
       }
     }
 
@@ -1622,12 +1823,14 @@
         body: JSON.stringify(bodyPayload)
       });
       if (!res.ok) {
-        return { ok: false, status: res.status, reason: 'http_error' };
+        return { ok: false, status: res.status, reason: 'http_error', queuedOffline: true };
       }
       const verifiedAt = new Date().toISOString();
+      const q = getOfflineSyncQueue().filter(item => item && item.id !== `tenant_data_${cleanCode}`);
+      saveOfflineSyncQueue(q);
       return { ok: true, verifiedAt, updatedAt: stamp };
     } catch (err) {
-      return { ok: false, reason: (err && err.message) || 'network_error' };
+      return { ok: false, reason: (err && err.message) || 'network_error', queuedOffline: true };
     }
   }
 
@@ -1775,249 +1978,55 @@
     if (el) el.classList.add('hidden');
   }
 
-  function printReceiptOnly(widthMm) {
+  function printReceiptOnly(widthMm, copiesCount) {
     const modalBox = global.document.querySelector('#invoice-modal > div');
+    const printableArea = global.document.getElementById('invoice-printable-area');
+    const dupContainer = global.document.getElementById('invoice-duplicate-copies');
+    const copies = Math.max(1, Math.min(2, Number(copiesCount || 1)));
+
     if (modalBox) {
       modalBox.style.maxWidth = Number(widthMm) === 58 ? '22rem' : '32rem';
     }
-    global.print();
-  }
-
-  function ensureAdminModalDom() {
-    if (!global.document || global.document.getElementById('aramky-admin-dashboard-modal')) return;
-    const modal = global.document.createElement('div');
-    modal.id = 'aramky-admin-dashboard-modal';
-    modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[330] flex items-stretch justify-center hidden p-0 sm:p-4';
-    modal.innerHTML = `
-      <div class="bg-slate-900 border-0 sm:border border-amber-400/50 rounded-none sm:rounded-3xl w-full h-full sm:h-auto max-w-6xl p-4 sm:p-6 space-y-5 text-right shadow-2xl overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div>
-            <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown"></i> لوحة إدارة الأدمن — ARAMKY Gold OS</h3>
-            <p class="text-[11px] text-slate-400">إدارة الحسابات، الباقة، التبديل، واتساب، وحالة الاشتراك</p>
+    if (dupContainer && printableArea) {
+      if (copies === 2) {
+        dupContainer.innerHTML = `
+          <div class="border-t-2 border-dashed border-slate-400 my-5 pt-4 text-center text-[11px] font-bold text-slate-600">
+            --- نسخة ثانية (مكرر الفاتورة) • ARAMKY | أرامكي للحلول الرقمية ---
           </div>
-          <button type="button" onclick="closeAdminDashboard()" class="bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer">إغلاق ✕</button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
-          <input type="text" id="adm-new-code" placeholder="كود المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-amber-300 font-mono uppercase outline-none">
-          <input type="text" id="adm-new-name" placeholder="اسم المعرض" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 outline-none">
-          <input type="tel" id="adm-new-whatsapp" placeholder="واتساب (9647...)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-mono outline-none">
-          <select id="adm-new-plan" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-gold font-bold outline-none">
-            <option value="mark">Mark</option>
-            <option value="studio">Studio</option>
-          </select>
-          <button type="button" onclick="aramkyAdminCreateSubscriber()" class="bg-amber-400 text-slate-950 font-black rounded-xl p-2.5 cursor-pointer">إضافة / تحديث</button>
-        </div>
-
-        <div class="space-y-2">
-          <h4 class="text-xs font-bold text-amber-300">قائمة المشتركين والحسابات:</h4>
-          <div id="adm-subscribers-list" class="space-y-2 text-xs"></div>
-        </div>
-
-        <div class="space-y-2">
-          <h4 class="text-xs font-bold text-sky-300">رسائل وطلبات الدعم الفني الواردة:</h4>
-          <div id="adm-tickets-list" class="space-y-2 text-xs"></div>
-        </div>
-      </div>
-    `;
-    global.document.body.appendChild(modal);
+          ${printableArea.innerHTML}
+        `;
+        dupContainer.classList.remove('hidden');
+      } else {
+        dupContainer.innerHTML = '';
+        dupContainer.classList.add('hidden');
+      }
+    }
+    global.print();
+    setTimeout(() => {
+      if (dupContainer) {
+        dupContainer.innerHTML = '';
+        dupContainer.classList.add('hidden');
+      }
+    }, 600);
   }
 
-  function renderAdminDashboardContent() {
-    if (!global.document || !isMasterAdminAccountActive()) return;
-    const subsEl = global.document.getElementById('adm-subscribers-list');
-    const tixEl = global.document.getElementById('adm-tickets-list');
-    const reg = getSubscribersMaster();
-
-    if (subsEl) {
-      if (!reg.length) {
-        subsEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-400">لا توجد حسابات مشتركين مسجلة حالياً.</div>';
-      } else {
-        subsEl.innerHTML = reg.map((t, idx) => {
-          const isLocked = Boolean(t.disabled);
-          const plan = normalizePlanType(t.active_plan);
-          const canSwitch = Boolean(t.can_switch);
-          return `
-            <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong class="text-amber-300 font-mono">${t.code}</strong>
-                <span class="text-slate-200 mr-2">${t.name || t.storeName || '--'}</span>
-                <span class="text-[11px] text-emerald-400 font-mono mr-2">${t.whatsapp_number || t.phone || ''}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-gold/15 text-gold font-bold">${plan.toUpperCase()}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded ${canSwitch ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${canSwitch ? 'تبديل مفعل' : 'تبديل مغلق'}</span>
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${isLocked ? 'متوقف' : 'نشط'}</span>
-                <button type="button" onclick="aramkyAdminToggleTenantStatus(${idx})" class="bg-slate-800 text-amber-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">${isLocked ? 'تفعيل' : 'إيقاف'}</button>
-                <button type="button" onclick="aramkyAdminLoadTenant('${String(t.code || '').replace(/'/g, "\\'")}')" class="bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">فتح الحساب</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    if (tixEl) {
-      const tickets = getAdminSupportTickets();
-      if (!tickets.length) {
-        tixEl.innerHTML = '<div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl text-slate-500">لا توجد رسائل دعم واردة حالياً.</div>';
-      } else {
-        tixEl.innerHTML = tickets.slice(0, 20).map((tk, tIdx) => {
-          const st = tk.status || 'pending';
-          return `
-            <div class="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-2">
-              <div class="flex justify-between items-center gap-2">
-                <strong class="text-sky-300">${tk.method || 'رسالة'} — <span class="font-mono text-amber-300">${tk.tenant || ''}</span></strong>
-                <span class="text-[10px] text-slate-400 font-mono">${tk.time || ''}</span>
-              </div>
-              ${tk.msg ? `<p class="text-slate-200">${tk.msg}</p>` : ''}
-              ${st === 'pending' ? `
-                <div class="flex items-center gap-2 pt-1">
-                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'approve')" class="bg-emerald-600 text-white px-3 py-1 rounded-lg font-bold cursor-pointer">✓ صح (تفعيل)</button>
-                  <button type="button" onclick="aramkyAdminQuickDecision(${tIdx}, 'reject')" class="bg-rose-600 text-white px-3 py-1 rounded-lg font-bold cursor-pointer">✕ خطأ (رفض بسبب)</button>
-                </div>
-              ` : `<div class="text-[11px] font-bold ${st === 'approved' ? 'text-emerald-400' : 'text-rose-400'}">${st === 'approved' ? '✓ مفعّل' : '✕ مرفوض'}${tk.adminReason ? ` — ${tk.adminReason}` : ''}</div>`}
-            </div>
-          `;
-        }).join('');
-      }
-    }
-  }
-
-  global.aramkyAdminQuickDecision = function (idx, action) {
-    if (!isMasterAdminAccountActive()) return;
-    let reason = '';
-    if (action === 'reject') {
-      reason = (global.prompt ? global.prompt('اكتب سبب عدم التفعيل / رفض التحويل ليصل للمستخدم:', 'البيانات أو رقم المرجع غير مطابق') : '') || '';
-      if (reason === null) return;
-    }
-    const res = resolveTransferTicketDecision(idx, action, reason);
-    if (res && res.ok) {
-      renderAdminDashboardContent();
-      if (typeof global.showToast === 'function') {
-        global.showToast(action === 'approve' ? 'تم تفعيل الاشتراك' : 'تم رفض التحويل وإرسال السبب للمستخدم', action === 'approve' ? 'success' : 'warning');
-      }
-    }
-  };
-
-  global.aramkyAdminCreateSubscriber = function () {
-    if (!global.document || !isMasterAdminAccountActive()) return;
-    const codeInp = global.document.getElementById('adm-new-code');
-    const nameInp = global.document.getElementById('adm-new-name');
-    const waInp = global.document.getElementById('adm-new-whatsapp');
-    const planSel = global.document.getElementById('adm-new-plan');
-    const code = (codeInp && codeInp.value || '').trim().toUpperCase();
-    const storeName = (nameInp && nameInp.value || '').trim() || `معرض ${code}`;
-    const whatsapp = normalizeWhatsappNumber(waInp && waInp.value || '');
-    const phone = normalizePhoneNumber(waInp && waInp.value || '');
-    const activePlan = normalizePlanType(planSel && planSel.value || 'mark');
-    if (!code) {
-      if (typeof global.showToast === 'function') global.showToast('أدخل كود المعرض أولاً', 'warning');
-      return;
-    }
-    const nowIso = new Date().toISOString();
-    clearDeletedSubscriberMark(code);
-    const list = getSubscribersMaster();
-    const idx = list.findIndex(t => String(t.code || '').trim().toUpperCase() === code);
-    const record = normalizeSubscriberEntry({
-      code,
-      name: storeName,
-      phone,
-      whatsapp_number: whatsapp,
-      active_plan: activePlan,
-      can_switch: idx !== -1 ? Boolean(list[idx].can_switch) : false,
-      pass: '',
-      planType: 'monthly',
-      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-      disabled: false,
-      updatedAt: nowIso
+  if (global.addEventListener) {
+    global.addEventListener('online', function () {
+      flushOfflineSyncQueue().then(res => {
+        if (res && res.syncedCount > 0 && typeof global.showToast === 'function') {
+          global.showToast(`تمت مزامنة ${res.syncedCount} تحديث محلي تلقائياً`, 'success');
+        }
+      }).catch(() => {});
     });
-    if (idx !== -1) list[idx] = Object.assign({}, list[idx], record);
-    else list.unshift(record);
-    saveSubscribersMaster(list);
-
-    const tKey = getTenantDataKey(code);
-    const existingTenant = readSecureStorage(tKey, `TENANT_${code}`, {});
-    const updatedTenant = normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
-      code,
-      phone,
-      whatsapp_number: whatsapp,
-      active_plan: activePlan,
-      can_switch: record.can_switch,
-      updatedAt: nowIso,
-      store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
-        name: storeName,
-        phone,
-        whatsapp_number: whatsapp
-      })
-    }), code);
-    writeSecureStorage(tKey, updatedTenant, `TENANT_${code}`);
-
-    syncSubscriberToSupabase(record).catch(() => {});
-    if (codeInp) codeInp.value = '';
-    if (nameInp) nameInp.value = '';
-    if (waInp) waInp.value = '';
-    renderAdminDashboardContent();
-    if (typeof global.showToast === 'function') global.showToast('تم حفظ بيانات المشترك بنجاح', 'success');
-  };
-
-  global.aramkyAdminToggleTenantStatus = function (idx) {
-    if (!isMasterAdminAccountActive()) return;
-    const list = getSubscribersMaster();
-    if (!list[idx]) return;
-    const nowIso = new Date().toISOString();
-    const nextDisabled = !Boolean(list[idx].disabled);
-    const nextStatus = nextDisabled ? 'متوقف' : 'نشط';
-    list[idx].disabled = nextDisabled;
-    list[idx].updatedAt = nowIso;
-    saveSubscribersMaster(list);
-    syncSubscriberToSupabase(list[idx]).catch(() => {});
-    const tKey = getTenantDataKey(list[idx].code);
-    const tData = readSecureStorage(tKey, `TENANT_${list[idx].code}`, null);
-    if (tData) {
-      tData.status = nextStatus;
-      tData.updatedAt = nowIso;
-      writeSecureStorage(tKey, tData, `TENANT_${list[idx].code}`);
-      syncTenantToSupabase(list[idx].code, tData).catch(() => {});
-    }
-    renderAdminDashboardContent();
-    if (typeof global.loadTenantData === 'function' && typeof global.renderAll === 'function' && global.activeTenantCode) {
-      global.loadTenantData(global.activeTenantCode);
-      global.renderAll();
-    }
-  };
-
-  global.aramkyAdminLoadTenant = function (code) {
-    if (!code || !isMasterAdminAccountActive()) return;
-    const cleanCode = String(code).trim().toUpperCase();
-    setActiveSubscriberSession(cleanCode);
-    if (typeof global.loadTenantData === 'function') global.loadTenantData(cleanCode);
-    if (typeof global.renderAll === 'function') global.renderAll();
-    global.closeAdminDashboard();
-    if (typeof global.showToast === 'function') global.showToast(`تم تحميل الحساب ${cleanCode}`, 'success');
-  };
-
-  global.openAdminDashboard = function () {
-    if (!isMasterAdminAccountActive()) {
-      if (typeof global.showToast === 'function') global.showToast('لوحة الأدمن متاحة للحساب المعتمد فقط', 'warning');
-      return;
-    }
-    setAdminSession(true);
-    ensureAdminModalDom();
-    renderAdminDashboardContent();
-    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
-    if (modal) modal.classList.remove('hidden');
-  };
-
-  global.openAdminModal = global.openAdminDashboard;
-
-  global.closeAdminDashboard = function () {
-    const modal = global.document && global.document.getElementById('aramky-admin-dashboard-modal');
-    if (modal) modal.classList.add('hidden');
-  };
+  }
 
   if (global.document && typeof global.document.addEventListener === 'function') {
-    global.document.addEventListener('DOMContentLoaded', syncAdminUiVisibility);
+    global.document.addEventListener('DOMContentLoaded', function () {
+      syncAdminUiVisibility();
+      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+        flushOfflineSyncQueue().catch(() => {});
+      }
+    });
   }
 
   global.ARAMKY_CORE = {
@@ -2025,9 +2034,9 @@
     studioBucket: STUDIO_BUCKET,
     keys: KEYS,
     tables: TABLES,
-    supportPhone: SUPPORT_PHONE,
-    whatsappNumber: SUPPORT_WHATSAPP,
-    masterCardNumber: MASTER_CARD_NUMBER,
+    supportPhone: DEFAULT_SUPPORT_PHONE,
+    whatsappNumber: DEFAULT_SUPPORT_WHATSAPP,
+    masterCardNumber: DEFAULT_MASTER_CARD_NUMBER,
     adminDigests: MASTER_ADMIN_DIGESTS,
     computeDigestSync,
     computeSha256Hex,
@@ -2040,6 +2049,14 @@
     decodeCatalogRef,
     normalizePhoneNumber,
     normalizeWhatsappNumber,
+    getContactConfig,
+    saveContactConfig,
+    getNextSequentialBarcode,
+    peekNextSequentialBarcode,
+    getOfflineSyncQueue,
+    saveOfflineSyncQueue,
+    enqueueOfflineSyncTask,
+    flushOfflineSyncQueue,
     normalizePlanType,
     extractWhatsappNumber,
     normalizeCustomerDirectory,
