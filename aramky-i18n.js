@@ -7,8 +7,8 @@
 
   const DEFAULT_SETTINGS = {
     lang: 'ar',
-    printCopies: 1, // 1: فاتورة واحدة | 2: فاتورتين
-    mode: 'mark', // 'mark' | 'studio'
+    printCopies: 1,
+    mode: 'mark',
     vaultAuditEnabled: true,
     resetConfirmRequired: true,
     adminLockEnabled: false,
@@ -75,7 +75,6 @@
       loginPhoneLabel: 'رقم الهاتف المرتبط بالحساب',
       loginPassLabel: 'كلمة المرور',
       loginSubmitBtn: 'دخول إلى النظام 🔓',
-      // إعدادات الطباعة والخزنة والتصفير والأدمن
       settingsTitle: 'إعدادات النظام والطباعة والخزنة',
       printCopiesLabel: 'عدد نسخ الطباعة',
       printSingle: 'فاتورة واحدة (نسخة 1)',
@@ -96,7 +95,6 @@
       adminNotePlaceholder: 'ملاحظة الأدمن للفرع أو الحساب',
       adminStatusPlaceholder: 'حالة الاشتراك (نشط / متوقف / تجريبي)',
       adminSaveBtn: 'حفظ إعدادات الأدمن',
-      // التنبيهات والرسائل
       alertOfflineSaved: 'تم حفظ الإعدادات محلياً (بدون إنترنت) وسيتم مزامنتها تلقائياً عند توفر الاتصال.',
       alertSynced: 'تمت مزامنة الإعدادات واللغة بنجاح.',
       alertResetDone: 'تم تنفيذ التصفير بنجاح.',
@@ -160,7 +158,6 @@
       loginPhoneLabel: 'ژمارەی مۆبایلی پەیوەست بە هەژمار',
       loginPassLabel: 'وشەی نهێنی',
       loginSubmitBtn: 'چوونە ژوورەوە بۆ سیستەم 🔓',
-      // ڕێکخستنی چاپ و قاسە و سفرکردنەوە و ئەدمین
       settingsTitle: 'ڕێکخستنی سیستەم و چاپ و قاسە',
       printCopiesLabel: 'ژمارەی کۆپییەکانی چاپ',
       printSingle: 'یەک پسوولە (1 کۆپی)',
@@ -181,7 +178,6 @@
       adminNotePlaceholder: 'تێبینی ئەدمین بۆ لق یان هەژمار',
       adminStatusPlaceholder: 'دۆخی بەشداربوون (چالاک / ڕاگیراو / تاقیکاری)',
       adminSaveBtn: 'پاشەکەوتکردنی ڕێکخستنەکانی ئەدمین',
-      // ئاگادارکردنەوە و پەیامەکان
       alertOfflineSaved: 'ڕێکخستنەکان بە ناوخۆیی پاشەکەوتکران (بێ ئینتەرنێت) و کاتێک هێڵ هەبێت بە شێوەی خۆکار هاوکات دەکرێن.',
       alertSynced: 'ڕێکخستنەکان و زمان بە سەرکەوتوویی هاوکاتکران.',
       alertResetDone: 'سفرکردنەوە بە سەرکەوتوویی ئەنجامدرا.',
@@ -245,7 +241,6 @@
       loginPhoneLabel: 'Linked Phone Number',
       loginPassLabel: 'Password',
       loginSubmitBtn: 'Sign In 🔓',
-      // Print, vault, reset, and admin settings
       settingsTitle: 'System, Print & Vault Settings',
       printCopiesLabel: 'Print Copies Count',
       printSingle: 'Single Invoice (1 Copy)',
@@ -266,7 +261,6 @@
       adminNotePlaceholder: 'Admin note for branch or account',
       adminStatusPlaceholder: 'Subscription status (Active / Suspended / Trial)',
       adminSaveBtn: 'Save Admin Settings',
-      // Alerts and messages
       alertOfflineSaved: 'Settings saved locally (offline) and will sync automatically once online.',
       alertSynced: 'Settings and language synced successfully.',
       alertResetDone: 'Reset completed successfully.',
@@ -388,6 +382,14 @@
           payload: merged
         })
       );
+      if (global.ARAMKY_CORE && typeof global.ARAMKY_CORE.enqueueOfflineSyncTask === 'function') {
+        global.ARAMKY_CORE.enqueueOfflineSyncTask({
+          id: 'i18n_settings_sync',
+          kind: 'i18n_settings',
+          payload: merged,
+          updatedAt: new Date(merged.updatedAt).toISOString()
+        });
+      }
     } else if (online) {
       safeStorageSet(PENDING_SYNC_KEY, JSON.stringify({ pending: false, syncedAt: Date.now() }));
     }
@@ -441,6 +443,9 @@
 
     const finish = function (finalSettings) {
       applyLanguageToDom(finalSettings.lang);
+      if (global.ARAMKY_CORE && typeof global.ARAMKY_CORE.flushOfflineSyncQueue === 'function') {
+        global.ARAMKY_CORE.flushOfflineSyncQueue().catch(() => {});
+      }
       dispatchStateEvent('aramky:i18n-synced', { settings: finalSettings });
       return {
         ok: true,
@@ -579,12 +584,25 @@
     if (
       settings.resetConfirmRequired &&
       !opts.skipConfirm &&
-      typeof global.confirm === 'function'
+      typeof opts.onConfirmPrompt === 'function'
     ) {
-      const accepted = global.confirm(t.vaultResetConfirm);
-      if (!accepted) {
-        return { reset: false, cancelled: true };
-      }
+      opts.onConfirmPrompt(t.vaultResetConfirm, function () {
+        if (typeof opts.onReset === 'function') {
+          opts.onReset({
+            lang: settings.lang,
+            dir: t.dir,
+            mode: settings.mode,
+            printCopies: settings.printCopies
+          });
+        }
+        dispatchStateEvent('aramky:vault-reset', {
+          lang: settings.lang,
+          mode: settings.mode,
+          printCopies: settings.printCopies,
+          timestamp: Date.now()
+        });
+      });
+      return { reset: true, deferred: true, message: t.alertResetDone };
     }
 
     if (typeof opts.onReset === 'function') {
@@ -726,7 +744,6 @@
     setText('i18n-login-pass-label', t.loginPassLabel);
     setText('i18n-login-submit-btn', t.loginSubmitBtn);
 
-    // إعدادات الطباعة والخزنة والتصفير والأدمن
     setText('i18n-settings-title', t.settingsTitle);
     setText('i18n-print-copies-label', t.printCopiesLabel);
     setText('i18n-print-single-label', t.printSingle);
