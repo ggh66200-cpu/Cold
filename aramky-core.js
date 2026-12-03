@@ -1,10 +1,11 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.7.0';
+  const CORE_VERSION = '29.8.0';
   const DEFAULT_SUPPORT_PHONE = '07766083622';
   const DEFAULT_SUPPORT_WHATSAPP = '9647766083622';
   const DEFAULT_MASTER_CARD_NUMBER = '910400201646';
+  const DEFAULT_ARAMKY_DOMAIN = 'aramky.com';
   const AUTH_SALT = 'ARAMKY_GOLD_OS_V28_SECURE_SALT';
   const STUDIO_BUCKET = 'studio-assets';
 
@@ -145,13 +146,40 @@
     return `aramky_cust_ledger_${cleanTenant}_${cleanCust}`;
   }
 
-  function encodeCatalogRef(code) {
+  function encryptUserRef(code) {
     const str = String(code || '').trim().toUpperCase();
+    if (!str) return 'aramky-guest';
+    const digest = computeDigestSync(str).replace(/^fnv1a64_/, '');
     try {
-      return 'aramky-' + btoa(unescape(encodeURIComponent(str))).replace(/=/g, '');
+      const b64 = btoa(unescape(encodeURIComponent(`aramky:${str}`)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=/g, '');
+      return `aramky-${digest.slice(0, 8)}-${b64}`;
     } catch (_) {
-      return `aramky-${str}`;
+      return `aramky-${digest}`;
     }
+  }
+
+  function decryptUserRef(ref) {
+    const raw = String(ref || '').trim();
+    if (!raw) return '';
+    const withoutPrefix = raw.toLowerCase().startsWith('aramky-') ? raw.slice(7) : raw;
+    const parts = withoutPrefix.split('-');
+    const encodedPart = parts.length > 1 ? parts.slice(1).join('-') : withoutPrefix;
+    try {
+      const stdB64 = encodedPart.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = stdB64.padEnd(stdB64.length + ((4 - (stdB64.length % 4)) % 4), '=');
+      const decoded = decodeURIComponent(escape(atob(padded))).trim();
+      const clean = decoded.toLowerCase().startsWith('aramky:') ? decoded.slice(7).trim().toUpperCase() : decoded.toUpperCase();
+      return /^[A-Z0-9_-]{2,32}$/.test(clean) ? clean : clean;
+    } catch (_) {
+      return decodeCatalogRef(raw);
+    }
+  }
+
+  function encodeCatalogRef(code) {
+    return encryptUserRef(code);
   }
 
   function decodeCatalogRef(ref) {
@@ -159,9 +187,11 @@
     if (!raw) return '';
     const clean = raw.toLowerCase().startsWith('aramky-') ? raw.slice(7) : raw;
     try {
-      const padded = clean.padEnd(clean.length + ((4 - (clean.length % 4)) % 4), '=');
-      const decoded = decodeURIComponent(escape(atob(padded))).trim().toUpperCase();
-      return /^[A-Z0-9_-]{2,32}$/.test(decoded) ? decoded : clean.toUpperCase();
+      const stdB64 = clean.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = stdB64.padEnd(stdB64.length + ((4 - (stdB64.length % 4)) % 4), '=');
+      const decoded = decodeURIComponent(escape(atob(padded))).trim();
+      const norm = decoded.toLowerCase().startsWith('aramky:') ? decoded.slice(7).trim().toUpperCase() : decoded.toUpperCase();
+      return /^[A-Z0-9_-]{2,32}$/.test(norm) ? norm : norm;
     } catch (_) {
       return clean.toUpperCase();
     }
@@ -339,6 +369,18 @@
             done = Boolean(res && res.ok);
           } else if (task.kind === 'subscriber' && task.subscriber) {
             done = Boolean(await syncSubscriberToSupabase(task.subscriber));
+          } else if (task.kind === 'ledger' && task.storeCode && task.entry) {
+            done = Boolean(await syncLedgerEntryToSupabase(task.storeCode, task.entry));
+          } else if (task.kind === 'contact_config' || task.kind === 'barcode_seq') {
+            const activeCode = task.tenantCode || getActiveSubscriberSession() || 'ARAMKY';
+            const localKey = getTenantDataKey(activeCode);
+            const latestLocal = readSecureStorage(localKey, `TENANT_${activeCode}`, null);
+            if (latestLocal) {
+              const res = await syncTenantToSupabase(activeCode, latestLocal);
+              done = Boolean(res && res.ok);
+            } else {
+              done = true;
+            }
           } else {
             done = true;
           }
@@ -929,11 +971,13 @@
 
   function getContactInfo() {
     const cfg = getContactConfig();
+    const cloud = getCloudConfig();
     return {
       masterCardNumber: cfg.masterCardNumber,
       supportPhone: cfg.supportPhone,
       whatsappNumber: cfg.supportWhatsapp,
-      whatsappUrl: `https://wa.me/${cfg.supportWhatsapp}`
+      whatsappUrl: `https://wa.me/${cfg.supportWhatsapp}`,
+      aramkyDomain: cloud.aramkyDomain || DEFAULT_ARAMKY_DOMAIN
     };
   }
 
@@ -1126,6 +1170,14 @@
     };
   }
 
+  function sanitizeBrandDomain(rawDomain) {
+    const cleaned = String(rawDomain || '')
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/+$/, '');
+    return cleaned || DEFAULT_ARAMKY_DOMAIN;
+  }
+
   function getCloudConfig() {
     const saved = readSecureStorage(KEYS.cloudConfig, 'CLOUD_CFG', {});
     const envUrl = String(global.ARAMKY_SUPABASE_URL || global.SUPABASE_URL || '').trim();
@@ -1133,24 +1185,30 @@
     const envTable = String(global.ARAMKY_SUPABASE_TABLE || TABLES.storesData).trim();
     const envRender = String(global.ARAMKY_RENDER_URL || '').trim();
     const envBucket = String(global.ARAMKY_STUDIO_BUCKET || STUDIO_BUCKET).trim();
+    const envDomain = String((saved && (saved.aramkyDomain || saved.customDomain)) || global.ARAMKY_CUSTOM_DOMAIN || DEFAULT_ARAMKY_DOMAIN).trim();
 
     return {
       supabaseUrl: String((saved && saved.supabaseUrl) || envUrl || '').trim().replace(/\/+$/, ''),
       supabaseKey: String((saved && saved.supabaseKey) || envKey || '').trim(),
       supabaseTable: String((saved && saved.supabaseTable) || envTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((saved && saved.renderApiBase) || envRender || '').trim().replace(/\/+$/, ''),
-      studioBucket: String((saved && saved.studioBucket) || envBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
+      studioBucket: String((saved && saved.studioBucket) || envBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET,
+      aramkyDomain: sanitizeBrandDomain(envDomain)
     };
   }
 
   function saveCloudConfig(cfg) {
     const prev = getCloudConfig();
+    const rawDomain = (cfg && (cfg.aramkyDomain !== undefined ? cfg.aramkyDomain : cfg.customDomain)) !== undefined
+      ? (cfg.aramkyDomain !== undefined ? cfg.aramkyDomain : cfg.customDomain)
+      : prev.aramkyDomain;
     const next = {
       supabaseUrl: String((cfg && cfg.supabaseUrl) !== undefined ? cfg.supabaseUrl : prev.supabaseUrl).trim().replace(/\/+$/, ''),
       supabaseKey: String((cfg && cfg.supabaseKey) !== undefined ? cfg.supabaseKey : prev.supabaseKey).trim(),
       supabaseTable: String((cfg && cfg.supabaseTable) || prev.supabaseTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, ''),
-      studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
+      studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET,
+      aramkyDomain: sanitizeBrandDomain(rawDomain)
     };
     return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
   }
@@ -1238,10 +1296,11 @@
       supabaseKey: resolvedKey,
       supabaseTable: resolvedTable,
       renderApiBase: cfg.renderApiBase || base,
-      studioBucket: cfg.studioBucket || STUDIO_BUCKET
+      studioBucket: cfg.studioBucket || STUDIO_BUCKET,
+      aramkyDomain: sanitizeBrandDomain(remote.aramkyDomain || cfg.aramkyDomain || DEFAULT_ARAMKY_DOMAIN)
     };
 
-    if (merged.supabaseUrl || merged.supabaseKey) {
+    if (merged.supabaseUrl || merged.supabaseKey || merged.aramkyDomain) {
       saveCloudConfig(merged);
     }
     return merged;
@@ -1341,7 +1400,8 @@
       return { ok: false, url: typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '', reason: 'invalid_asset' };
     }
 
-    const filePath = `${cleanCode}/${kind}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
+    const encryptedFolder = encryptUserRef(cleanCode);
+    const filePath = `${encryptedFolder}/aramky_${kind}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
 
     if (isSupabaseReady()) {
       try {
@@ -1581,8 +1641,7 @@
   }
 
   async function syncLedgerEntryToSupabase(storeCode, entry) {
-    if (!isSupabaseReady() || !entry) return false;
-    const cfg = getCloudConfig();
+    if (!entry) return false;
     const cleanStore = String(storeCode || '').trim().toUpperCase();
     if (!cleanStore) return false;
     const body = {
@@ -1594,14 +1653,37 @@
       total_amount: Number(entry.amount !== undefined ? entry.amount : (entry.total_amount || 0)) || 0,
       created_at: entry.isoDate || new Date().toISOString()
     };
+
+    if (!isSupabaseReady()) {
+      enqueueOfflineSyncTask({
+        kind: 'ledger',
+        storeCode: cleanStore,
+        entry
+      });
+      return false;
+    }
+
+    const cfg = getCloudConfig();
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}`, {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=representation' }),
         body: JSON.stringify(body)
       });
+      if (!res.ok) {
+        enqueueOfflineSyncTask({
+          kind: 'ledger',
+          storeCode: cleanStore,
+          entry
+        });
+      }
       return res.ok;
     } catch (_) {
+      enqueueOfflineSyncTask({
+        kind: 'ledger',
+        storeCode: cleanStore,
+        entry
+      });
       return false;
     }
   }
@@ -2035,6 +2117,7 @@
   global.ARAMKY_CORE = {
     version: CORE_VERSION,
     studioBucket: STUDIO_BUCKET,
+    defaultAramkyDomain: DEFAULT_ARAMKY_DOMAIN,
     keys: KEYS,
     tables: TABLES,
     supportPhone: DEFAULT_SUPPORT_PHONE,
@@ -2048,6 +2131,8 @@
     writeSecureStorage,
     getTenantDataKey,
     getCustomerLedgerKey,
+    encryptUserRef,
+    decryptUserRef,
     encodeCatalogRef,
     decodeCatalogRef,
     normalizePhoneNumber,
