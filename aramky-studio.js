@@ -54,6 +54,7 @@
       }
     }
     renderStudioToolbox();
+    renderStudioConfigPanel();
     if (typeof global.renderAll === 'function') {
       global.renderAll();
     }
@@ -168,6 +169,48 @@
     return Object.assign({}, sharedState, { studioActive: isStudioEnabled() });
   }
 
+  function buildItem3dBadge(item) {
+    const safeItem = item || {};
+    if (!safeItem.model_3d_url) return '';
+    const safeUrl = String(safeItem.model_3d_url).replace(/'/g, "\\'");
+    const safeName = String(safeItem.name || 'قطعة ذهب').replace(/'/g, "\\'");
+    return `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${safeUrl}', '${safeName}')" class="mt-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2.5 py-1 rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-cube"></i> <span>معاينة 3D (.GLB)</span></button>`;
+  }
+
+  function renderStudioConfigPanel() {
+    if (!global.document) return;
+    const panel = global.document.getElementById('studio-linking-settings-panel');
+    if (!panel) return;
+    if (!isStudioEnabled()) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+    const nextBarcode = CORE && typeof CORE.peekNextSequentialBarcode === 'function'
+      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
+      : 'QRK-000001';
+    panel.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h4 class="font-black text-gold text-sm"><i class="fa-solid fa-sliders"></i> ربط أجهزة ومزايا Studio</h4>
+          <p class="text-[11px] text-slate-400">الميزان الإلكتروني، التسلسل المنظم QRK، الكاميرا، المجسم ثلاثي الأبعاد، وشاشة الزبون</p>
+        </div>
+        <span class="font-mono text-[11px] bg-darkbg text-amber-300 border border-gold/40 px-3 py-1 rounded-xl">التالي: ${nextBarcode}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button type="button" onclick="window.ARAMKY_STUDIO.connectElectronicScale()" class="bg-darkbg hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-bold p-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-weight-scale"></i> <span>ربط الميزان</span>
+        </button>
+        <button type="button" onclick="window.ARAMKY_STUDIO.scanBarcodeIntoInventory()" class="bg-darkbg hover:bg-slate-800 border border-gold/40 text-gold font-bold p-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-camera"></i> <span>الكاميرا والباركود</span>
+        </button>
+        <button type="button" onclick="typeof global.openCustomerDisplayWindow === 'function' && global.openCustomerDisplayWindow()" class="bg-darkbg hover:bg-slate-800 border border-blue-500/40 text-blue-300 font-bold p-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-tv"></i> <span>شاشة الزبون</span>
+        </button>
+      </div>
+    `;
+  }
+
   function ensureStudioViewerModal() {
     if (!global.document || global.document.getElementById('studio-3d-viewer-modal')) return;
     const modal = global.document.createElement('div');
@@ -220,41 +263,6 @@
   function close3dViewer() {
     const modal = global.document && global.document.getElementById('studio-3d-viewer-modal');
     if (modal) modal.classList.add('hidden');
-  }
-
-  function buildItem3dBadge(item) {
-    if (!isStudioEnabled() || !item || !item.model_3d_url) return '';
-    const safeUrl = String(item.model_3d_url).replace(/'/g, "\\'");
-    const safeName = String(item.name || 'قطعة ذهب').replace(/'/g, "\\'");
-    return `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${safeUrl}', '${safeName}')" class="mt-1 inline-flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer"><i class="fa-solid fa-cube"></i> <span>عرض 3D</span></button>`;
-  }
-
-  function renderStudioConfigPanel() {
-    if (!global.document) return;
-    const panel = global.document.getElementById('studio-linking-settings-panel');
-    if (!panel) return;
-    const contact = CORE && typeof CORE.getContactConfig === 'function'
-      ? CORE.getContactConfig()
-      : { supportPhone: '07766083622', masterCardNumber: '910400201646' };
-    const nextBarcode = CORE && typeof CORE.peekNextSequentialBarcode === 'function'
-      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
-      : 'QRK-000001';
-
-    panel.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <div>
-          <h4 class="font-black text-amber-300 text-sm"><i class="fa-solid fa-sliders"></i> ربط أجهزة Studio والترقيم التسلسلي</h4>
-          <p class="text-[11px] text-slate-400">حالة الأجهزة والباركود المتسلسل وخزنة Studio الموحدة</p>
-        </div>
-        <span class="px-2.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-gold font-mono text-[10px] font-bold">NEXT: ${nextBarcode}</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الميزان الإلكتروني</span><strong class="text-emerald-400 font-bold">Serial / يدوي نشط</strong></div>
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الباركود المتسلسل</span><strong class="text-amber-300 font-mono">${nextBarcode}</strong></div>
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الدعم الفني</span><strong class="text-emerald-300 font-mono">${contact.supportPhone}</strong></div>
-        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800"><span class="text-slate-400 block text-[10px]">الماستر المعتمد</span><strong class="text-gold font-mono">${contact.masterCardNumber}</strong></div>
-      </div>
-    `;
   }
 
   async function connectElectronicScale() {
@@ -535,9 +543,7 @@
     if (readBadge && scaleConnectedWeight > 0) {
       readBadge.textContent = `${scaleConnectedWeight} غ`;
     }
-    if (enabled) {
-      renderStudioConfigPanel();
-    }
+    renderStudioConfigPanel();
   }
 
   function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
@@ -583,10 +589,10 @@
     buildItemWhatsappLink,
     syncSharedValues,
     getSharedValues,
-    open3dViewer,
-    close3dViewer,
     buildItem3dBadge,
     renderStudioConfigPanel,
+    open3dViewer,
+    close3dViewer,
     connectElectronicScale,
     applyScaleWeight,
     scanBarcodeIntoInventory,
