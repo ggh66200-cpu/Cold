@@ -594,6 +594,10 @@
     }
 
     function logoutAdminSession() {
+      if (subCountdownTimer) {
+        clearInterval(subCountdownTimer);
+        subCountdownTimer = null;
+      }
       setAdminAuthenticated(false);
       document.getElementById('admin-workspace').classList.add('hidden');
       document.getElementById('admin-login-gate').classList.remove('hidden');
@@ -633,6 +637,10 @@
 
       if (!subCountdownTimer) {
         subCountdownTimer = setInterval(() => {
+          if (!hasPrivilegedAdminAccess()) {
+            logoutAdminSession();
+            return;
+          }
           refreshLiveFormCountdown();
           renderSubscribersTable();
         }, 1000);
