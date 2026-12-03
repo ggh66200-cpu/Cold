@@ -2,12 +2,32 @@
   'use strict';
 
   const STORAGE_KEY = 'aramky_lang_v28';
+  const SETTINGS_KEY = 'aramky_i18n_settings_v28';
+  const PENDING_SYNC_KEY = 'aramky_i18n_pending_sync_v28';
+
+  const DEFAULT_SETTINGS = {
+    lang: 'ar',
+    printCopies: 1, // 1: فاتورة واحدة | 2: فاتورتين
+    mode: 'mark', // 'mark' | 'studio'
+    vaultAuditEnabled: true,
+    resetConfirmRequired: true,
+    adminLockEnabled: false,
+    updatedAt: 0,
+    synced: true
+  };
 
   const DICT = {
     ar: {
       dir: 'rtl',
       lang: 'ar',
       label: 'العربية (AR)',
+      companyShort: 'ARAMKY',
+      companyFull: 'أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      modeMark: 'وضع Mark',
+      modeStudio: 'وضع Studio',
+      modeMarkDesc: 'تشغيل سريع للكاشير والأسعار والفواتير اليومية',
+      modeStudioDesc: 'تشغيل متكامل للأجهزة والموازين والباركود والعرض',
       storefront: 'المعرض',
       admin: 'لوحة الأدمن 👑',
       switchBtn: 'تبديل الحساب',
@@ -50,16 +70,49 @@
       lockSupportBtn: 'الدعم الفني 🛟',
       lockSwitchBtn: 'تبديل الحساب 🔄',
       loginTitle: 'ARAMKY Gold OS',
-      loginDesc: 'أرامكي للحلول الرقمية',
+      loginDesc: 'أرامكي للحلول الرقمية - فرع نواة الذهبة',
       loginCodeLabel: 'معرف الحساب / الكود',
       loginPhoneLabel: 'رقم الهاتف المرتبط بالحساب',
       loginPassLabel: 'كلمة المرور',
-      loginSubmitBtn: 'دخول إلى النظام 🔓'
+      loginSubmitBtn: 'دخول إلى النظام 🔓',
+      // إعدادات الطباعة والخزنة والتصفير والأدمن
+      settingsTitle: 'إعدادات النظام والطباعة والخزنة',
+      printCopiesLabel: 'عدد نسخ الطباعة',
+      printSingle: 'فاتورة واحدة (نسخة 1)',
+      printDouble: 'فاتورتين (نسختان)',
+      printReceiptHeader: 'إيصال نظام أرامكي الذهبي - ARAMKY Gold OS',
+      printCopyBadgeSingle: 'نسخة أصلية',
+      printCopyBadgeFirst: 'نسخة العميل (1/2)',
+      printCopyBadgeSecond: 'نسخة المحل (2/2)',
+      vaultTitle: 'إدارة الخزنة والجرد',
+      vaultSyncStatusOnline: 'متصل - تمت المزامنة',
+      vaultSyncStatusOffline: 'بدون نت - محفوظ محلياً وجاهز للمزامنة',
+      vaultResetTitle: 'تصفير العدادات اليومية',
+      vaultResetDesc: 'إعادة ضبط العدادات المؤقتة مع الحفاظ على الإعدادات المحلية والديون.',
+      vaultResetBtn: 'تصفير الآن',
+      vaultResetConfirm: 'هل أنت متأكد من تصفير العدادات اليومية؟',
+      adminSectionTitle: 'حقول وإعدادات الأدمن',
+      adminCodePlaceholder: 'أدخل كود الاشتراك أو التفعيل',
+      adminNotePlaceholder: 'ملاحظة الأدمن للفرع أو الحساب',
+      adminStatusPlaceholder: 'حالة الاشتراك (نشط / متوقف / تجريبي)',
+      adminSaveBtn: 'حفظ إعدادات الأدمن',
+      // التنبيهات والرسائل
+      alertOfflineSaved: 'تم حفظ الإعدادات محلياً (بدون إنترنت) وسيتم مزامنتها تلقائياً عند توفر الاتصال.',
+      alertSynced: 'تمت مزامنة الإعدادات واللغة بنجاح.',
+      alertResetDone: 'تم تنفيذ التصفير بنجاح.',
+      alertModeChanged: 'تم تبديل وضع التشغيل بنجاح.'
     },
     ku: {
       dir: 'rtl',
       lang: 'ku',
       label: 'کوردی (KU)',
+      companyShort: 'ARAMKY',
+      companyFull: 'ئارامکی بۆ چارەسەرە دیجیتاڵییەکان - لقی ناوەندی زێڕ',
+      companyTagline: 'ARAMKY | ئارامکی بۆ چارەسەرە دیجیتاڵییەکان - لقی ناوەندی زێڕ',
+      modeMark: 'دۆخی Mark',
+      modeStudio: 'دۆخی Studio',
+      modeMarkDesc: 'کارپێکردنی خێرا بۆ کاشێر و نرخ و پسوولەی ڕۆژانە',
+      modeStudioDesc: 'کارپێکردنی تەواو بۆ ئامێرەکان و تەرازوو و بارکۆد و نمایش',
       storefront: 'پیشانگە',
       admin: 'پانێڵی ئەدمین 👑',
       switchBtn: 'گۆڕینی هەژمار',
@@ -102,16 +155,49 @@
       lockSupportBtn: 'پشتگیری تەکنیکی 🛟',
       lockSwitchBtn: 'گۆڕینی هەژمار 🔄',
       loginTitle: 'ARAMKY Gold OS',
-      loginDesc: 'ئارامکی بۆ چارەسەرە دیجیتاڵییەکان',
+      loginDesc: 'ئارامکی بۆ چارەسەرە دیجیتاڵییەکان - لقی ناوەندی زێڕ',
       loginCodeLabel: 'ناسنامەی هەژمار / کۆد',
       loginPhoneLabel: 'ژمارەی مۆبایلی پەیوەست بە هەژمار',
       loginPassLabel: 'وشەی نهێنی',
-      loginSubmitBtn: 'چوونە ژوورەوە بۆ سیستەم 🔓'
+      loginSubmitBtn: 'چوونە ژوورەوە بۆ سیستەم 🔓',
+      // ڕێکخستنی چاپ و قاسە و سفرکردنەوە و ئەدمین
+      settingsTitle: 'ڕێکخستنی سیستەم و چاپ و قاسە',
+      printCopiesLabel: 'ژمارەی کۆپییەکانی چاپ',
+      printSingle: 'یەک پسوولە (1 کۆپی)',
+      printDouble: 'دوو پسوولە (2 کۆپی)',
+      printReceiptHeader: 'پسوولەی سیستەمی زێڕی ئارامکی - ARAMKY Gold OS',
+      printCopyBadgeSingle: 'کۆپیی ڕەسەن',
+      printCopyBadgeFirst: 'کۆپیی کڕیار (1/2)',
+      printCopyBadgeSecond: 'کۆپیی دوکان (2/2)',
+      vaultTitle: 'بەڕێوەبردنی قاسە و هەژماردن',
+      vaultSyncStatusOnline: 'ئۆنلاین - هاوکاتکرا',
+      vaultSyncStatusOffline: 'بێ ئینتەرنێت - بە ناوخۆیی پاشەکەوتکراوە و ئامادەی هاوکاتکردنە',
+      vaultResetTitle: 'سفرکردنەوەی ژمێرەرە ڕۆژانەکان',
+      vaultResetDesc: 'ڕێکخستنەوەی ژمێرەرە کاتییەکان لەگەڵ پاراستنی ڕێکخستنە ناوخۆییەکان و قەرزەکان.',
+      vaultResetBtn: 'سفرکردنەوە ئێستا',
+      vaultResetConfirm: 'دڵنیایت لە سفرکردنەوەی ژمێرەرە ڕۆژانەکان؟',
+      adminSectionTitle: 'خانە و ڕێکخستنەکانی ئەدمین',
+      adminCodePlaceholder: 'کۆدی بەشداربوون یان چالاککردن بنووسە',
+      adminNotePlaceholder: 'تێبینی ئەدمین بۆ لق یان هەژمار',
+      adminStatusPlaceholder: 'دۆخی بەشداربوون (چالاک / ڕاگیراو / تاقیکاری)',
+      adminSaveBtn: 'پاشەکەوتکردنی ڕێکخستنەکانی ئەدمین',
+      // ئاگادارکردنەوە و پەیامەکان
+      alertOfflineSaved: 'ڕێکخستنەکان بە ناوخۆیی پاشەکەوتکران (بێ ئینتەرنێت) و کاتێک هێڵ هەبێت بە شێوەی خۆکار هاوکات دەکرێن.',
+      alertSynced: 'ڕێکخستنەکان و زمان بە سەرکەوتوویی هاوکاتکران.',
+      alertResetDone: 'سفرکردنەوە بە سەرکەوتوویی ئەنجامدرا.',
+      alertModeChanged: 'دۆخی کارکردن بە سەرکەوتوویی گۆڕدرا.'
     },
     en: {
       dir: 'ltr',
       lang: 'en',
       label: 'English (EN)',
+      companyShort: 'ARAMKY',
+      companyFull: 'ARAMKY Digital Solutions - Gold Core Branch',
+      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      modeMark: 'Mark Mode',
+      modeStudio: 'Studio Mode',
+      modeMarkDesc: 'Fast workflow for POS cashier, rates, and daily invoices',
+      modeStudioDesc: 'Full workflow for hardware scales, scanners, barcodes, and display',
       storefront: 'Storefront',
       admin: 'Admin Panel 👑',
       switchBtn: 'Switch Account',
@@ -154,13 +240,64 @@
       lockSupportBtn: 'Technical Support 🛟',
       lockSwitchBtn: 'Switch Account 🔄',
       loginTitle: 'ARAMKY Gold OS',
-      loginDesc: 'ARAMKY Digital Solutions',
+      loginDesc: 'ARAMKY Digital Solutions - Gold Core Branch',
       loginCodeLabel: 'Account Code',
       loginPhoneLabel: 'Linked Phone Number',
       loginPassLabel: 'Password',
-      loginSubmitBtn: 'Sign In 🔓'
+      loginSubmitBtn: 'Sign In 🔓',
+      // Print, vault, reset, and admin settings
+      settingsTitle: 'System, Print & Vault Settings',
+      printCopiesLabel: 'Print Copies Count',
+      printSingle: 'Single Invoice (1 Copy)',
+      printDouble: 'Two Invoices (2 Copies)',
+      printReceiptHeader: 'ARAMKY Gold OS Receipt',
+      printCopyBadgeSingle: 'Original Copy',
+      printCopyBadgeFirst: 'Customer Copy (1/2)',
+      printCopyBadgeSecond: 'Shop Copy (2/2)',
+      vaultTitle: 'Vault & Audit Management',
+      vaultSyncStatusOnline: 'Online - Synced',
+      vaultSyncStatusOffline: 'Offline - Saved Locally & Queued for Sync',
+      vaultResetTitle: 'Reset Daily Counters',
+      vaultResetDesc: 'Reset temporary counters while preserving local settings and debt ledgers.',
+      vaultResetBtn: 'Reset Now',
+      vaultResetConfirm: 'Are you sure you want to reset daily counters?',
+      adminSectionTitle: 'Admin Fields & Controls',
+      adminCodePlaceholder: 'Enter subscription or activation code',
+      adminNotePlaceholder: 'Admin note for branch or account',
+      adminStatusPlaceholder: 'Subscription status (Active / Suspended / Trial)',
+      adminSaveBtn: 'Save Admin Settings',
+      // Alerts and messages
+      alertOfflineSaved: 'Settings saved locally (offline) and will sync automatically once online.',
+      alertSynced: 'Settings and language synced successfully.',
+      alertResetDone: 'Reset completed successfully.',
+      alertModeChanged: 'Operating mode updated successfully.'
     }
   };
+
+  function safeStorageGet(key) {
+    try {
+      return global.localStorage ? global.localStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(key, value);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function isOnlineNow() {
+    if (global.navigator && typeof global.navigator.onLine === 'boolean') {
+      return global.navigator.onLine;
+    }
+    return true;
+  }
 
   function normalizeLang(lang) {
     const clean = String(lang || '').trim().toLowerCase();
@@ -169,42 +306,378 @@
     return 'ar';
   }
 
-  function getLanguage() {
-    try {
-      const saved = global.localStorage.getItem(STORAGE_KEY);
-      return normalizeLang(saved || 'ar');
-    } catch (_) {
-      return 'ar';
+  function normalizePrintCopies(copies) {
+    return Number(copies) === 2 ? 2 : 1;
+  }
+
+  function normalizeMode(mode) {
+    const clean = String(mode || '').trim().toLowerCase();
+    return clean === 'studio' ? 'studio' : 'mark';
+  }
+
+  function loadSettings() {
+    const langFromDedicatedKey = safeStorageGet(STORAGE_KEY);
+    let parsed = {};
+    const rawSettings = safeStorageGet(SETTINGS_KEY);
+    if (rawSettings) {
+      try {
+        parsed = JSON.parse(rawSettings) || {};
+      } catch (_) {
+        parsed = {};
+      }
     }
+
+    const resolvedLang = normalizeLang(
+      parsed.lang || langFromDedicatedKey || DEFAULT_SETTINGS.lang
+    );
+
+    return {
+      lang: resolvedLang,
+      printCopies: normalizePrintCopies(
+        parsed.printCopies !== undefined ? parsed.printCopies : DEFAULT_SETTINGS.printCopies
+      ),
+      mode: normalizeMode(parsed.mode || DEFAULT_SETTINGS.mode),
+      vaultAuditEnabled:
+        parsed.vaultAuditEnabled !== undefined
+          ? Boolean(parsed.vaultAuditEnabled)
+          : DEFAULT_SETTINGS.vaultAuditEnabled,
+      resetConfirmRequired:
+        parsed.resetConfirmRequired !== undefined
+          ? Boolean(parsed.resetConfirmRequired)
+          : DEFAULT_SETTINGS.resetConfirmRequired,
+      adminLockEnabled:
+        parsed.adminLockEnabled !== undefined
+          ? Boolean(parsed.adminLockEnabled)
+          : DEFAULT_SETTINGS.adminLockEnabled,
+      updatedAt: Number(parsed.updatedAt) || 0,
+      synced: parsed.synced !== undefined ? Boolean(parsed.synced) : true
+    };
+  }
+
+  function saveSettings(nextPartial, options) {
+    const opts = options || {};
+    const current = loadSettings();
+    const online = isOnlineNow();
+    const shouldMarkPending = !online || opts.forceOffline === true;
+
+    const merged = {
+      ...current,
+      ...nextPartial,
+      lang: normalizeLang(
+        nextPartial.lang !== undefined ? nextPartial.lang : current.lang
+      ),
+      printCopies: normalizePrintCopies(
+        nextPartial.printCopies !== undefined ? nextPartial.printCopies : current.printCopies
+      ),
+      mode: normalizeMode(
+        nextPartial.mode !== undefined ? nextPartial.mode : current.mode
+      ),
+      updatedAt: Date.now(),
+      synced: !shouldMarkPending
+    };
+
+    safeStorageSet(STORAGE_KEY, merged.lang);
+    safeStorageSet(SETTINGS_KEY, JSON.stringify(merged));
+
+    if (shouldMarkPending) {
+      safeStorageSet(
+        PENDING_SYNC_KEY,
+        JSON.stringify({
+          pending: true,
+          savedAt: merged.updatedAt,
+          payload: merged
+        })
+      );
+    } else if (online) {
+      safeStorageSet(PENDING_SYNC_KEY, JSON.stringify({ pending: false, syncedAt: Date.now() }));
+    }
+
+    dispatchStateEvent('aramky:i18n-settings-changed', {
+      settings: merged,
+      offline: shouldMarkPending
+    });
+
+    return merged;
+  }
+
+  function hasPendingSync() {
+    const raw = safeStorageGet(PENDING_SYNC_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.pending);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function syncSettingsNow(remoteUpdater) {
+    const current = loadSettings();
+    if (!isOnlineNow()) {
+      const offlineState = saveSettings(current, { forceOffline: true });
+      return Promise.resolve({
+        ok: false,
+        offline: true,
+        pending: true,
+        settings: offlineState
+      });
+    }
+
+    const syncedState = {
+      ...current,
+      synced: true,
+      updatedAt: current.updatedAt || Date.now()
+    };
+
+    safeStorageSet(STORAGE_KEY, syncedState.lang);
+    safeStorageSet(SETTINGS_KEY, JSON.stringify(syncedState));
+    safeStorageSet(
+      PENDING_SYNC_KEY,
+      JSON.stringify({
+        pending: false,
+        syncedAt: Date.now()
+      })
+    );
+
+    const finish = function (finalSettings) {
+      applyLanguageToDom(finalSettings.lang);
+      dispatchStateEvent('aramky:i18n-synced', { settings: finalSettings });
+      return {
+        ok: true,
+        offline: false,
+        pending: false,
+        settings: finalSettings
+      };
+    };
+
+    if (typeof remoteUpdater === 'function') {
+      try {
+        return Promise.resolve(remoteUpdater(syncedState))
+          .then(function (res) {
+            const merged =
+              res && typeof res === 'object' && res.lang
+                ? saveSettings({ ...syncedState, ...res, synced: true })
+                : syncedState;
+            return finish(merged);
+          })
+          .catch(function () {
+            const queued = saveSettings(syncedState, { forceOffline: true });
+            return {
+              ok: false,
+              offline: true,
+              pending: true,
+              settings: queued
+            };
+          });
+      } catch (_) {
+        const queued = saveSettings(syncedState, { forceOffline: true });
+        return Promise.resolve({
+          ok: false,
+          offline: true,
+          pending: true,
+          settings: queued
+        });
+      }
+    }
+
+    return Promise.resolve(finish(syncedState));
+  }
+
+  function dispatchStateEvent(eventName, detail) {
+    if (!global.document || typeof global.CustomEvent !== 'function') return;
+    try {
+      global.document.dispatchEvent(new global.CustomEvent(eventName, { detail: detail || {} }));
+    } catch (_) {}
+  }
+
+  function getLanguage() {
+    return loadSettings().lang;
   }
 
   function setLanguage(lang) {
     const clean = normalizeLang(lang);
-    try {
-      global.localStorage.setItem(STORAGE_KEY, clean);
-    } catch (_) {}
+    const updated = saveSettings({ lang: clean });
     applyLanguageToDom(clean);
-    return clean;
+    if (isOnlineNow()) {
+      syncSettingsNow();
+    }
+    return updated.lang;
+  }
+
+  function getPrintCopies() {
+    return loadSettings().printCopies;
+  }
+
+  function setPrintCopies(copies) {
+    const normalized = normalizePrintCopies(copies);
+    const updated = saveSettings({ printCopies: normalized });
+    applyLanguageToDom(updated.lang);
+    if (isOnlineNow()) {
+      syncSettingsNow();
+    }
+    return updated.printCopies;
+  }
+
+  function getMode() {
+    return loadSettings().mode;
+  }
+
+  function setMode(mode) {
+    const normalized = normalizeMode(mode);
+    const updated = saveSettings({ mode: normalized });
+    applyLanguageToDom(updated.lang);
+    if (isOnlineNow()) {
+      syncSettingsNow();
+    }
+    return updated.mode;
+  }
+
+  function getText(key, fallback) {
+    const lang = getLanguage();
+    const dictForLang = DICT[lang] || DICT.ar;
+    if (dictForLang[key] !== undefined) return dictForLang[key];
+    if (DICT.ar[key] !== undefined) return DICT.ar[key];
+    return fallback !== undefined ? fallback : '';
+  }
+
+  function formatPrintInvoiceModel(invoiceData) {
+    const lang = getLanguage();
+    const t = DICT[lang] || DICT.ar;
+    const copies = getPrintCopies();
+    const baseData = invoiceData && typeof invoiceData === 'object' ? invoiceData : {};
+
+    const badges =
+      copies === 2
+        ? [t.printCopyBadgeFirst, t.printCopyBadgeSecond]
+        : [t.printCopyBadgeSingle];
+
+    return {
+      lang: t.lang,
+      dir: t.dir,
+      copiesCount: copies,
+      companyName: t.companyShort,
+      companyFullName: t.companyFull,
+      header: t.printReceiptHeader,
+      copies: badges.map(function (badgeLabel, idx) {
+        return {
+          copyNumber: idx + 1,
+          totalCopies: copies,
+          badge: badgeLabel,
+          dir: t.dir,
+          lang: t.lang,
+          data: baseData
+        };
+      })
+    };
+  }
+
+  function performVaultReset(options) {
+    const opts = options || {};
+    const settings = loadSettings();
+    const t = DICT[settings.lang] || DICT.ar;
+
+    if (
+      settings.resetConfirmRequired &&
+      !opts.skipConfirm &&
+      typeof global.confirm === 'function'
+    ) {
+      const accepted = global.confirm(t.vaultResetConfirm);
+      if (!accepted) {
+        return { reset: false, cancelled: true };
+      }
+    }
+
+    if (typeof opts.onReset === 'function') {
+      opts.onReset({
+        lang: settings.lang,
+        dir: t.dir,
+        mode: settings.mode,
+        printCopies: settings.printCopies
+      });
+    }
+
+    dispatchStateEvent('aramky:vault-reset', {
+      lang: settings.lang,
+      mode: settings.mode,
+      printCopies: settings.printCopies,
+      timestamp: Date.now()
+    });
+
+    return {
+      reset: true,
+      cancelled: false,
+      message: t.alertResetDone
+    };
   }
 
   function setText(id, val) {
-    if (!global.document || !val) return;
+    if (!global.document || val === undefined || val === null) return;
     const el = global.document.getElementById(id);
-    if (el) el.textContent = val;
+    if (el) el.textContent = String(val);
+  }
+
+  function setPlaceholder(id, val) {
+    if (!global.document || val === undefined || val === null) return;
+    const el = global.document.getElementById(id);
+    if (el && 'placeholder' in el) {
+      el.placeholder = String(val);
+    }
+  }
+
+  function syncInputsToSettings(settings, t) {
+    if (!global.document) return;
+
+    const printSelect = global.document.getElementById('i18n-print-copies-select');
+    if (printSelect && 'value' in printSelect) {
+      printSelect.value = String(settings.printCopies);
+    }
+
+    const modeSelect = global.document.getElementById('i18n-mode-select');
+    if (modeSelect && 'value' in modeSelect) {
+      modeSelect.value = settings.mode;
+    }
+
+    const langSelect = global.document.getElementById('i18n-lang-select');
+    if (langSelect && 'value' in langSelect) {
+      langSelect.value = settings.lang;
+    }
+
+    const syncStatusEl = global.document.getElementById('i18n-sync-status-label');
+    if (syncStatusEl) {
+      const online = isOnlineNow();
+      const pending = hasPendingSync();
+      if (!online || pending || !settings.synced) {
+        syncStatusEl.textContent = t.vaultSyncStatusOffline;
+      } else {
+        syncStatusEl.textContent = t.vaultSyncStatusOnline;
+      }
+    }
   }
 
   function applyLanguageToDom(lang) {
     if (!global.document) return;
-    const clean = normalizeLang(lang || getLanguage());
+    const settings = loadSettings();
+    const clean = normalizeLang(lang || settings.lang);
     const t = DICT[clean] || DICT.ar;
 
     global.document.documentElement.lang = t.lang;
     global.document.documentElement.dir = t.dir;
     if (global.document.body) {
       global.document.body.dir = t.dir;
+      global.document.body.setAttribute('data-lang', t.lang);
+      global.document.body.setAttribute('data-dir', t.dir);
+      global.document.body.setAttribute('data-mode', settings.mode);
+      global.document.body.setAttribute('data-print-copies', String(settings.printCopies));
     }
 
     setText('i18n-lang-label', t.label);
+    setText('i18n-company-short', t.companyShort);
+    setText('i18n-company-full', t.companyFull);
+    setText('i18n-company-tagline', t.companyTagline);
+    setText('i18n-mode-label', settings.mode === 'studio' ? t.modeStudio : t.modeMark);
+    setText('i18n-mode-desc', settings.mode === 'studio' ? t.modeStudioDesc : t.modeMarkDesc);
+    setText('i18n-mode-mark-label', t.modeMark);
+    setText('i18n-mode-studio-label', t.modeStudio);
     setText('i18n-storefront-label', t.storefront);
     setText('i18n-admin-label', t.admin);
     setText('i18n-switch-label', t.switchBtn);
@@ -252,17 +725,74 @@
     setText('i18n-login-phone-label', t.loginPhoneLabel);
     setText('i18n-login-pass-label', t.loginPassLabel);
     setText('i18n-login-submit-btn', t.loginSubmitBtn);
+
+    // إعدادات الطباعة والخزنة والتصفير والأدمن
+    setText('i18n-settings-title', t.settingsTitle);
+    setText('i18n-print-copies-label', t.printCopiesLabel);
+    setText('i18n-print-single-label', t.printSingle);
+    setText('i18n-print-double-label', t.printDouble);
+    setText('i18n-print-header', t.printReceiptHeader);
+    setText(
+      'i18n-print-badge',
+      settings.printCopies === 2 ? t.printCopyBadgeFirst : t.printCopyBadgeSingle
+    );
+    setText('i18n-vault-title', t.vaultTitle);
+    setText('i18n-vault-reset-title', t.vaultResetTitle);
+    setText('i18n-vault-reset-desc', t.vaultResetDesc);
+    setText('i18n-vault-reset-btn', t.vaultResetBtn);
+    setText('i18n-admin-section-title', t.adminSectionTitle);
+    setText('i18n-admin-save-btn', t.adminSaveBtn);
+    setPlaceholder('i18n-admin-code-input', t.adminCodePlaceholder);
+    setPlaceholder('i18n-admin-note-input', t.adminNotePlaceholder);
+    setPlaceholder('i18n-admin-status-input', t.adminStatusPlaceholder);
+
+    syncInputsToSettings(settings, t);
   }
 
-  if (global.document && typeof global.document.addEventListener === 'function') {
+  function bindEvents() {
+    if (!global.document || typeof global.document.addEventListener !== 'function') return;
+
     global.document.addEventListener('DOMContentLoaded', function () {
-      applyLanguageToDom(getLanguage());
+      const currentSettings = loadSettings();
+      applyLanguageToDom(currentSettings.lang);
+      if (isOnlineNow() && hasPendingSync()) {
+        syncSettingsNow();
+      }
     });
+
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('online', function () {
+        const currentSettings = loadSettings();
+        applyLanguageToDom(currentSettings.lang);
+        if (hasPendingSync() || !currentSettings.synced) {
+          syncSettingsNow();
+        }
+      });
+
+      global.addEventListener('offline', function () {
+        const currentSettings = loadSettings();
+        saveSettings(currentSettings, { forceOffline: true });
+        applyLanguageToDom(currentSettings.lang);
+      });
+    }
   }
+
+  bindEvents();
 
   global.ARAMKY_I18N = {
     getLanguage,
     setLanguage,
+    getPrintCopies,
+    setPrintCopies,
+    getMode,
+    setMode,
+    getSettings: loadSettings,
+    saveSettings,
+    syncSettingsNow,
+    hasPendingSync,
+    getText,
+    formatPrintInvoiceModel,
+    performVaultReset,
     applyLanguageToDom,
     dict: DICT
   };
