@@ -47,6 +47,9 @@
       ? CORE.normalizePlanType(plan)
       : (plan === 'studio' ? 'studio' : 'mark');
     sharedState.studioActive = (clean === 'studio');
+    if (global.ARAMKY_I18N && typeof global.ARAMKY_I18N.setMode === 'function') {
+      global.ARAMKY_I18N.setMode(clean);
+    }
     if (global.tenantData) {
       global.tenantData.active_plan = clean;
       if (typeof global.persistTenantData === 'function') {
@@ -54,6 +57,7 @@
       }
     }
     renderStudioToolbox();
+    renderStudioConfigPanel();
     if (typeof global.renderAll === 'function') {
       global.renderAll();
     }
@@ -166,6 +170,13 @@
 
   function getSharedValues() {
     return Object.assign({}, sharedState, { studioActive: isStudioEnabled() });
+  }
+
+  function buildItem3dBadge(item) {
+    if (!isStudioEnabled() || !item || !item.model_3d_url) return '';
+    const safeUrl = String(item.model_3d_url).replace(/'/g, "\\'");
+    const safeName = String(item.name || 'قطعة ذهب').replace(/'/g, "\\'");
+    return `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${safeUrl}', '${safeName}')" class="mt-1 inline-flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer"><i class="fa-solid fa-cube"></i> <span>معاينة .GLB</span></button>`;
   }
 
   function ensureStudioViewerModal() {
@@ -323,10 +334,9 @@
   function generateManualBarcode() {
     if (!global.document) return;
     const inp = global.document.getElementById('studio-barcode-id');
-    const typed = (inp && inp.value.trim()) || '';
-    const code = typed || (CORE && typeof CORE.getNextSequentialBarcode === 'function'
+    const code = CORE && typeof CORE.getNextSequentialBarcode === 'function'
       ? CORE.getNextSequentialBarcode('QRK', global.activeTenantCode)
-      : 'QRK-000001');
+      : 'QRK-000001';
     if (inp) {
       inp.value = code;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -334,7 +344,7 @@
     syncSharedValues({ barcode: code }, 'qrk_barcode');
     stopCameraScanner();
     if (typeof global.showToast === 'function') {
-      global.showToast(`تم اعتماد الترقيم التسلسلي: ${code}`, 'success');
+      global.showToast(`تم توليد الباركود المتسلسل: ${code}`, 'success');
     }
   }
 
@@ -502,6 +512,47 @@
     }
   }
 
+  function renderStudioConfigPanel() {
+    if (!global.document) return;
+    const panel = global.document.getElementById('studio-linking-settings-panel');
+    if (!panel) return;
+    const enabled = isStudioEnabled();
+    panel.classList.toggle('hidden', !enabled);
+    if (!enabled) return;
+
+    const nextCode = CORE && typeof CORE.peekNextSequentialBarcode === 'function'
+      ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
+      : 'QRK-000001';
+    const assetsCount = (global.tenantData && Array.isArray(global.tenantData.studioAssets))
+      ? global.tenantData.studioAssets.length
+      : 0;
+
+    panel.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h4 class="font-black text-amber-300 text-sm"><i class="fa-solid fa-sliders"></i> إعدادات ربط Studio والخزنة</h4>
+          <p class="text-[11px] text-slate-400">مزامنة الباركود المتسلسل QRK والميزان وشاشة عرض الزبون</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 font-mono text-[10px] font-bold">NEXT: ${nextCode}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800">
+          <span class="text-slate-400 block text-[10px]">الميزان المتصل</span>
+          <strong class="text-emerald-400 font-mono">${scaleConnectedWeight > 0 ? scaleConnectedWeight + ' غ' : 'جاهز للربط'}</strong>
+        </div>
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800">
+          <span class="text-slate-400 block text-[10px]">المجسمات والتوثيق</span>
+          <strong class="text-gold font-mono">${assetsCount} عنصر</strong>
+        </div>
+        <div class="bg-darkbg p-3 rounded-2xl border border-slate-800 flex items-center justify-center">
+          <button type="button" onclick="window.ARAMKY_STUDIO.connectElectronicScale()" class="w-full gold-gradient text-darkbg font-black py-2 px-3 rounded-xl text-[11px] cursor-pointer">
+            <i class="fa-solid fa-weight-scale"></i> اختبار قراءة الميزان
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
     const safeItem = item || {};
     const waUrl = buildItemWhatsappLink(safeItem, priceIqd, priceUsd);
@@ -543,6 +594,7 @@
     getStoreWhatsappNumber,
     buildStorefrontLinkWithAramky,
     buildItemWhatsappLink,
+    buildItem3dBadge,
     syncSharedValues,
     getSharedValues,
     open3dViewer,
@@ -556,6 +608,7 @@
     captureOrUploadStudioAssets,
     clearStudioFormInputs,
     renderStudioToolbox,
+    renderStudioConfigPanel,
     renderStudioBadgesAndActions
   };
 })(window);
