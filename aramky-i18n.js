@@ -382,14 +382,6 @@
           payload: merged
         })
       );
-      if (global.ARAMKY_CORE && typeof global.ARAMKY_CORE.enqueueOfflineSyncTask === 'function') {
-        global.ARAMKY_CORE.enqueueOfflineSyncTask({
-          id: 'i18n_settings_sync',
-          kind: 'i18n_settings',
-          payload: merged,
-          updatedAt: new Date(merged.updatedAt).toISOString()
-        });
-      }
     } else if (online) {
       safeStorageSet(PENDING_SYNC_KEY, JSON.stringify({ pending: false, syncedAt: Date.now() }));
     }
@@ -443,9 +435,6 @@
 
     const finish = function (finalSettings) {
       applyLanguageToDom(finalSettings.lang);
-      if (global.ARAMKY_CORE && typeof global.ARAMKY_CORE.flushOfflineSyncQueue === 'function') {
-        global.ARAMKY_CORE.flushOfflineSyncQueue().catch(() => {});
-      }
       dispatchStateEvent('aramky:i18n-synced', { settings: finalSettings });
       return {
         ok: true,
@@ -580,30 +569,6 @@
     const opts = options || {};
     const settings = loadSettings();
     const t = DICT[settings.lang] || DICT.ar;
-
-    if (
-      settings.resetConfirmRequired &&
-      !opts.skipConfirm &&
-      typeof opts.onConfirmPrompt === 'function'
-    ) {
-      opts.onConfirmPrompt(t.vaultResetConfirm, function () {
-        if (typeof opts.onReset === 'function') {
-          opts.onReset({
-            lang: settings.lang,
-            dir: t.dir,
-            mode: settings.mode,
-            printCopies: settings.printCopies
-          });
-        }
-        dispatchStateEvent('aramky:vault-reset', {
-          lang: settings.lang,
-          mode: settings.mode,
-          printCopies: settings.printCopies,
-          timestamp: Date.now()
-        });
-      });
-      return { reset: true, deferred: true, message: t.alertResetDone };
-    }
 
     if (typeof opts.onReset === 'function') {
       opts.onReset({
