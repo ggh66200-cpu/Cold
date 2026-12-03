@@ -8,6 +8,7 @@
   let currentGlbModelUrl = '';
   let barcodeStream = null;
   let barcodeScanTimer = null;
+  let barcodeTargetMode = 'inventory'; // 'inventory' | 'pos'
 
   const sharedState = {
     weight: 0,
@@ -70,21 +71,55 @@
     );
   }
 
+  function encryptUserToken(rawCode) {
+    const clean = String(rawCode || '').trim().toUpperCase();
+    if (!clean) return 'aramky-user';
+    if (CORE && typeof CORE.encodeCatalogRef === 'function') {
+      return CORE.encodeCatalogRef(clean);
+    }
+    try {
+      const hex = Array.from(new TextEncoder().encode(`ARAMKY:${clean}`))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+      return `aramky-u-${hex}`;
+    } catch (_) {
+      return `aramky-${clean}`;
+    }
+  }
+
+  function getAramkyBaseDomain() {
+    const cfg = CORE && typeof CORE.getCloudConfig === 'function' ? CORE.getCloudConfig() : {};
+    const customDomain = String(
+      (cfg && (cfg.aramkyDomain || cfg.customDomain)) ||
+      global.ARAMKY_CUSTOM_DOMAIN ||
+      'aramky.com'
+    ).trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return customDomain || 'aramky.com';
+  }
+
   function buildStorefrontLinkWithAramky(tenantCode) {
-    if (!global.location) return '';
     const code = String(
       tenantCode ||
       global.activeTenantCode ||
       (CORE && CORE.getActiveSubscriberSession && CORE.getActiveSubscriberSession()) ||
       'ARAMKY'
     ).trim().toUpperCase();
-    const encoded = CORE && typeof CORE.encodeCatalogRef === 'function'
-      ? CORE.encodeCatalogRef(code)
-      : `aramky-${code}`;
-    const url = new URL(global.location.href);
-    url.searchParams.set('aramky_store', encoded);
-    url.searchParams.set('store', encoded);
-    return url.toString();
+    const encryptedUser = encryptUserToken(code);
+    const domain = getAramkyBaseDomain();
+
+    if (global.location && /^https?:/i.test(global.location.protocol)) {
+      const url = new URL(global.location.href);
+      url.searchParams.set('aramky', encryptedUser);
+      url.searchParams.set('u', encryptedUser);
+      url.searchParams.delete('store');
+      url.searchParams.delete('aramky_store');
+      if (domain && url.hostname && !url.hostname.includes('localhost') && !url.hostname.includes('127.0.0.1')) {
+        url.searchParams.set('brand_host', domain);
+      }
+      return url.toString();
+    }
+
+    return `https://${domain}/aramky/${encodeURIComponent(encryptedUser)}`;
   }
 
   function buildItemWhatsappLink(item, priceIqd, priceUsd) {
@@ -298,15 +333,31 @@
       <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
-            <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود والترقيم التسلسلي QRK</h3>
-            <p class="text-[11px] text-slate-400">مسح بالكاميرا، التقاط صورة توثيق، أو توليد ترقيم متسلسل QRK</p>
+            <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود بالكاميرا (الجهاز / كاميرا مربوطة)</h3>
+            <p class="text-[11px] text-slate-400">اختر الكاميرا المتاحة أو امسح الباركود أو أدخله يدوياً</p>
           </div>
           <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
         </div>
+
+        <div class="flex items-center gap-2">
+          <label for="studio-camera-device-select" class="text-[11px] font-bold text-slate-300 shrink-0">الكاميرا:</label>
+          <select id="studio-camera-device-select" onchange="window.ARAMKY_STUDIO.switchCameraDevice(this.value)" class="flex-1 bg-slate-950 border border-gold/30 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <option value="">كاميرا الجهاز الافتراضية</option>
+          </select>
+        </div>
+
         <div class="relative rounded-2xl overflow-hidden bg-black border border-gold/30 aspect-video flex items-center justify-center">
           <video id="studio-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
           <div id="studio-camera-status" class="text-xs text-slate-300 p-4 text-center">جاري تشغيل الكاميرا...</div>
         </div>
+
+        <div class="flex items-center gap-2">
+          <input id="studio-camera-manual-code" type="text" placeholder="أدخل أو امسح رمز الباركود (مثال: QRK-000001)..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-gold rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+          <button type="button" onclick="window.ARAMKY_STUDIO.submitManualOrDetectedCode()" class="bg-emerald-500 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs shrink-0">
+            اعتماد الرمز
+          </button>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onclick="window.ARAMKY_STUDIO.captureSnapshotToDoc()" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-3.5 py-2 rounded-xl text-xs">
             <i class="fa-solid fa-image"></i> التقاط صورة توثيق
@@ -320,22 +371,52 @@
     global.document.body.appendChild(modal);
   }
 
+  function applyScannedBarcodeValue(rawCode) {
+    const cleanCode = String(rawCode || '').trim();
+    if (!cleanCode || !global.document) return;
+    syncSharedValues({ barcode: cleanCode }, barcodeTargetMode === 'pos' ? 'pos_barcode_camera' : 'barcode_camera');
+
+    if (barcodeTargetMode === 'pos') {
+      const posInp = global.document.getElementById('pos-studio-barcode-input');
+      if (posInp) posInp.value = cleanCode;
+      if (typeof global.lookupAndAddBarcodeToCart === 'function') {
+        global.lookupAndAddBarcodeToCart(cleanCode);
+      } else if (typeof global.showToast === 'function') {
+        global.showToast(`تم قراءة الباركود: ${cleanCode}`, 'success');
+      }
+    } else {
+      const invInp = global.document.getElementById('studio-barcode-id');
+      if (invInp) {
+        invInp.value = cleanCode;
+        invInp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (typeof global.showToast === 'function') {
+        global.showToast(`تم مسح الباركود: ${cleanCode}`, 'success');
+      }
+    }
+    stopCameraScanner();
+  }
+
+  function submitManualOrDetectedCode() {
+    if (!global.document) return;
+    const modalInp = global.document.getElementById('studio-camera-manual-code');
+    const code = (modalInp && modalInp.value.trim()) || '';
+    if (!code) {
+      generateManualBarcode();
+      return;
+    }
+    applyScannedBarcodeValue(code);
+  }
+
   function generateManualBarcode() {
     if (!global.document) return;
     const inp = global.document.getElementById('studio-barcode-id');
-    const typed = (inp && inp.value.trim()) || '';
+    const modalInp = global.document.getElementById('studio-camera-manual-code');
+    const typed = ((modalInp && modalInp.value.trim()) || (inp && inp.value.trim()) || '');
     const code = typed || (CORE && typeof CORE.getNextSequentialBarcode === 'function'
       ? CORE.getNextSequentialBarcode('QRK', global.activeTenantCode)
       : 'QRK-000001');
-    if (inp) {
-      inp.value = code;
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    syncSharedValues({ barcode: code }, 'qrk_barcode');
-    stopCameraScanner();
-    if (typeof global.showToast === 'function') {
-      global.showToast(`تم اعتماد الترقيم التسلسلي: ${code}`, 'success');
-    }
+    applyScannedBarcodeValue(code);
   }
 
   function captureSnapshotToDoc() {
@@ -380,28 +461,45 @@
     if (modal) modal.classList.add('hidden');
   }
 
-  async function scanBarcodeIntoInventory() {
-    if (!global.document) return;
-    ensureBarcodeCameraModal();
-    const modal = global.document.getElementById('studio-camera-barcode-modal');
+  async function populateCameraDeviceList(activeDeviceId = '') {
+    if (!global.document || !global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.enumerateDevices) {
+      return;
+    }
+    const select = global.document.getElementById('studio-camera-device-select');
+    if (!select) return;
+    try {
+      const devices = await global.navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d && d.kind === 'videoinput');
+      if (!cams.length) return;
+      select.innerHTML = cams.map((cam, i) => {
+        const label = cam.label || (i === 0 ? 'كاميرا الجهاز' : `كاميرا مربوطة / خارجية #${i + 1}`);
+        const selected = activeDeviceId && cam.deviceId === activeDeviceId ? 'selected' : '';
+        return `<option value="${String(cam.deviceId || '').replace(/"/g, '&quot;')}" ${selected}>${label}</option>`;
+      }).join('');
+    } catch (_) {}
+  }
+
+  async function startCameraWithConstraints(videoConstraints) {
+    if (!global.document || !global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) {
+      return false;
+    }
     const video = global.document.getElementById('studio-camera-video');
     const statusEl = global.document.getElementById('studio-camera-status');
-    const inp = global.document.getElementById('studio-barcode-id');
 
-    if (modal) modal.classList.remove('hidden');
-
-    const hasMedia = Boolean(global.navigator && global.navigator.mediaDevices && global.navigator.mediaDevices.getUserMedia);
-    if (!hasMedia) {
-      if (statusEl) {
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = 'الكاميرا غير متاحة على هذا الجهاز؛ يمكنك إدخال الباركود أو توليد ترقيم متسلسل QRK.';
-      }
-      return;
+    if (barcodeStream && barcodeStream.getTracks) {
+      barcodeStream.getTracks().forEach(t => {
+        try { t.stop(); } catch (_) {}
+      });
+      barcodeStream = null;
+    }
+    if (barcodeScanTimer) {
+      clearInterval(barcodeScanTimer);
+      barcodeScanTimer = null;
     }
 
     try {
       barcodeStream = await global.navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
+        video: videoConstraints,
         audio: false
       });
       if (video) {
@@ -410,6 +508,11 @@
       }
       if (statusEl) statusEl.classList.add('hidden');
 
+      const trackSettings = barcodeStream.getVideoTracks && barcodeStream.getVideoTracks()[0] && barcodeStream.getVideoTracks()[0].getSettings
+        ? barcodeStream.getVideoTracks()[0].getSettings()
+        : {};
+      await populateCameraDeviceList(trackSettings.deviceId || '');
+
       if ('BarcodeDetector' in global) {
         const detector = new global.BarcodeDetector();
         barcodeScanTimer = setInterval(async () => {
@@ -417,23 +520,68 @@
           try {
             const codes = await detector.detect(video);
             if (codes && codes.length && codes[0].rawValue) {
-              const detected = String(codes[0].rawValue).trim();
-              if (inp) inp.value = detected;
-              syncSharedValues({ barcode: detected }, 'barcode_camera');
-              stopCameraScanner();
-              if (typeof global.showToast === 'function') {
-                global.showToast(`تم مسح الباركود: ${detected}`, 'success');
-              }
+              applyScannedBarcodeValue(String(codes[0].rawValue).trim());
             }
           } catch (_) {}
-        }, 450);
+        }, 400);
       }
+      return true;
     } catch (_) {
-      if (statusEl) {
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = 'تعذر الوصول للكاميرا؛ استخدم الإدخال اليدوي أو توليد QRK.';
-      }
+      return false;
     }
+  }
+
+  async function switchCameraDevice(deviceId) {
+    const statusEl = global.document && global.document.getElementById('studio-camera-status');
+    if (statusEl) {
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'جاري التبديل إلى الكاميرا المختارة...';
+    }
+    const constraints = deviceId
+      ? { deviceId: { exact: deviceId } }
+      : { facingMode: { ideal: 'environment' } };
+    const ok = await startCameraWithConstraints(constraints);
+    if (!ok && deviceId) {
+      await startCameraWithConstraints({ deviceId });
+    }
+  }
+
+  async function openCameraScanner(targetMode = 'inventory') {
+    barcodeTargetMode = targetMode === 'pos' ? 'pos' : 'inventory';
+    if (!global.document) return;
+    ensureBarcodeCameraModal();
+    const modal = global.document.getElementById('studio-camera-barcode-modal');
+    const statusEl = global.document.getElementById('studio-camera-status');
+    const manualInp = global.document.getElementById('studio-camera-manual-code');
+
+    if (manualInp) {
+      const existingVal = barcodeTargetMode === 'pos'
+        ? (global.document.getElementById('pos-studio-barcode-input')?.value || '')
+        : (global.document.getElementById('studio-barcode-id')?.value || '');
+      manualInp.value = existingVal;
+    }
+    if (statusEl) {
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'جاري طلب إذن وتشغيل الكاميرا...';
+    }
+    if (modal) modal.classList.remove('hidden');
+
+    let started = await startCameraWithConstraints({ facingMode: { ideal: 'environment' } });
+    if (!started) {
+      started = await startCameraWithConstraints(true);
+    }
+    if (!started && statusEl) {
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'الكاميرا غير متاحة أو لم يُمنح الإذن بعد؛ يمكنك إدخال الرمز يدوياً أو توليد QRK.';
+    }
+  }
+
+  async function scanBarcodeIntoInventory() {
+    await openCameraScanner('inventory');
+  }
+
+  async function scanBarcodeForPosCart() {
+    await openCameraScanner('pos');
   }
 
   async function captureOrUploadStudioAssets(tenantCode) {
@@ -536,11 +684,24 @@
     `;
   }
 
+  if (global.document && typeof global.document.addEventListener === 'function') {
+    global.document.addEventListener('DOMContentLoaded', function () {
+      if (typeof global.scanBarcodeForPosCart !== 'function') {
+        global.scanBarcodeForPosCart = scanBarcodeForPosCart;
+      }
+      if (typeof global.scanBarcodeIntoInventory !== 'function') {
+        global.scanBarcodeIntoInventory = scanBarcodeIntoInventory;
+      }
+    });
+  }
+
   global.ARAMKY_STUDIO = {
     isStudioEnabled,
     getActivePlan,
     setPlanMode,
     getStoreWhatsappNumber,
+    encryptUserToken,
+    getAramkyBaseDomain,
     buildStorefrontLinkWithAramky,
     buildItemWhatsappLink,
     syncSharedValues,
@@ -549,7 +710,11 @@
     close3dViewer,
     connectElectronicScale,
     applyScaleWeight,
+    openCameraScanner,
+    switchCameraDevice,
+    submitManualOrDetectedCode,
     scanBarcodeIntoInventory,
+    scanBarcodeForPosCart,
     generateManualBarcode,
     captureSnapshotToDoc,
     stopCameraScanner,
