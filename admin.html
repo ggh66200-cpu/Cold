@@ -27,6 +27,7 @@
     };
   </script>
   <style>
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       background: radial-gradient(circle at top right, rgba(212, 175, 55, 0.14), transparent 36%), #070a12;
       color: #f8fafc;
@@ -98,17 +99,17 @@
     </div>
   </div>
 
-  <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
+  <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6">
     <header class="glass-card rounded-3xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 rounded-2xl object-contain border border-gold/40 bg-darkbg" />
-        <div>
+      <div class="flex items-center gap-3.5 min-w-0">
+        <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 rounded-2xl object-contain border border-gold/40 bg-darkbg shrink-0" />
+        <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-lg sm:text-xl font-black gold-gradient-text">لوحة إدارة المشتركين والربط السحابي</h1>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">Gold OS</span>
             <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
           </div>
-          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، وربط Supabase</p>
+          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، أرقام الدعم والماستر، وربط Supabase</p>
         </div>
       </div>
 
@@ -259,10 +260,31 @@
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 class="text-base font-black text-gold flex items-center gap-2">
             <span>☁️</span>
-            <span>إعدادات الربط السحابي و Supabase</span>
+            <span>إعدادات الربط السحابي وبيانات الدعم والماستر</span>
           </h2>
           <span id="cloud-diag-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">جاهز</span>
         </div>
+
+        <form id="contact-config-form" class="bg-darkbg/95 border border-gold/30 rounded-2xl p-3.5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-gold">تعديل رقم الدعم وحساب الماستر في النظام:</span>
+            <span class="text-[10px] font-mono text-slate-400">07766083622 • 910400201646</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-emerald-300 font-bold mb-1">رقم الدعم الفني</label>
+              <input id="cfg-support-phone" type="tel" placeholder="07766083622" class="w-full bg-cardbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-bold mb-1">رقم / حساب الماستر</label>
+              <input id="cfg-master-card" type="text" placeholder="910400201646" class="w-full bg-cardbg border border-gold/40 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-gold outline-none" />
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="resetDefaultContactConfig()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-[11px] hover:bg-slate-700 cursor-pointer">استعادة الافتراضي</button>
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-gold text-slate-950 font-black text-[11px] hover:opacity-95 cursor-pointer">حفظ الدعم والماستر</button>
+          </div>
+        </form>
 
         <form id="cloud-config-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -595,6 +617,7 @@
         await CORE.pullSubscribersFromSupabase().catch(() => {});
       }
 
+      loadContactConfigForm();
       loadCloudConfigForm();
       setUserEntryMode(document.getElementById('sub-entry-mode')?.value || 'auto');
       setSubscriberActivePlan('mark');
@@ -633,6 +656,48 @@
       setAdminAuthenticated(true);
       showAdminToast('تم تسجيل الدخول إلى لوحة الإدارة بنجاح', 'success');
       await unlockAdminWorkspace();
+    });
+
+    function loadContactConfigForm() {
+      const cfg = CORE && typeof CORE.getContactConfig === 'function'
+        ? CORE.getContactConfig()
+        : { supportPhone: '07766083622', masterCardNumber: '910400201646' };
+      const spInp = document.getElementById('cfg-support-phone');
+      const mcInp = document.getElementById('cfg-master-card');
+      if (spInp) spInp.value = cfg.supportPhone || '07766083622';
+      if (mcInp) mcInp.value = cfg.masterCardNumber || '910400201646';
+    }
+
+    function resetDefaultContactConfig() {
+      if (!hasPrivilegedAdminAccess() || !CORE || typeof CORE.saveContactConfig !== 'function') return;
+      const def = CORE.saveContactConfig({
+        supportPhone: '07766083622',
+        supportWhatsapp: '9647766083622',
+        masterCardNumber: '910400201646'
+      });
+      loadContactConfigForm();
+      showAdminToast(`تمت الاستعادة: دعم ${def.supportPhone} • ماستر ${def.masterCardNumber}`, 'success');
+    }
+
+    document.getElementById('contact-config-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!hasPrivilegedAdminAccess()) {
+        showAdminToast('صلاحية التعديل مخصصة للحساب المعتمد فقط', 'error');
+        return;
+      }
+      const spVal = (document.getElementById('cfg-support-phone')?.value || '').trim();
+      const mcVal = (document.getElementById('cfg-master-card')?.value || '').trim();
+      if (!spVal || !mcVal) {
+        showAdminToast('يرجى إدخال رقم الدعم وحساب الماستر', 'warning');
+        return;
+      }
+      const saved = CORE.saveContactConfig({
+        supportPhone: spVal,
+        supportWhatsapp: spVal,
+        masterCardNumber: mcVal
+      });
+      loadContactConfigForm();
+      showAdminToast(`تم حفظ رقم الدعم (${saved.supportPhone}) وحساب الماستر (${saved.masterCardNumber})`, 'success');
     });
 
     function getSubscribersListSafe() {
