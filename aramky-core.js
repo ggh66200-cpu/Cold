@@ -1,11 +1,10 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.8.0';
+  const CORE_VERSION = '29.7.0';
   const DEFAULT_SUPPORT_PHONE = '07766083622';
   const DEFAULT_SUPPORT_WHATSAPP = '9647766083622';
   const DEFAULT_MASTER_CARD_NUMBER = '910400201646';
-  const DEFAULT_ARAMKY_DOMAIN = 'aramky.com';
   const AUTH_SALT = 'ARAMKY_GOLD_OS_V28_SECURE_SALT';
   const STUDIO_BUCKET = 'studio-assets';
 
@@ -146,40 +145,13 @@
     return `aramky_cust_ledger_${cleanTenant}_${cleanCust}`;
   }
 
-  function encryptUserRef(code) {
-    const str = String(code || '').trim().toUpperCase();
-    if (!str) return 'aramky-guest';
-    const digest = computeDigestSync(str).replace(/^fnv1a64_/, '');
-    try {
-      const b64 = btoa(unescape(encodeURIComponent(`aramky:${str}`)))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=/g, '');
-      return `aramky-${digest.slice(0, 8)}-${b64}`;
-    } catch (_) {
-      return `aramky-${digest}`;
-    }
-  }
-
-  function decryptUserRef(ref) {
-    const raw = String(ref || '').trim();
-    if (!raw) return '';
-    const withoutPrefix = raw.toLowerCase().startsWith('aramky-') ? raw.slice(7) : raw;
-    const parts = withoutPrefix.split('-');
-    const encodedPart = parts.length > 1 ? parts.slice(1).join('-') : withoutPrefix;
-    try {
-      const stdB64 = encodedPart.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = stdB64.padEnd(stdB64.length + ((4 - (stdB64.length % 4)) % 4), '=');
-      const decoded = decodeURIComponent(escape(atob(padded))).trim();
-      const clean = decoded.toLowerCase().startsWith('aramky:') ? decoded.slice(7).trim().toUpperCase() : decoded.toUpperCase();
-      return /^[A-Z0-9_-]{2,32}$/.test(clean) ? clean : clean;
-    } catch (_) {
-      return decodeCatalogRef(raw);
-    }
-  }
-
   function encodeCatalogRef(code) {
-    return encryptUserRef(code);
+    const str = String(code || '').trim().toUpperCase();
+    try {
+      return 'aramky-' + btoa(unescape(encodeURIComponent(str))).replace(/=/g, '');
+    } catch (_) {
+      return `aramky-${str}`;
+    }
   }
 
   function decodeCatalogRef(ref) {
@@ -187,11 +159,9 @@
     if (!raw) return '';
     const clean = raw.toLowerCase().startsWith('aramky-') ? raw.slice(7) : raw;
     try {
-      const stdB64 = clean.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = stdB64.padEnd(stdB64.length + ((4 - (stdB64.length % 4)) % 4), '=');
-      const decoded = decodeURIComponent(escape(atob(padded))).trim();
-      const norm = decoded.toLowerCase().startsWith('aramky:') ? decoded.slice(7).trim().toUpperCase() : decoded.toUpperCase();
-      return /^[A-Z0-9_-]{2,32}$/.test(norm) ? norm : norm;
+      const padded = clean.padEnd(clean.length + ((4 - (clean.length % 4)) % 4), '=');
+      const decoded = decodeURIComponent(escape(atob(padded))).trim().toUpperCase();
+      return /^[A-Z0-9_-]{2,32}$/.test(decoded) ? decoded : clean.toUpperCase();
     } catch (_) {
       return clean.toUpperCase();
     }
@@ -369,18 +339,6 @@
             done = Boolean(res && res.ok);
           } else if (task.kind === 'subscriber' && task.subscriber) {
             done = Boolean(await syncSubscriberToSupabase(task.subscriber));
-          } else if (task.kind === 'ledger' && task.storeCode && task.entry) {
-            done = Boolean(await syncLedgerEntryToSupabase(task.storeCode, task.entry));
-          } else if (task.kind === 'contact_config' || task.kind === 'barcode_seq') {
-            const activeCode = task.tenantCode || getActiveSubscriberSession() || 'ARAMKY';
-            const localKey = getTenantDataKey(activeCode);
-            const latestLocal = readSecureStorage(localKey, `TENANT_${activeCode}`, null);
-            if (latestLocal) {
-              const res = await syncTenantToSupabase(activeCode, latestLocal);
-              done = Boolean(res && res.ok);
-            } else {
-              done = true;
-            }
           } else {
             done = true;
           }
@@ -665,6 +623,10 @@
     const phoneOk = isMasterPhone(phone);
     const passOk = verifyAdminPassword(pass);
     return Boolean(codeOk && phoneOk && passOk);
+  }
+
+  function verifyAdminCredentials(code, phone, pass) {
+    return verifyMasterAdminCredentials(code, phone, pass);
   }
 
   function getActiveSubscriberSession() {
@@ -971,13 +933,11 @@
 
   function getContactInfo() {
     const cfg = getContactConfig();
-    const cloud = getCloudConfig();
     return {
       masterCardNumber: cfg.masterCardNumber,
       supportPhone: cfg.supportPhone,
       whatsappNumber: cfg.supportWhatsapp,
-      whatsappUrl: `https://wa.me/${cfg.supportWhatsapp}`,
-      aramkyDomain: cloud.aramkyDomain || DEFAULT_ARAMKY_DOMAIN
+      whatsappUrl: `https://wa.me/${cfg.supportWhatsapp}`
     };
   }
 
@@ -1170,14 +1130,6 @@
     };
   }
 
-  function sanitizeBrandDomain(rawDomain) {
-    const cleaned = String(rawDomain || '')
-      .trim()
-      .replace(/^https?:\/\//i, '')
-      .replace(/\/+$/, '');
-    return cleaned || DEFAULT_ARAMKY_DOMAIN;
-  }
-
   function getCloudConfig() {
     const saved = readSecureStorage(KEYS.cloudConfig, 'CLOUD_CFG', {});
     const envUrl = String(global.ARAMKY_SUPABASE_URL || global.SUPABASE_URL || '').trim();
@@ -1185,30 +1137,24 @@
     const envTable = String(global.ARAMKY_SUPABASE_TABLE || TABLES.storesData).trim();
     const envRender = String(global.ARAMKY_RENDER_URL || '').trim();
     const envBucket = String(global.ARAMKY_STUDIO_BUCKET || STUDIO_BUCKET).trim();
-    const envDomain = String((saved && (saved.aramkyDomain || saved.customDomain)) || global.ARAMKY_CUSTOM_DOMAIN || DEFAULT_ARAMKY_DOMAIN).trim();
 
     return {
       supabaseUrl: String((saved && saved.supabaseUrl) || envUrl || '').trim().replace(/\/+$/, ''),
       supabaseKey: String((saved && saved.supabaseKey) || envKey || '').trim(),
       supabaseTable: String((saved && saved.supabaseTable) || envTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((saved && saved.renderApiBase) || envRender || '').trim().replace(/\/+$/, ''),
-      studioBucket: String((saved && saved.studioBucket) || envBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET,
-      aramkyDomain: sanitizeBrandDomain(envDomain)
+      studioBucket: String((saved && saved.studioBucket) || envBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
     };
   }
 
   function saveCloudConfig(cfg) {
     const prev = getCloudConfig();
-    const rawDomain = (cfg && (cfg.aramkyDomain !== undefined ? cfg.aramkyDomain : cfg.customDomain)) !== undefined
-      ? (cfg.aramkyDomain !== undefined ? cfg.aramkyDomain : cfg.customDomain)
-      : prev.aramkyDomain;
     const next = {
       supabaseUrl: String((cfg && cfg.supabaseUrl) !== undefined ? cfg.supabaseUrl : prev.supabaseUrl).trim().replace(/\/+$/, ''),
       supabaseKey: String((cfg && cfg.supabaseKey) !== undefined ? cfg.supabaseKey : prev.supabaseKey).trim(),
       supabaseTable: String((cfg && cfg.supabaseTable) || prev.supabaseTable || TABLES.storesData).trim() || TABLES.storesData,
       renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, ''),
-      studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET,
-      aramkyDomain: sanitizeBrandDomain(rawDomain)
+      studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
     };
     return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
   }
@@ -1296,11 +1242,10 @@
       supabaseKey: resolvedKey,
       supabaseTable: resolvedTable,
       renderApiBase: cfg.renderApiBase || base,
-      studioBucket: cfg.studioBucket || STUDIO_BUCKET,
-      aramkyDomain: sanitizeBrandDomain(remote.aramkyDomain || cfg.aramkyDomain || DEFAULT_ARAMKY_DOMAIN)
+      studioBucket: cfg.studioBucket || STUDIO_BUCKET
     };
 
-    if (merged.supabaseUrl || merged.supabaseKey || merged.aramkyDomain) {
+    if (merged.supabaseUrl || merged.supabaseKey) {
       saveCloudConfig(merged);
     }
     return merged;
@@ -1400,8 +1345,7 @@
       return { ok: false, url: typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '', reason: 'invalid_asset' };
     }
 
-    const encryptedFolder = encryptUserRef(cleanCode);
-    const filePath = `${encryptedFolder}/aramky_${kind}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
+    const filePath = `${cleanCode}/${kind}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
 
     if (isSupabaseReady()) {
       try {
@@ -1641,7 +1585,8 @@
   }
 
   async function syncLedgerEntryToSupabase(storeCode, entry) {
-    if (!entry) return false;
+    if (!isSupabaseReady() || !entry) return false;
+    const cfg = getCloudConfig();
     const cleanStore = String(storeCode || '').trim().toUpperCase();
     if (!cleanStore) return false;
     const body = {
@@ -1653,37 +1598,14 @@
       total_amount: Number(entry.amount !== undefined ? entry.amount : (entry.total_amount || 0)) || 0,
       created_at: entry.isoDate || new Date().toISOString()
     };
-
-    if (!isSupabaseReady()) {
-      enqueueOfflineSyncTask({
-        kind: 'ledger',
-        storeCode: cleanStore,
-        entry
-      });
-      return false;
-    }
-
-    const cfg = getCloudConfig();
     try {
       const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${TABLES.ledger}`, {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, { 'Prefer': 'return=representation' }),
         body: JSON.stringify(body)
       });
-      if (!res.ok) {
-        enqueueOfflineSyncTask({
-          kind: 'ledger',
-          storeCode: cleanStore,
-          entry
-        });
-      }
       return res.ok;
     } catch (_) {
-      enqueueOfflineSyncTask({
-        kind: 'ledger',
-        storeCode: cleanStore,
-        entry
-      });
       return false;
     }
   }
@@ -1744,44 +1666,6 @@
             cloudUpdatedAt = rows[0].updated_at || '';
           }
         }
-      } else if (tableName === TABLES.subscribers) {
-        const res = await fetch(
-          `${cfg.supabaseUrl}/rest/v1/${encodedTable}?code=eq.${encodeURIComponent(cleanCode)}&select=code,name,phone,expires_date,active,created_at&limit=1`,
-          { method: 'GET', headers: getSupabaseHeaders(cfg) }
-        );
-        if (res.ok) {
-          const rows = await res.json();
-          if (Array.isArray(rows) && rows[0]) {
-            const subRow = rows[0];
-            const rowPhone = extractPhone(subRow) || extractPhone(localPayload) || '';
-            cloudPayload = Object.assign({}, localPayload || {}, {
-              code: cleanCode,
-              phone: rowPhone,
-              status: subRow.active === false ? 'متوقف' : 'نشط',
-              expiryDate: subRow.expires_date ? String(subRow.expires_date).slice(0, 10) : ((localPayload && localPayload.expiryDate) || ''),
-              store: Object.assign({}, (localPayload && localPayload.store) || {}, {
-                name: subRow.name || (localPayload && localPayload.store && localPayload.store.name) || cleanCode,
-                phone: rowPhone
-              })
-            });
-          }
-        }
-      } else if (tableName === TABLES.ledger) {
-        const ledgerRows = await pullCustomerLedgerFromSupabase(cleanCode);
-        if (ledgerRows.length) {
-          cloudPayload = Object.assign({}, localPayload || {}, {
-            code: cleanCode,
-            debts: ledgerRows.map(r => ({
-              id: r.id,
-              customer: r.customer_name || 'زبون',
-              phone: r.customer_phone || '',
-              type: r.tx_type || 'يطلبهم أموال زيادة (+)',
-              amount: Number(r.total_amount || 0),
-              notes: r.tx_details || '',
-              date: r.created_at ? new Date(r.created_at).toLocaleString('ar-IQ') : new Date().toLocaleString('ar-IQ')
-            }))
-          });
-        }
       }
 
       if (cloudPayload) {
@@ -1790,16 +1674,6 @@
         const baseObj = cloudTime >= localTime
           ? Object.assign({}, localPayload || {}, cloudPayload)
           : Object.assign({}, cloudPayload, localPayload || {});
-
-        if (cloudTime >= localTime && Array.isArray(cloudPayload.inventory) && cloudPayload.inventory.length) {
-          baseObj.inventory = cloudPayload.inventory;
-        }
-        if (cloudTime >= localTime && Array.isArray(cloudPayload.debts) && cloudPayload.debts.length) {
-          baseObj.debts = cloudPayload.debts;
-        }
-        if (cloudTime >= localTime && Array.isArray(cloudPayload.logs) && cloudPayload.logs.length) {
-          baseObj.logs = cloudPayload.logs;
-        }
 
         const subMatch = getSubscribersMaster().find(s => String(s.code || '').trim().toUpperCase() === cleanCode);
         const bestPhone = extractPhone(cloudPayload) || (subMatch && extractPhone(subMatch)) || extractPhone(localPayload) || '';
@@ -1813,332 +1687,120 @@
             : (cloudPayload.can_switch !== undefined ? cloudPayload.can_switch : (subMatch && subMatch.can_switch !== undefined ? subMatch.can_switch : (localPayload && localPayload.can_switch)))
         );
 
-        baseObj.phone = bestPhone;
-        baseObj.whatsapp_number = bestWhatsapp;
-        baseObj.active_plan = bestPlan;
-        baseObj.can_switch = bestCanSwitch;
-        baseObj.store = Object.assign({}, baseObj.store || {}, {
+        const merged = normalizeTenantPayload(Object.assign({}, baseObj, {
           phone: bestPhone,
-          whatsapp_number: bestWhatsapp
-        });
-        baseObj.updatedAt = (localPayload && localPayload.updatedAt && localTime > cloudTime)
-          ? localPayload.updatedAt
-          : (cloudUpdatedAt || (cloudPayload && cloudPayload.updatedAt) || (localPayload && localPayload.updatedAt) || new Date().toISOString());
-
-        const normalized = normalizeTenantPayload(baseObj, cleanCode);
-        writeSecureStorage(localKey, normalized, `TENANT_${cleanCode}`);
-        syncAdminUiVisibility();
-        return normalized;
+          whatsapp_number: bestWhatsapp,
+          active_plan: bestPlan,
+          can_switch: bestCanSwitch,
+          updatedAt: cloudTime >= localTime ? (cloudUpdatedAt || cloudPayload.updatedAt || new Date().toISOString()) : ((localPayload && localPayload.updatedAt) || new Date().toISOString())
+        }), cleanCode);
+        writeSecureStorage(localKey, merged, `TENANT_${cleanCode}`);
+        return merged;
       }
-
       return normalizeTenantPayload(localPayload, cleanCode);
     } catch (_) {
       return normalizeTenantPayload(localPayload, cleanCode);
     }
   }
 
-  async function syncTenantToSupabase(code, payload) {
-    const cleanCode = String(code || '').trim().toUpperCase();
-    if (!cleanCode) return { ok: false, reason: 'missing_code' };
-    const normalized = normalizeTenantPayload(payload, cleanCode);
-    const stamp = normalized.updatedAt || new Date().toISOString();
+  async function syncTenantToSupabase(code, dataObj) {
+    const cleanCode = String(code || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
+    const stamp = new Date().toISOString();
+    const normalized = normalizeTenantPayload(Object.assign({}, dataObj || {}, { code: cleanCode, updatedAt: stamp }), cleanCode);
+    writeSecureStorage(getTenantDataKey(cleanCode), normalized, `TENANT_${cleanCode}`);
 
+    if (!isSupabaseReady()) {
+      enqueueOfflineSyncTask({
+        kind: 'tenant_data',
+        tenantCode: cleanCode,
+        payload: normalized,
+        updatedAt: stamp
+      });
+      return { ok: false, offline: true };
+    }
+
+    const cfg = getCloudConfig();
+    const tableName = cfg.supabaseTable || TABLES.storesData;
+    try {
+      const rowObj = buildStoresDataRow(cleanCode, normalized, stamp);
+      const res = await postStoresDataRowWithColumnFallback(cfg, tableName, rowObj);
+      if (!res.ok) {
+        enqueueOfflineSyncTask({
+          kind: 'tenant_data',
+          tenantCode: cleanCode,
+          payload: normalized,
+          updatedAt: stamp
+        });
+        return { ok: false, status: res.status };
+      }
+      return { ok: true };
+    } catch (_) {
+      enqueueOfflineSyncTask({
+        kind: 'tenant_data',
+        tenantCode: cleanCode,
+        payload: normalized,
+        updatedAt: stamp
+      });
+      return { ok: false, offline: true };
+    }
+  }
+
+  function loadTenantData(code) {
+    const cleanCode = String(code || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
+    const raw = readSecureStorage(getTenantDataKey(cleanCode), `TENANT_${cleanCode}`, null);
+    return normalizeTenantPayload(raw, cleanCode);
+  }
+
+  function saveTenantData(code, dataObj) {
+    const cleanCode = String(code || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
+    const normalized = normalizeTenantPayload(Object.assign({}, dataObj || {}, {
+      code: cleanCode,
+      updatedAt: new Date().toISOString()
+    }), cleanCode);
+    return writeSecureStorage(getTenantDataKey(cleanCode), normalized, `TENANT_${cleanCode}`);
+  }
+
+  function queueOrSyncTenant(code, dataObj) {
+    const cleanCode = String(code || getActiveSubscriberSession() || 'ARAMKY').trim().toUpperCase();
+    const normalized = normalizeTenantPayload(Object.assign({}, dataObj || {}, {
+      code: cleanCode,
+      updatedAt: new Date().toISOString()
+    }), cleanCode);
+    writeSecureStorage(getTenantDataKey(cleanCode), normalized, `TENANT_${cleanCode}`);
     enqueueOfflineSyncTask({
       kind: 'tenant_data',
       tenantCode: cleanCode,
       payload: normalized,
-      updatedAt: stamp
+      updatedAt: normalized.updatedAt
     });
-
-    if (!isSupabaseReady()) return { ok: false, reason: 'cloud_not_configured', queuedOffline: true };
-    const cfg = getCloudConfig();
-    const tableName = cfg.supabaseTable || TABLES.storesData;
-    const isStoresDataTable = tableName === TABLES.storesData;
-    const isSubscribersTable = tableName === TABLES.subscribers;
-    const isLedgerTable = tableName === TABLES.ledger;
-
-    let bodyPayload = {
-      code: cleanCode,
-      data: normalized,
-      updated_at: stamp
-    };
-
-    if (isStoresDataTable) {
-      bodyPayload = buildStoresDataRow(cleanCode, normalized, stamp, {
-        active_plan: normalized.active_plan,
-        can_switch: normalized.can_switch,
-        whatsapp_number: normalized.whatsapp_number
-      });
-      try {
-        const res = await postStoresDataRowWithColumnFallback(cfg, tableName, bodyPayload);
-        if (!res.ok) {
-          return { ok: false, status: res.status, reason: 'http_error', queuedOffline: true };
-        }
-        const verifiedAt = new Date().toISOString();
-        const q = getOfflineSyncQueue().filter(item => item && item.id !== `tenant_data_${cleanCode}`);
-        saveOfflineSyncQueue(q);
-        return { ok: true, verifiedAt, updatedAt: stamp };
-      } catch (err) {
-        return { ok: false, reason: (err && err.message) || 'network_error', queuedOffline: true };
-      }
+    if (isSupabaseReady() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      syncTenantToSupabase(cleanCode, normalized).catch(() => {});
     }
-
-    let conflictCol = 'code';
-    if (isSubscribersTable) {
-      conflictCol = 'code';
-      bodyPayload = {
-        code: cleanCode,
-        name: normalized.store && normalized.store.name ? normalized.store.name : cleanCode,
-        phone: extractPhone(normalized),
-        expires_date: normalized.expiryDate || null,
-        active: String(normalized.status || 'نشط') !== 'متوقف',
-        created_at: stamp
-      };
-    } else if (isLedgerTable) {
-      const latest = normalized.debts && normalized.debts[0];
-      if (!latest) return { ok: true, verifiedAt: stamp };
-      const synced = await syncLedgerEntryToSupabase(cleanCode, latest);
-      return { ok: synced, verifiedAt: synced ? stamp : '' };
-    }
-
-    try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${encodeURIComponent(tableName)}?on_conflict=${conflictCol}`, {
-        method: 'POST',
-        headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify(bodyPayload)
-      });
-      if (!res.ok) {
-        return { ok: false, status: res.status, reason: 'http_error', queuedOffline: true };
-      }
-      const verifiedAt = new Date().toISOString();
-      const q = getOfflineSyncQueue().filter(item => item && item.id !== `tenant_data_${cleanCode}`);
-      saveOfflineSyncQueue(q);
-      return { ok: true, verifiedAt, updatedAt: stamp };
-    } catch (err) {
-      return { ok: false, reason: (err && err.message) || 'network_error', queuedOffline: true };
-    }
-  }
-
-  async function verifyCustomerRecordOnServer(code, customerName, customerPhone) {
-    const cleanCode = String(code || '').trim().toUpperCase();
-    const cleanName = String(customerName || '').trim();
-    const cleanPhone = normalizePhoneNumber(customerPhone || '');
-    const localKey = getTenantDataKey(cleanCode);
-    const localData = normalizeTenantPayload(readSecureStorage(localKey, `TENANT_${cleanCode}`, {}), cleanCode);
-
-    let remoteVerified = false;
-    let pulledData = localData;
-    if (isSupabaseReady() && cleanCode) {
-      pulledData = await pullTenantFromSupabase(cleanCode);
-      remoteVerified = Boolean(pulledData);
-    }
-
-    const matchEntry = (pulledData.debts || []).find(d =>
-      String(d.customer || '').trim().toLowerCase() === cleanName.toLowerCase() &&
-      (!cleanPhone || normalizePhoneNumber(d.phone || '') === cleanPhone)
-    );
-    const dirEntry = (pulledData.customersDirectory || []).find(c =>
-      String(c.customer || '').trim().toLowerCase() === cleanName.toLowerCase() &&
-      (!cleanPhone || normalizePhoneNumber(c.phone || '') === cleanPhone)
-    );
-
-    const lastNote = (matchEntry && matchEntry.notes) || (dirEntry && dirEntry.lastNote) || '';
-    const lastSavedAt = (matchEntry && (matchEntry.updatedAt || matchEntry.date)) || (dirEntry && dirEntry.lastUpdatedAt) || pulledData.updatedAt || '';
-
-    return {
-      ok: true,
-      remoteVerified,
-      customer: cleanName,
-      phone: cleanPhone,
-      lastNote,
-      lastSavedAt,
-      verifiedAt: new Date().toISOString(),
-      payload: pulledData
-    };
-  }
-
-  async function testSupabaseConnection() {
-    const cfg = getCloudConfig();
-    if (!cfg.supabaseUrl || !cfg.supabaseKey) {
-      return { ok: false, message: 'يرجى إدخال Supabase URL و Anon Key أولاً' };
-    }
-    const tableName = cfg.supabaseTable || TABLES.storesData;
-    const table = encodeURIComponent(tableName);
-    let selectCol = 'code';
-    if (tableName === TABLES.storesData) selectCol = 'tenant_code';
-    else if (tableName === TABLES.ledger) selectCol = 'store_code';
-
-    try {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${table}?select=${selectCol}&limit=1`, {
-        method: 'GET',
-        headers: getSupabaseHeaders(cfg)
-      });
-      if (res.ok) {
-        return { ok: true, message: `الاتصال بجدول ${tableName} ناجح` };
-      }
-      const errText = await res.text().catch(() => '');
-      return { ok: false, message: `فشل الاتصال (${res.status}): ${errText.slice(0, 140) || 'تحقق من اسم الجدول والصلاحيات'}` };
-    } catch (err) {
-      return { ok: false, message: `تعذر الوصول إلى Supabase: ${err && err.message ? err.message : 'خطأ شبكة'}` };
-    }
-  }
-
-  function applyImageFallback(img, _variant) {
-    if (!img) return;
-    if (img.dataset.fallbackApplied === '1') return;
-    img.dataset.fallbackApplied = '1';
-    img.src = 'icon.png';
-  }
-
-  function filesToDataUrls(fileList, options) {
-    const opts = Object.assign({ maxWidth: 1024, maxHeight: 1024, quality: 0.78 }, options || {});
-    const files = Array.from(fileList || []);
-    return Promise.all(files.map(file => new Promise(resolve => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rawUrl = String(reader.result || '');
-        if (!rawUrl.startsWith('data:image/')) {
-          resolve(rawUrl || null);
-          return;
-        }
-        const img = new Image();
-        img.onload = () => {
-          let w = img.width || opts.maxWidth;
-          let h = img.height || opts.maxHeight;
-          const ratio = Math.min(opts.maxWidth / w, opts.maxHeight / h, 1);
-          w = Math.max(1, Math.round(w * ratio));
-          h = Math.max(1, Math.round(h * ratio));
-          try {
-            const canvas = global.document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', opts.quality));
-          } catch (_) {
-            resolve(rawUrl);
-          }
-        };
-        img.onerror = () => resolve(rawUrl);
-        img.src = rawUrl;
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    }))).then(list => list.filter(Boolean));
-  }
-
-  function renderGalleryThumbnails(container, images, config) {
-    if (!container) return;
-    const cfg = Object.assign({ onRemoveFn: null }, config || {});
-    const arr = Array.isArray(images) ? images : [];
-    if (!arr.length) {
-      container.innerHTML = '<span class="text-slate-500 text-[11px]">لا توجد صور مرفقة حالياً.</span>';
-      return;
-    }
-    container.innerHTML = arr.map((src, idx) => `
-      <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-gold/40 bg-darkbg">
-        <img src="${src}" class="w-full h-full object-contain">
-        ${cfg.onRemoveFn
-          ? `<button type="button" onclick="${cfg.onRemoveFn}(${idx})" class="absolute top-0.5 left-0.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center">✕</button>`
-          : ''}
-      </div>
-    `).join('');
-  }
-
-  function openLightbox(src, title, opts) {
-    const modal = global.document.getElementById('image-lightbox-modal');
-    const img = global.document.getElementById('lightbox-img');
-    const lbl = global.document.getElementById('lightbox-title');
-    if (!modal || !img) return;
-    delete img.dataset.fallbackApplied;
-    img.onerror = () => applyImageFallback(img, (opts && opts.fallbackVariant) || 'logo');
-    img.style.objectFit = 'contain';
-    img.src = src || 'icon.png';
-    if (lbl) lbl.textContent = title || 'معاينة الصورة';
-    modal.classList.remove('hidden');
-  }
-
-  function closeLightbox(modalId) {
-    const el = global.document.getElementById(modalId || 'image-lightbox-modal');
-    if (el) el.classList.add('hidden');
-  }
-
-  function printReceiptOnly(widthMm, copiesCount) {
-    const modalBox = global.document.querySelector('#invoice-modal > div');
-    const printableArea = global.document.getElementById('invoice-printable-area');
-    const dupContainer = global.document.getElementById('invoice-duplicate-copies');
-    const copies = Math.max(1, Math.min(2, Number(copiesCount || 1)));
-
-    if (modalBox) {
-      modalBox.style.maxWidth = Number(widthMm) === 58 ? '22rem' : '32rem';
-    }
-    if (dupContainer && printableArea) {
-      if (copies === 2) {
-        dupContainer.innerHTML = `
-          <div class="border-t-2 border-dashed border-slate-400 my-5 pt-4 text-center text-[11px] font-bold text-slate-600">
-            --- نسخة ثانية (مكرر الفاتورة) • ARAMKY | أرامكي للحلول الرقمية ---
-          </div>
-          ${printableArea.innerHTML}
-        `;
-        dupContainer.classList.remove('hidden');
-      } else {
-        dupContainer.innerHTML = '';
-        dupContainer.classList.add('hidden');
-      }
-    }
-    global.print();
-    setTimeout(() => {
-      if (dupContainer) {
-        dupContainer.innerHTML = '';
-        dupContainer.classList.add('hidden');
-      }
-    }, 600);
-  }
-
-  if (global.addEventListener) {
-    global.addEventListener('online', function () {
-      flushOfflineSyncQueue().then(res => {
-        if (res && res.syncedCount > 0 && typeof global.showToast === 'function') {
-          global.showToast(`تمت مزامنة ${res.syncedCount} تحديث محلي تلقائياً`, 'success');
-        }
-      }).catch(() => {});
-    });
-  }
-
-  if (global.document && typeof global.document.addEventListener === 'function') {
-    global.document.addEventListener('DOMContentLoaded', function () {
-      syncAdminUiVisibility();
-      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        flushOfflineSyncQueue().catch(() => {});
-      }
-    });
   }
 
   global.ARAMKY_CORE = {
-    version: CORE_VERSION,
-    studioBucket: STUDIO_BUCKET,
-    defaultAramkyDomain: DEFAULT_ARAMKY_DOMAIN,
-    keys: KEYS,
-    tables: TABLES,
-    supportPhone: DEFAULT_SUPPORT_PHONE,
-    whatsappNumber: DEFAULT_SUPPORT_WHATSAPP,
-    masterCardNumber: DEFAULT_MASTER_CARD_NUMBER,
-    adminDigests: MASTER_ADMIN_DIGESTS,
-    computeDigestSync,
-    computeSha256Hex,
+    CORE_VERSION,
+    DEFAULT_SUPPORT_PHONE,
+    DEFAULT_SUPPORT_WHATSAPP,
+    DEFAULT_MASTER_CARD_NUMBER,
+    STUDIO_BUCKET,
+    MASTER_ADMIN_DIGESTS,
+    MASTER_ADMIN_FINGERPRINT,
+    OWNER_STORE_DEFAULTS,
+    MERCHANT_STORE_DEFAULTS,
+    TABLES,
+    KEYS,
     safeJsonParse,
     readSecureStorage,
     writeSecureStorage,
+    computeDigestSync,
+    computeSha256Hex,
     getTenantDataKey,
     getCustomerLedgerKey,
-    encryptUserRef,
-    decryptUserRef,
     encodeCatalogRef,
     decodeCatalogRef,
     normalizePhoneNumber,
     normalizeWhatsappNumber,
-    extractPhone,
-    extractWhatsappNumber,
     getContactConfig,
     saveContactConfig,
     getNextSequentialBarcode,
@@ -2148,39 +1810,47 @@
     enqueueOfflineSyncTask,
     flushOfflineSyncQueue,
     normalizePlanType,
-    normalizeCustomerDirectory,
-    normalizeTenantPayload,
+    extractPhone,
+    extractWhatsappNumber,
+    isMasterCode,
+    isMasterPhone,
+    getStoreDefaultsForCode,
     getSupportedKaratsList,
     normalizeGoldCondition,
     calculateUsd100Split,
     formatUsd100BreakdownLabel,
+    normalizeCustomerDirectory,
+    normalizeTenantPayload,
     getAdminConfig,
     saveAdminConfig,
     verifyAdminPassword,
     verifyMasterAdminCredentials,
-    isMasterCode,
-    isMasterPhone,
+    verifyAdminCredentials,
+    getActiveSubscriberSession,
+    listStoredTenantCodes,
     isMasterAdminAccountActive,
+    clearAdminSessionFlags,
     setAdminSession,
     setAdminSessionActive,
     hasAdminSession,
     isAdminSessionActive,
-    getActiveSubscriberSession,
-    listStoredTenantCodes,
     setActiveSubscriberSession,
     syncAdminUiVisibility,
     getDeletedSubscribersMap,
+    saveDeletedSubscribersMap,
     markSubscriberDeleted,
     clearDeletedSubscriberMark,
     isSubscriberDeleted,
     getTenantsRegistry,
     saveTenantsRegistry,
+    normalizeSubscriberEntry,
     getSubscribersMaster,
     saveSubscribersMaster,
     authenticateSubscriber,
     isSubscriptionExpired,
     getContactInfo,
     buildStoreWhatsappUrl,
+    getTicketSignature,
     pushSupportTicketToAdmin,
     getAdminSupportTickets,
     saveAdminSupportTickets,
@@ -2188,22 +1858,20 @@
     getCloudConfig,
     saveCloudConfig,
     isSupabaseReady,
+    getSupabaseHeaders,
     hydrateCloudConfigFromServer,
+    buildStoresDataRow,
+    postStoresDataRowWithColumnFallback,
     uploadAssetToStudioBucket,
-    pullTenantFromSupabase,
-    syncTenantToSupabase,
-    pullSubscribersFromSupabase,
     syncSubscriberToSupabase,
     deleteSubscriberFromSupabase,
-    pullCustomerLedgerFromSupabase,
+    pullSubscribersFromSupabase,
     syncLedgerEntryToSupabase,
-    verifyCustomerRecordOnServer,
-    testSupabaseConnection,
-    applyImageFallback,
-    filesToDataUrls,
-    renderGalleryThumbnails,
-    openLightbox,
-    closeLightbox,
-    printReceiptOnly
+    pullCustomerLedgerFromSupabase,
+    pullTenantFromSupabase,
+    syncTenantToSupabase,
+    loadTenantData,
+    saveTenantData,
+    queueOrSyncTenant
   };
 })(window);
