@@ -158,7 +158,7 @@ button, a, [role="button"] { touch-action: manipulation; min-height: 40px; }
     <div class="relative z-10 space-y-3 text-right text-xs bg-darkbg/70 p-4 rounded-2xl border border-gold/25">
       <div>
         <label id="i18n-login-code-label" class="text-amber-300 font-bold block mb-1 flex items-center gap-1.5"><i class="fa-solid fa-crown text-gold text-[11px]"></i> معرف الحساب / الكود</label>
-        <input type="text" id="login-tenant-code" placeholder="أدخل كود الحساب (أو ARAMKY للأدمن)" class="w-full bg-darkbg border border-gold/40 focus:border-gold rounded-2xl p-3.5 text-center font-mono text-gold font-black uppercase outline-none shadow-inner">
+        <input type="text" id="login-tenant-code" placeholder="أدخل كود الحساب" class="w-full bg-darkbg border border-gold/40 focus:border-gold rounded-2xl p-3.5 text-center font-mono text-gold font-black uppercase outline-none shadow-inner">
       </div>
       <div>
         <label id="i18n-login-phone-label" class="text-emerald-300 font-bold block mb-1 flex items-center gap-1.5"><i class="fa-solid fa-phone text-emerald-400 text-[11px]"></i> رقم الهاتف المرتبط بالحساب</label>
@@ -209,25 +209,6 @@ button, a, [role="button"] { touch-action: manipulation; min-height: 40px; }
       </button>
     </div>
     <button type="button" onclick="closeLuxuryKaratPickerModal()" class="w-full bg-slate-800 text-slate-300 py-3 rounded-2xl text-xs font-bold">إغلاق</button>
-  </div>
-</div>
-
-<div id="admin-secret-modal" class="fixed inset-0 modal-overlay z-[320] flex items-center justify-center hidden p-4">
-  <div class="luxury-modal-card p-6 rounded-3xl w-full max-w-sm space-y-4 shadow-2xl text-center">
-    <div class="w-16 h-16 rounded-full gold-gradient flex items-center justify-center text-darkbg font-black text-2xl mx-auto shadow-lg overflow-hidden border border-gold p-0.5">
-      <img src="icon.png" onerror="handleBrandImageError(this)" class="w-full h-full object-contain rounded-full bg-darkbg">
-    </div>
-    <div>
-      <h3 class="text-lg font-black text-gold">ARAMKY Admin</h3>
-      <p class="text-xs text-slate-400 mt-1">أرامكي للحلول الرقمية - فرع نواة الذهبة</p>
-    </div>
-    <input type="text" id="admin-secret-code" placeholder="أدخل معرّف الحساب (ARAMKY)" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-2xl p-3 text-center text-xs font-mono text-amber-300 font-bold uppercase outline-none">
-    <input type="tel" id="admin-secret-phone" placeholder="أدخل رقم الهاتف" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-2xl p-3 text-center text-xs font-mono text-emerald-400 font-bold outline-none">
-    <input type="password" id="admin-secret-password" placeholder="أدخل كلمة مرور الأدمن..." onkeydown="if(event.key==='Enter') verifyAdminSecretPassword()" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-2xl p-3.5 text-center text-sm text-gold font-bold outline-none">
-    <div class="flex gap-2">
-      <button type="button" onclick="verifyAdminSecretPassword()" class="flex-1 gold-gradient text-darkbg font-black py-3 rounded-xl text-xs shadow-lg">تأكيد الدخول</button>
-      <button type="button" onclick="closeAdminSecretModal()" class="px-4 py-3 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold">إلغاء</button>
-    </div>
   </div>
 </div>
 
@@ -468,9 +449,9 @@ button, a, [role="button"] { touch-action: manipulation; min-height: 40px; }
   <div id="header-top-actions" class="flex flex-wrap items-center gap-2 max-w-full">
     <button type="button" id="header-storefront-btn" onclick="openStorefrontView()" class="bg-gold/20 border border-gold/50 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-store"></i> <span id="i18n-storefront-label">المعرض</span></button>
     <div id="admin-btn-container" class="hidden items-center" style="display:none;">
-      <button type="button" id="header-admin-btn" onclick="openAdminPanel()" class="hidden bg-gradient-to-l from-amber-500/25 via-purple-600/25 to-gold/20 border border-gold/70 text-gold text-xs px-3.5 py-2 rounded-xl items-center gap-1.5 font-black shadow-lg hover:border-gold hover:bg-gold/25 transition cursor-pointer" style="display:none;">
+      <a id="header-admin-btn" href="./admin.html" onclick="navigateToAdminPage(event)" class="hidden bg-gradient-to-l from-amber-500/25 via-purple-600/25 to-gold/20 border border-gold/70 text-gold text-xs px-3.5 py-2 rounded-xl items-center gap-1.5 font-black shadow-lg hover:border-gold hover:bg-gold/25 transition cursor-pointer" style="display:none;">
         <i class="fa-solid fa-user-shield text-amber-300"></i> <span id="i18n-admin-label">لوحة الأدمن 👑</span>
-      </button>
+      </a>
     </div>
     <button type="button" id="header-switch-btn" onclick="switchTenantPrompt()" class="bg-amber-600/20 border border-amber-500/50 text-amber-300 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow">
       <i class="fa-solid fa-users-gear"></i> <span id="i18n-switch-label">تبديل الحساب</span>
@@ -798,11 +779,11 @@ button, a, [role="button"] { touch-action: manipulation; min-height: 40px; }
                 <button type="button" onclick="assignNextSequentialBarcode()" class="bg-slate-800 border border-gold/40 text-gold font-black px-2.5 py-2 rounded-xl whitespace-nowrap" title="توليد باركود متسلسل">
                   <i class="fa-solid fa-barcode"></i>
                 </button>
-                <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.scanBarcodeIntoInventory()" class="bg-gold text-darkbg font-black px-3 py-2 rounded-xl whitespace-nowrap" title="الكاميرا والباركود">
+                <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.scanBarcodeIntoInventory && window.ARAMKY_STUDIO.scanBarcodeIntoInventory()" class="bg-gold text-darkbg font-black px-3 py-2 rounded-xl whitespace-nowrap" title="الكاميرا والباركود">
                   <i class="fa-solid fa-camera"></i>
                 </button>
               </div>
-              <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.connectElectronicScale()" class="bg-emerald-600/25 border border-emerald-500/50 text-emerald-300 font-black px-3 py-2 rounded-xl flex items-center justify-center gap-2">
+              <button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.connectElectronicScale && window.ARAMKY_STUDIO.connectElectronicScale()" class="bg-emerald-600/25 border border-emerald-500/50 text-emerald-300 font-black px-3 py-2 rounded-xl flex items-center justify-center gap-2">
                 <i class="fa-solid fa-weight-scale"></i> <span>قراءة الميزان</span>
               </button>
               <label class="bg-blue-600/20 border border-blue-400/50 text-blue-200 font-bold px-3 py-2 rounded-xl flex items-center justify-center gap-2 cursor-pointer truncate">
@@ -1461,57 +1442,13 @@ button, a, [role="button"] { touch-action: manipulation; min-height: 40px; }
   </div>
 </div>
 
-<div id="admin-panel-modal" class="fixed inset-0 bg-darkbg/95 backdrop-blur-xl z-[230] hidden overflow-y-auto p-4 sm:p-6">
-  <div class="max-w-6xl mx-auto space-y-6">
-    <div class="system-card p-5 rounded-3xl border border-gold/50 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-xl font-black text-gold"><i class="fa-solid fa-user-shield"></i> لوحة إدارة ARAMKY Gold OS</h2>
-        <p class="text-xs text-slate-400">إدارة المعارض والباقات والتذاكر والأسعار العامة — أرامكي للحلول الرقمية</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="logoutAdminSession()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 px-4 py-2 rounded-xl text-xs font-bold">تسجيل خروج الأدمن</button>
-        <button type="button" onclick="closeAdminPanel()" class="bg-rose-600 text-white px-4 py-2 rounded-xl text-xs font-black">إغلاق اللوحة</button>
-      </div>
-    </div>
-    <div id="admin-global-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
-    <div class="system-card p-5 rounded-3xl border border-slate-800 space-y-3 text-xs">
-      <h3 class="font-bold text-gold text-sm">إنشاء / تحديث حساب معرض</h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-        <input type="text" id="adm-new-code" placeholder="كود المعرض (مثل: SHOP2)" class="bg-darkbg border border-slate-700 rounded-xl p-2.5 font-mono text-gold outline-none">
-        <input type="text" id="adm-new-name" placeholder="اسم المعرض" class="bg-darkbg border border-slate-700 rounded-xl p-2.5 outline-none">
-        <input type="tel" id="adm-new-phone" placeholder="رقم الهاتف" class="bg-darkbg border border-slate-700 rounded-xl p-2.5 font-mono text-emerald-400 outline-none">
-        <input type="text" id="adm-new-pass" placeholder="كلمة المرور" class="bg-darkbg border border-slate-700 rounded-xl p-2.5 font-mono text-cyan-300 outline-none">
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <select id="adm-new-plan" class="bg-darkbg border border-gold/40 rounded-xl p-2.5 text-gold font-bold outline-none">
-          <option value="mark">باقة Mark</option>
-          <option value="studio">باقة Studio</option>
-        </select>
-        <input type="number" id="adm-new-days" value="30" placeholder="أيام الاشتراك" class="bg-darkbg border border-slate-700 rounded-xl p-2.5 w-32 outline-none">
-        <button type="button" onclick="adminSaveTenantFromForm()" class="gold-gradient text-darkbg font-black px-5 py-2.5 rounded-xl shadow">حفظ المعرض</button>
-      </div>
-    </div>
-    <div id="admin-tenants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs"></div>
-    <div class="system-card p-5 rounded-3xl border border-slate-800 space-y-3 text-xs">
-      <h3 class="font-bold text-amber-300 text-sm"><i class="fa-solid fa-ticket"></i> تذاكر الدعم والتحويلات الواردة</h3>
-      <div id="admin-tickets-list" class="space-y-3 text-xs"></div>
-    </div>
-  </div>
-</div>
-
 <script>
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
 const STUDIO = window.ARAMKY_STUDIO || {};
 
 const OFFLINE_QUEUE_KEY = (CORE.KEYS && CORE.KEYS.offlineSyncQueue) || 'aramky_offline_sync_queue_v29_6';
-const ADMIN_SESSION_STORAGE_KEY = 'aramky_admin_verified_session_v1';
 const SYNC_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
-const ADMIN_CREDENTIALS = {
-  code: 'ARAMKY',
-  phone: '07801103129',
-  pass: 'waadsdsd'
-};
 const MITHQAL_GRAMS = 5;
 const KARAT_FACTOR = { '24': 1, '22': 22 / 24, '21': 21 / 24, '18': 18 / 24, '9': 9 / 24 };
 const SUPPORT_MASTER_DEFAULT = CORE.DEFAULT_SUPPORT_CARD_NUMBER || CORE.DEFAULT_MASTER_CARD_NUMBER || '910400201646';
@@ -1545,11 +1482,8 @@ let currencyMode = 'iqd';
 let invoiceType = 'aramky';
 let activeKaratPickerTarget = { inputId: 'inv-karat', labelId: 'inv-karat-label', onSelectFn: null };
 let activeCardModalState = { customerKey: '', side: 'on_them', name: '', phone: '' };
-let isAdminSessionVerified = false;
 let deferredPwaPrompt = null;
 let splashDismissed = false;
-let inventorySecretTapCount = 0;
-let inventorySecretTapTimer = null;
 let aramkySyncChannel = null;
 let lastKnownDecisionToastKey = '';
 let lastInvoiceModel = null;
@@ -1684,23 +1618,6 @@ function readSubscribersMasterList() {
   }
 }
 
-function writeSubscribersMasterList(list) {
-  const safeList = Array.isArray(list) ? list : [];
-  try {
-    if (typeof CORE.saveSubscribersMaster === 'function') {
-      CORE.saveSubscribersMaster(safeList);
-      return;
-    }
-    if (CORE.writeSecureStorage && CORE.KEYS?.subscribersMaster) {
-      CORE.writeSecureStorage(CORE.KEYS.subscribersMaster, safeList, 'SUBSCRIBERS');
-      return;
-    }
-  } catch (_) {}
-  try {
-    localStorage.setItem('aramky_subscribers_master_v28_3', JSON.stringify(safeList));
-  } catch (_) {}
-}
-
 function readGlobalSupportTickets() {
   try {
     if (typeof CORE.getAdminSupportTickets === 'function') {
@@ -1740,6 +1657,37 @@ function broadcastBridgeEvent(payload = {}) {
   try {
     localStorage.setItem('aramky_bridge_last_event_v1', JSON.stringify(msg));
   } catch (_) {}
+}
+
+function navigateToAdminPage(event) {
+  if (event) event.preventDefault();
+  try {
+    if (typeof CORE.setActiveSubscriberSession === 'function') {
+      CORE.setActiveSubscriberSession(currentTenant);
+    }
+  } catch (_) {}
+  window.location.href = './admin.html';
+}
+
+function isAdminLinkAuthorizedFromCore() {
+  try {
+    if (typeof CORE.hasAdminSession === 'function' && CORE.hasAdminSession()) return true;
+    if (sessionStorage.getItem('ARAMKY_ADMIN_OWNER_DIGEST')) return true;
+  } catch (_) {}
+  return false;
+}
+
+function syncAdminHeaderButtonVisibility() {
+  const btn = document.getElementById('header-admin-btn');
+  const wrap = document.getElementById('admin-btn-container');
+  const authorized = isAdminLinkAuthorizedFromCore();
+  if (authorized) {
+    if (wrap) { wrap.classList.remove('hidden'); wrap.style.display = 'flex'; }
+    if (btn) { btn.classList.remove('hidden'); btn.style.display = 'flex'; }
+  } else {
+    if (wrap) { wrap.classList.add('hidden'); wrap.style.display = 'none'; }
+    if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; }
+  }
 }
 
 function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
@@ -1961,278 +1909,6 @@ function handleGlobalZeroKey(event) {
   }
 }
 
-function handleInventoryAdminTrigger() {
-  inventorySecretTapCount += 1;
-  clearTimeout(inventorySecretTapTimer);
-  if (inventorySecretTapCount >= 5) {
-    inventorySecretTapCount = 0;
-    openAdminSecretModal();
-  } else {
-    inventorySecretTapTimer = setTimeout(() => { inventorySecretTapCount = 0; }, 1400);
-  }
-}
-
-function checkAdminCredentialsMatch(codeInput, phoneInput, passInput) {
-  const cleanCode = String(codeInput || '').trim().toUpperCase();
-  const cleanPhone = String(phoneInput || '').replace(/\s+/g, '').trim();
-  const cleanPass = String(passInput || '').trim();
-  const matchesPrimaryAdmin = cleanCode === ADMIN_CREDENTIALS.code && cleanPhone === ADMIN_CREDENTIALS.phone && cleanPass === ADMIN_CREDENTIALS.pass;
-  if (matchesPrimaryAdmin) return true;
-  if (typeof CORE.verifyMasterAdminCredentials === 'function') {
-    return Boolean(CORE.verifyMasterAdminCredentials(cleanCode, cleanPhone, cleanPass));
-  }
-  if (typeof CORE.verifyAdminCredentials === 'function') {
-    return Boolean(CORE.verifyAdminCredentials(cleanCode, cleanPhone, cleanPass));
-  }
-  return false;
-}
-
-function syncAdminHeaderButtonVisibility() {
-  const btn = document.getElementById('header-admin-btn');
-  const wrap = document.getElementById('admin-btn-container');
-  if (isAdminSessionVerified) {
-    if (wrap) { wrap.classList.remove('hidden'); wrap.style.display = 'flex'; }
-    if (btn) { btn.classList.remove('hidden'); btn.style.display = 'flex'; }
-  } else {
-    if (wrap) { wrap.classList.add('hidden'); wrap.style.display = 'none'; }
-    if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; }
-  }
-}
-
-function activateAdminSession() {
-  isAdminSessionVerified = true;
-  try {
-    sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, '1');
-    if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(true);
-  } catch (_) {}
-  syncAdminHeaderButtonVisibility();
-}
-
-function logoutAdminSession() {
-  isAdminSessionVerified = false;
-  try {
-    sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-    if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
-  } catch (_) {}
-  syncAdminHeaderButtonVisibility();
-  closeAdminPanel();
-  showToast('تم تسجيل الخروج من وضع الأدمن', 'info');
-}
-
-function openAdminSecretModal() {
-  document.getElementById('admin-secret-code').value = ADMIN_CREDENTIALS.code;
-  document.getElementById('admin-secret-phone').value = '';
-  document.getElementById('admin-secret-password').value = '';
-  document.getElementById('admin-secret-modal').classList.remove('hidden');
-}
-
-function closeAdminSecretModal() {
-  document.getElementById('admin-secret-modal').classList.add('hidden');
-}
-
-function verifyAdminSecretPassword() {
-  const code = document.getElementById('admin-secret-code').value;
-  const phone = document.getElementById('admin-secret-phone').value;
-  const pass = document.getElementById('admin-secret-password').value;
-  if (!checkAdminCredentialsMatch(code, phone, pass)) {
-    showToast('بيانات دخول الأدمن غير صحيحة', 'error');
-    return;
-  }
-  activateAdminSession();
-  closeAdminSecretModal();
-  openAdminPanel();
-  showToast('مرحباً بك في لوحة إدارة ARAMKY 👑', 'success');
-}
-
-function openAdminPanel() {
-  if (!isAdminSessionVerified) { openAdminSecretModal(); return; }
-  renderAdminPanelContent();
-  document.getElementById('admin-panel-modal').classList.remove('hidden');
-}
-
-function closeAdminPanel() {
-  document.getElementById('admin-panel-modal').classList.add('hidden');
-}
-
-function getAllSavedTenants() {
-  const list = [];
-  const seen = new Set();
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('aramky_tenant_')) {
-      const code = k.replace('aramky_tenant_', '').toUpperCase();
-      if (!seen.has(code)) {
-        seen.add(code);
-        try { list.push(reconcileTenantWithSubscriberAndTickets(code, JSON.parse(localStorage.getItem(k)))); } catch (_) {}
-      }
-    }
-  }
-  readSubscribersMasterList().forEach((sub) => {
-    const code = String(sub?.code || '').trim().toUpperCase();
-    if (code && !seen.has(code)) {
-      seen.add(code);
-      list.push(reconcileTenantWithSubscriberAndTickets(code, { meta: { code, name: sub.name || code } }));
-    }
-  });
-  if (!seen.has(currentTenant)) list.unshift(tenantDb);
-  return list;
-}
-
-function syncSubscriberMasterFromAdminModal(code, updates = {}) {
-  const cleanCode = String(code || '').trim().toUpperCase();
-  if (!cleanCode) return;
-  const list = readSubscribersMasterList();
-  const idx = list.findIndex((s) => String(s?.code || '').trim().toUpperCase() === cleanCode);
-  const baseSub = idx >= 0 ? list[idx] : { code: cleanCode, name: cleanCode };
-  const nextSub = Object.assign({}, baseSub, updates, { code: cleanCode, updatedAt: new Date().toISOString() });
-  if (idx >= 0) list[idx] = nextSub;
-  else list.unshift(nextSub);
-  writeSubscribersMasterList(list);
-  if (typeof CORE.isSupabaseReady === 'function' && CORE.isSupabaseReady() && typeof CORE.syncSubscriberToSupabase === 'function') {
-    CORE.syncSubscriberToSupabase(nextSub).catch(() => {});
-  }
-}
-
-function renderAdminPanelContent() {
-  const tenants = getAllSavedTenants();
-  const activeCount = tenants.filter((t) => t.meta.status === 'active').length;
-  const globalTickets = readGlobalSupportTickets();
-  const totalTickets = Math.max(globalTickets.length, tenants.reduce((s, t) => s + (t.tickets?.length || 0), 0));
-
-  document.getElementById('admin-global-stats').innerHTML = `
-    <div class="bg-darkbg p-4 rounded-2xl border border-gold/30"><span class="text-slate-400 block">إجمالي المعارض</span><strong class="text-lg text-gold">${tenants.length}</strong></div>
-    <div class="bg-darkbg p-4 rounded-2xl border border-emerald-500/30"><span class="text-slate-400 block">اشتراكات نشطة</span><strong class="text-lg text-emerald-400">${activeCount}</strong></div>
-    <div class="bg-darkbg p-4 rounded-2xl border border-amber-500/30"><span class="text-slate-400 block">تذاكر الدعم</span><strong class="text-lg text-amber-300">${totalTickets}</strong></div>
-    <div class="bg-darkbg p-4 rounded-2xl border border-cyan-500/30"><span class="text-slate-400 block">المعرض الحالي</span><strong class="text-sm font-mono text-cyan-300">${escapeHtml(currentTenant)}</strong></div>
-  `;
-
-  document.getElementById('admin-tenants-list').innerHTML = tenants.map((t) => `
-    <div class="bg-darkbg p-4 rounded-2xl border border-slate-800 space-y-2">
-      <div class="flex justify-between items-center">
-        <strong class="text-gold">${escapeHtml(t.storeSettings?.name || t.meta.code)}</strong>
-        <span class="font-mono text-[11px] text-amber-300">${escapeHtml(t.meta.code)}</span>
-      </div>
-      <div class="text-[11px] text-slate-400">الهاتف: <span class="font-mono text-emerald-400">${escapeHtml(t.meta.phone || '--')}</span></div>
-      <div class="text-[11px] text-slate-400">الباقة: <span class="text-white font-bold">${escapeHtml(t.meta.plan || 'mark')}</span> | التبديل: <span class="text-cyan-300 font-bold">${t.meta.canSwitch ? 'مسموح' : 'مقفل'}</span> | الحالة: <span class="${t.meta.status === 'active' ? 'text-emerald-400' : 'text-rose-400'} font-bold">${escapeHtml(t.meta.status)}</span></div>
-      <div class="flex gap-2 pt-1">
-        <button type="button" onclick="adminToggleTenantStatus('${escapeHtml(t.meta.code)}')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-gold py-1.5 rounded-xl font-bold">تبديل الحالة</button>
-        <button type="button" onclick="adminSwitchToTenant('${escapeHtml(t.meta.code)}')" class="bg-gold/20 text-gold px-3 py-1.5 rounded-xl font-bold">دخول</button>
-      </div>
-    </div>
-  `).join('');
-
-  const ticketsContainer = document.getElementById('admin-tickets-list');
-  if (ticketsContainer) {
-    const allTickets = globalTickets.length
-      ? globalTickets.map((tk, idx) => ({
-          idx,
-          tenantCode: String(tk.tenant || tk.tenantCode || currentTenant).toUpperCase(),
-          storeName: tk.storeName || tk.tenant || currentTenant,
-          ...tk
-        }))
-      : tenants.flatMap((t) => (t.tickets || []).map((tk, idx) => ({
-          idx,
-          tenantCode: t.meta.code,
-          storeName: t.storeSettings?.name || t.meta.code,
-          ...tk
-        })));
-
-    ticketsContainer.innerHTML = allTickets.length
-      ? allTickets.map((tk) => `
-        <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800 flex flex-wrap justify-between items-center gap-2">
-          <div>
-            <strong class="text-gold">${escapeHtml(tk.storeName)} (${escapeHtml(tk.tenantCode)})</strong> — <span class="text-amber-300 font-bold">${escapeHtml(tk.method || '')}</span>
-            <p class="text-slate-300 mt-0.5">${escapeHtml(tk.msg || tk.message || tk.ref || '')}</p>
-            <span class="text-[10px] text-slate-500">${escapeHtml(tk.time || tk.date || tk.createdAt || '')}</span>
-          </div>
-          <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold">${escapeHtml(tk.status || 'pending')}</span>
-        </div>
-      `).join('')
-      : `<p class="text-slate-500">لا توجد تذاكر دعم حالياً.</p>`;
-  }
-}
-
-function adminSaveTenantFromForm() {
-  const code = String(document.getElementById('adm-new-code').value || '').trim().toUpperCase();
-  if (!code) { showToast('يرجى إدخال كود المعرض', 'warning'); return; }
-  const existingRaw = localStorage.getItem(`aramky_tenant_${code}`);
-  const baseDb = existingRaw ? normalizeTenantDb(JSON.parse(existingRaw)) : createEmptyTenantDb();
-  const planVal = document.getElementById('adm-new-plan').value || 'mark';
-  const nameVal = document.getElementById('adm-new-name').value.trim() || baseDb.meta.name || code;
-  const phoneVal = document.getElementById('adm-new-phone').value.trim() || baseDb.meta.phone || '';
-  const passVal = document.getElementById('adm-new-pass').value.trim() || baseDb.meta.pass || '';
-  const daysVal = Math.max(1, Number(document.getElementById('adm-new-days').value) || 30);
-  const expMs = Date.now() + (daysVal * 86400000);
-  const expDateStr = new Date(expMs).toISOString().slice(0, 10);
-
-  baseDb.meta = {
-    ...baseDb.meta,
-    code,
-    name: nameVal,
-    phone: phoneVal,
-    pass: passVal,
-    plan: planVal,
-    activeMode: planVal,
-    status: 'active',
-    blockReason: '',
-    expiresAt: expMs
-  };
-  baseDb.storeSettings = { ...baseDb.storeSettings, name: nameVal, phone: phoneVal || baseDb.storeSettings.phone };
-  localStorage.setItem(`aramky_tenant_${code}`, JSON.stringify(baseDb));
-
-  syncSubscriberMasterFromAdminModal(code, {
-    code,
-    name: nameVal,
-    phone: phoneVal,
-    pass: passVal,
-    active_plan: planVal,
-    planType: daysVal >= 300 ? 'yearly' : 'monthly',
-    expiresAt: expDateStr,
-    disabled: false
-  });
-
-  if (code === currentTenant) {
-    tenantDb = reconcileTenantWithSubscriberAndTickets(code, baseDb);
-    renderAll();
-  }
-  broadcastBridgeEvent({ action: 'subscriber_updated', targetCode: code });
-  showToast(`تم حفظ المعرض ${code} ومزامنته`, 'success');
-  renderAdminPanelContent();
-}
-
-function adminToggleTenantStatus(code) {
-  const cleanCode = String(code || '').trim().toUpperCase();
-  const raw = localStorage.getItem(`aramky_tenant_${cleanCode}`);
-  const db = raw ? normalizeTenantDb(JSON.parse(raw)) : createEmptyTenantDb();
-  const nextActive = db.meta.status !== 'active';
-  db.meta.status = nextActive ? 'active' : 'suspended';
-  db.meta.blockReason = nextActive ? '' : 'تم إيقاف الاشتراك من لوحة الإدارة.';
-  localStorage.setItem(`aramky_tenant_${cleanCode}`, JSON.stringify(db));
-
-  syncSubscriberMasterFromAdminModal(cleanCode, {
-    disabled: !nextActive,
-    blockReason: db.meta.blockReason
-  });
-
-  if (cleanCode === currentTenant) {
-    tenantDb = reconcileTenantWithSubscriberAndTickets(cleanCode, db);
-  }
-  broadcastBridgeEvent({ action: 'subscriber_status_toggled', targetCode: cleanCode, active: nextActive });
-  renderAdminPanelContent();
-  renderAll();
-}
-
-function adminSwitchToTenant(code) {
-  const cleanCode = String(code || '').trim().toUpperCase();
-  if (typeof CORE.setActiveSubscriberSession === 'function') {
-    try { CORE.setActiveSubscriberSession(cleanCode); } catch (_) {}
-  }
-  loadTenantDb(cleanCode);
-  closeAdminPanel();
-  renderAll();
-  showToast(`تم الانتقال إلى ${cleanCode}`, 'success');
-}
-
 function switchTenantPrompt() {
   document.getElementById('login-tenant-code').value = currentTenant;
   document.getElementById('login-tenant-phone').value = '';
@@ -2245,18 +1921,6 @@ function loginTenant() {
   const phone = String(document.getElementById('login-tenant-phone').value || '').trim();
   const pass = String(document.getElementById('login-tenant-pass').value || '').trim();
   if (!code) { showToast('أدخل معرف الحساب', 'warning'); return; }
-
-  if (checkAdminCredentialsMatch(code, phone, pass)) {
-    activateAdminSession();
-    loadTenantDb('ARAMKY_MAIN');
-    tenantDb.meta.status = 'active';
-    saveTenantDb(true);
-    document.getElementById('tenant-login-screen').classList.add('hidden');
-    renderAll();
-    openAdminPanel();
-    showToast('تم تفعيل دخول الأدمن الملكي 👑', 'success');
-    return;
-  }
 
   const savedRaw = localStorage.getItem(`aramky_tenant_${code}`);
   if (savedRaw) {
@@ -2370,7 +2034,7 @@ function isStudioModeActive() {
 function switchWorkspacePlanMode(mode) {
   const next = mode === 'studio' ? 'studio' : 'mark';
   const assignedPlan = (tenantDb.meta?.plan || 'mark').toLowerCase() === 'studio' ? 'studio' : 'mark';
-  if (!tenantDb.meta?.canSwitch && next !== assignedPlan && !isAdminSessionVerified) {
+  if (!tenantDb.meta?.canSwitch && next !== assignedPlan && !isAdminLinkAuthorizedFromCore()) {
     showToast(`صلاحية التبديل بين Mark و Studio مقفلة من الإدارة (باقتك الحالية: ${assignedPlan.toUpperCase()})`, 'warning');
     return;
   }
@@ -3076,168 +2740,162 @@ function buyScrapGold() {
   const payMethod = document.getElementById('scrap-pay-method').value || 'cash';
   const notes = document.getElementById('scrap-notes').value.trim();
 
-  if (weight <= 0) { showToast('أدخل وزن ذهب الكسر بالغرام', 'warning'); return; }
+  if (weight <= 0) { showToast('أدخل وزن الكسر بالغرام', 'warning'); return; }
   const netGramPrice = Math.max(0, (mithqalPrice / MITHQAL_GRAMS) - deductPerGram);
   const totalIqd = Math.round(weight * netGramPrice);
   const rate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
 
-  if (payMethod === 'usd') {
-    tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) - (totalIqd / rate);
+  if (payMethod === 'cash') {
+    tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - totalIqd;
+  } else if (payMethod === 'usd') {
+    tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) - (totalIqd / (rate / 100));
   } else if (payMethod === 'card') {
     tenantDb.vault.zain = (Number(tenantDb.vault.zain) || 0) - totalIqd;
-  } else {
-    tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - totalIqd;
   }
 
-  tenantDb.inventory.unshift({
-    id: `SCR-${Date.now()}`,
-    name: `ذهب كسر (${seller})`,
-    karat,
-    condition: 'used',
-    weight,
-    qty: 1,
-    making: 0,
-    publish: false,
-    notes: notes || `شراء كسر من ${seller}`,
-    barcode: `SCR-${String(Date.now()).slice(-6)}`,
-    images: ['./icon.png'],
-    createdAt: Date.now()
-  });
+  addLogEntry(
+    'شراء كسر',
+    `شراء كسر ${karat}K وزن ${weight}غ من ${seller}${phone ? ' (' + phone + ')' : ''}${notes ? ' — ' + notes : ''}`,
+    `-${formatIQD(totalIqd)}`,
+    { scrapIqd: totalIqd, weight }
+  );
 
-  addLogEntry('شراء كسر', `شراء كسر ${weight}غ عيار ${karat} من ${seller}${phone ? ' (' + phone + ')' : ''}`, `-${formatIQD(totalIqd)}`, { scrapIqd: totalIqd, weight });
   document.getElementById('scrap-customer').value = '';
   document.getElementById('scrap-phone').value = '';
   document.getElementById('scrap-weight').value = '';
   document.getElementById('scrap-deduct').value = '';
   document.getElementById('scrap-notes').value = '';
+  updateScrapPreview();
   saveTenantDb(true);
   renderAll();
-  showToast(`تم تسجيل شراء الكسر بقيمة ${formatIQD(totalIqd)}`, 'success');
-}
-
-function setDebtFilter(filterVal) {
-  currentDebtFilter = filterVal;
-  const wrapper = document.getElementById('debt-sections-wrapper');
-  const panelGrid = document.getElementById('debt-action-panels-grid');
-  if (wrapper) wrapper.setAttribute('data-active-filter', filterVal);
-  if (panelGrid) panelGrid.setAttribute('data-isolated-side', filterVal === 'all' ? 'all' : filterVal);
-
-  ['all', 'on_them', 'on_us'].forEach((f) => {
-    const id = f === 'all' ? 'debt-filter-all' : (f === 'on_them' ? 'debt-filter-them' : 'debt-filter-us');
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (f === filterVal) {
-      el.className = 'bg-gold text-darkbg px-4 py-2 rounded-2xl text-xs font-black shadow cursor-pointer';
-    } else if (f === 'on_them') {
-      el.className = 'bg-darkbg text-emerald-300 border border-emerald-500/50 px-4 py-2 rounded-2xl text-xs font-black cursor-pointer';
-    } else {
-      el.className = 'bg-darkbg text-rose-300 border border-rose-500/50 px-4 py-2 rounded-2xl text-xs font-black cursor-pointer';
-    }
-  });
+  showToast('تم تسجيل عملية شراء الذهب الكسر', 'success');
 }
 
 function selectLuxuryDebtType(typeValue, labelText) {
   document.getElementById('debt-type').value = typeValue;
-  document.getElementById('selected-debt-type-label').textContent = labelText;
+  const lbl = document.getElementById('selected-debt-type-label');
+  if (lbl) lbl.textContent = labelText;
+  document.getElementById('luxury-debt-type-modal').classList.add('hidden');
   updateDebtLivePreview();
 }
 
-function closeLuxuryDebtTypeModal() {
-  document.getElementById('luxury-debt-type-modal').classList.add('hidden');
-}
+function closeLuxuryDebtTypeModal() { document.getElementById('luxury-debt-type-modal').classList.add('hidden'); }
 
 function updateDebtLivePreview() {
-  const typeStr = document.getElementById('debt-type')?.value || '';
   const amt = Number(document.getElementById('debt-amount')?.value || 0);
-  const isGold = typeStr.includes('ذهب');
+  const type = document.getElementById('debt-type')?.value || '';
+  const isGold = type.includes('ذهب');
   document.getElementById('debt-live-preview').textContent = isGold ? `${amt} غرام` : formatIQD(amt);
+}
+
+function getCustomerDebtKey(name, phone) {
+  const cleanPhone = String(phone || '').replace(/\D+/g, '');
+  const cleanName = String(name || '').trim().toLowerCase();
+  return cleanPhone ? `PH_${cleanPhone}` : `NM_${cleanName}`;
 }
 
 function addDebtMovement() {
   const customer = document.getElementById('debt-customer').value.trim();
   const phone = document.getElementById('debt-phone').value.trim();
-  const amount = Number(document.getElementById('debt-amount').value || 0);
+  const amount = Math.abs(Number(document.getElementById('debt-amount').value || 0));
   const type = document.getElementById('debt-type').value || 'يطلبهم أموال زيادة (+)';
   const notes = document.getElementById('debt-notes').value.trim();
-  if (!customer || amount <= 0) { showToast('أدخل اسم الطرف وقيمة أو وزن صحيح', 'warning'); return; }
+  if (!customer || amount <= 0) { showToast('يرجى إدخال الاسم ومبلغ أو وزن صحيح', 'warning'); return; }
 
-  const now = new Date();
-  tenantDb.debts.unshift({
+  const entry = {
     id: `DBT-${Date.now()}-${Math.floor(Math.random() * 100)}`,
     customer,
     phone,
-    amount,
     type,
+    amount,
     notes,
-    dateStr: now.toISOString().slice(0, 10),
-    timeStr: now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
-    timestamp: now.getTime()
-  });
-  addLogEntry('حركة ديون', `${customer}: ${type} (${notes || ''})`, type.includes('ذهب') ? `${amount} غ` : formatIQD(amount));
-  document.getElementById('debt-customer').value = '';
-  document.getElementById('debt-phone').value = '';
+    dateStr: new Date().toISOString().slice(0, 10),
+    timeStr: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
+    timestamp: Date.now()
+  };
+  tenantDb.debts.unshift(entry);
+  addLogEntry('حركة ديون', `${customer}: ${type} (${notes || 'بدون ملاحظة'})`, type.includes('ذهب') ? `${amount} غ` : formatIQD(amount), { debtId: entry.id });
   document.getElementById('debt-amount').value = '';
   document.getElementById('debt-notes').value = '';
+  updateDebtLivePreview();
   saveTenantDb(true);
-  renderDebtsView();
+  renderAll();
   showToast('تم حفظ حركة الديون', 'success');
 }
 
-function computeCustomerCardsSummary() {
-  const cardsMap = new Map();
+function setDebtFilter(filterVal) {
+  currentDebtFilter = filterVal;
+  document.getElementById('debt-sections-wrapper').setAttribute('data-active-filter', filterVal);
+  document.getElementById('debt-action-panels-grid').setAttribute('data-isolated-side', filterVal);
+  ['all', 'on_them', 'on_us'].forEach((f) => {
+    const idMap = { all: 'debt-filter-all', on_them: 'debt-filter-them', on_us: 'debt-filter-us' };
+    const b = document.getElementById(idMap[f]);
+    if (!b) return;
+    if (f === filterVal) {
+      b.className = 'bg-gold text-darkbg px-4 py-2 rounded-2xl text-xs font-black shadow cursor-pointer';
+    } else if (f === 'on_them') {
+      b.className = 'bg-darkbg text-emerald-300 border border-emerald-500/50 px-4 py-2 rounded-2xl text-xs font-black cursor-pointer';
+    } else {
+      b.className = 'bg-darkbg text-rose-300 border border-rose-500/50 px-4 py-2 rounded-2xl text-xs font-black cursor-pointer';
+    }
+  });
+  renderDebtsView();
+}
+
+function buildCustomerDebtCards() {
+  const map = new Map();
   (tenantDb.debts || []).forEach((d) => {
-    const name = String(d.customer || 'بدون اسم').trim();
-    const phone = String(d.phone || '').trim();
-    const key = `${name.toLowerCase()}::${phone}`;
-    if (!cardsMap.has(key)) {
-      cardsMap.set(key, {
+    const key = getCustomerDebtKey(d.customer, d.phone);
+    if (!map.has(key)) {
+      map.set(key, {
         key,
-        name,
-        phone,
+        name: d.customer || 'بدون اسم',
+        phone: d.phone || '',
         themMoney: 0,
         usMoney: 0,
         themGold: 0,
         usGold: 0,
-        incMoney: 0,
-        decMoney: 0,
-        incGold: 0,
-        decGold: 0,
-        lastNote: '',
-        lastDate: d.dateStr || '',
+        lastNote: d.notes || '',
+        lastTime: d.timeStr || d.dateStr || '',
         entries: []
       });
     }
-    const c = cardsMap.get(key);
+    const card = map.get(key);
+    card.entries.push(d);
+    if (d.notes) card.lastNote = d.notes;
+    if (d.timeStr || d.dateStr) card.lastTime = `${d.dateStr || ''} ${d.timeStr || ''}`.trim();
+
     const amt = Number(d.amount || 0);
     const t = String(d.type || '');
-    const isGold = t.includes('ذهب');
-    const isThem = t.includes('يطلبهم');
-    const isPlus = t.includes('(+)');
-
-    if (isThem && !isGold) {
-      if (isPlus) { c.themMoney += amt; c.incMoney += amt; } else { c.themMoney -= amt; c.decMoney += amt; }
-    } else if (!isThem && !isGold) {
-      if (isPlus) { c.usMoney += amt; c.incMoney += amt; } else { c.usMoney -= amt; c.decMoney += amt; }
-    } else if (isThem && isGold) {
-      if (isPlus) { c.themGold += amt; c.incGold += amt; } else { c.themGold -= amt; c.decGold += amt; }
-    } else {
-      if (isPlus) { c.usGold += amt; c.incGold += amt; } else { c.usGold -= amt; c.decGold += amt; }
+    if (t.startsWith('يطلبهم')) {
+      if (t.includes('ذهب')) {
+        card.themGold += t.includes('نقصان') ? -amt : amt;
+      } else {
+        card.themMoney += t.includes('نقصان') ? -amt : amt;
+      }
+    } else if (t.startsWith('يطلبوني')) {
+      if (t.includes('ذهب')) {
+        card.usGold += t.includes('نقصان') ? -amt : amt;
+      } else {
+        card.usMoney += t.includes('نقصان') ? -amt : amt;
+      }
     }
-    if (d.notes) c.lastNote = d.notes;
-    c.lastDate = d.dateStr || c.lastDate;
-    c.entries.push(d);
   });
-  return Array.from(cardsMap.values());
+  return Array.from(map.values());
 }
 
 function renderDebtsView() {
-  const cards = computeCustomerCardsSummary();
-  let sumThemMoney = 0, sumUsMoney = 0, sumThemGold = 0, sumUsGold = 0;
+  const cards = buildCustomerDebtCards();
+  let sumThemMoney = 0;
+  let sumUsMoney = 0;
+  let sumThemGold = 0;
+  let sumUsGold = 0;
+
   cards.forEach((c) => {
-    if (c.themMoney > 0) sumThemMoney += c.themMoney; else if (c.themMoney < 0) sumUsMoney += Math.abs(c.themMoney);
-    if (c.usMoney > 0) sumUsMoney += c.usMoney; else if (c.usMoney < 0) sumThemMoney += Math.abs(c.usMoney);
-    if (c.themGold > 0) sumThemGold += c.themGold; else if (c.themGold < 0) sumUsGold += Math.abs(c.themGold);
-    if (c.usGold > 0) sumUsGold += c.usGold; else if (c.usGold < 0) sumThemGold += Math.abs(c.usGold);
+    sumThemMoney += Math.max(0, c.themMoney);
+    sumUsMoney += Math.max(0, c.usMoney);
+    sumThemGold += Math.max(0, c.themGold);
+    sumUsGold += Math.max(0, c.usGold);
   });
 
   document.getElementById('debts-summary-them').textContent = formatIQD(sumThemMoney);
@@ -3247,112 +2905,128 @@ function renderDebtsView() {
   document.getElementById('debts-summary-gold-minus').textContent = `ذهب يطلبوك: ${sumUsGold.toFixed(3)} غرام`;
   document.getElementById('debts-summary-gold-net').textContent = `صافي الذهب: ${(sumThemGold - sumUsGold).toFixed(3)} غرام`;
 
-  const themCards = cards.filter((c) => c.themMoney !== 0 || c.themGold !== 0);
-  const usCards = cards.filter((c) => c.usMoney !== 0 || c.usGold !== 0);
+  const themCards = cards.filter((c) => c.themMoney > 0 || c.themGold > 0 || (c.usMoney <= 0 && c.usGold <= 0));
+  const usCards = cards.filter((c) => c.usMoney > 0 || c.usGold > 0);
 
   document.getElementById('count-debts-them').textContent = `${themCards.length} كارت`;
   document.getElementById('count-debts-us').textContent = `${usCards.length} كارت`;
 
-  const renderCardHtml = (c, side) => {
-    const isThem = side === 'on_them';
-    const moneyVal = isThem ? c.themMoney : c.usMoney;
-    const goldVal = isThem ? c.themGold : c.usGold;
-    return `
-      <div onclick="openDebtCardDetailsModal('${escapeHtml(c.key)}', '${side}')" class="bg-darkbg hover:bg-slate-800/80 border ${isThem ? 'border-emerald-500/40' : 'border-rose-500/40'} p-4 rounded-2xl cursor-pointer transition space-y-2 shadow">
-        <div class="flex justify-between items-center">
-          <strong class="text-sm font-black text-white">${escapeHtml(c.name)}</strong>
-          <span class="text-[10px] font-mono text-slate-400">${escapeHtml(c.phone || '--')}</span>
-        </div>
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-slate-400">أموال:</span>
-          <strong class="${isThem ? 'text-emerald-400' : 'text-rose-400'} font-black">${formatIQD(moneyVal)}</strong>
-        </div>
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-slate-400">ذهب:</span>
-          <strong class="text-amber-300 font-bold">${Number(goldVal).toFixed(3)} غ</strong>
-        </div>
-        ${c.lastNote ? `<p class="text-[11px] text-slate-400 truncate border-t border-slate-800 pt-1.5">${escapeHtml(c.lastNote)}</p>` : ''}
-      </div>
-    `;
-  };
+  document.getElementById('grid-debts-them').innerHTML = themCards.length ? themCards.map((c) => `
+    <div onclick="openDebtCardDetailsModal('${escapeHtml(c.key)}', 'on_them')" class="bg-emerald-950/25 hover:bg-emerald-950/40 border border-emerald-500/40 p-4 rounded-2xl space-y-2 cursor-pointer transition shadow-lg">
+      <div class="flex justify-between items-center"><strong class="text-emerald-300 font-black text-sm">${escapeHtml(c.name)}</strong><span class="font-mono text-[11px] text-slate-400">${escapeHtml(c.phone || '--')}</span></div>
+      <div class="text-xs font-black text-gold">${formatIQD(c.themMoney)}</div>
+      <div class="text-[11px] text-amber-300 font-mono">ذهب: ${Number(c.themGold || 0).toFixed(3)} غرام</div>
+      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(c.lastNote || 'انقر للتفاصيل والتعديل')}</div>
+    </div>
+  `).join('') : `<p class="text-slate-500 text-xs col-span-full py-3">لا توجد كروت في هذا القسم.</p>`;
 
-  document.getElementById('grid-debts-them').innerHTML = themCards.length
-    ? themCards.map((c) => renderCardHtml(c, 'on_them')).join('')
-    : `<p class="text-slate-500 text-xs col-span-full">لا توجد أرصدة في يطلبهم (+).</p>`;
-  document.getElementById('grid-debts-us').innerHTML = usCards.length
-    ? usCards.map((c) => renderCardHtml(c, 'on_us')).join('')
-    : `<p class="text-slate-500 text-xs col-span-full">لا توجد أرصدة في يطلبوك (-).</p>`;
+  document.getElementById('grid-debts-us').innerHTML = usCards.length ? usCards.map((c) => `
+    <div onclick="openDebtCardDetailsModal('${escapeHtml(c.key)}', 'on_us')" class="bg-rose-950/25 hover:bg-rose-950/40 border border-rose-500/40 p-4 rounded-2xl space-y-2 cursor-pointer transition shadow-lg">
+      <div class="flex justify-between items-center"><strong class="text-rose-300 font-black text-sm">${escapeHtml(c.name)}</strong><span class="font-mono text-[11px] text-slate-400">${escapeHtml(c.phone || '--')}</span></div>
+      <div class="text-xs font-black text-rose-400">${formatIQD(c.usMoney)}</div>
+      <div class="text-[11px] text-amber-300 font-mono">ذهب: ${Number(c.usGold || 0).toFixed(3)} غرام</div>
+      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(c.lastNote || 'انقر للتفاصيل والتعديل')}</div>
+    </div>
+  `).join('') : `<p class="text-slate-500 text-xs col-span-full py-3">لا توجد كروت في هذا القسم.</p>`;
 }
 
 function openDebtCardDetailsModal(customerKey, side) {
-  const card = computeCustomerCardsSummary().find((c) => c.key === customerKey);
+  const card = buildCustomerDebtCards().find((c) => c.key === customerKey);
   if (!card) return;
   activeCardModalState = { customerKey, side, name: card.name, phone: card.phone };
   document.getElementById('dcm-customer-name').textContent = card.name;
-  document.getElementById('dcm-customer-meta').textContent = card.phone || 'بدون رقم هاتف';
-  document.getElementById('dcm-side-badge').textContent = side === 'on_them' ? 'يطلبهم (+)' : 'يطلبوك (-)';
-  document.getElementById('dcm-side-badge').className = side === 'on_them'
-    ? 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300'
-    : 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-300';
-  document.getElementById('dcm-last-note-preview').textContent = card.lastNote || '—';
-  document.getElementById('dcm-last-saved-time').textContent = card.lastDate || '--';
+  document.getElementById('dcm-side-badge').textContent = side === 'on_us' ? 'يطلبوك (-)' : 'يطلبهم (+)';
+  document.getElementById('dcm-side-badge').className = side === 'on_us'
+    ? 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-300'
+    : 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300';
+  document.getElementById('dcm-customer-meta').textContent = `الهاتف: ${card.phone || '--'} • عدد الحركات: ${card.entries.length}`;
+  document.getElementById('dcm-last-note-preview').textContent = card.lastNote ? `آخر ملاحظة: ${card.lastNote}` : '—';
+  document.getElementById('dcm-last-saved-time').textContent = card.lastTime || '--';
+
   document.getElementById('dcm-balances-summary').innerHTML = `
-    <div class="bg-darkbg p-3.5 rounded-2xl border border-gold/30"><span class="text-slate-400 block text-[10px]">رصيد الأموال:</span><strong class="text-base font-black text-gold">${formatIQD(side === 'on_them' ? card.themMoney : card.usMoney)}</strong></div>
-    <div class="bg-darkbg p-3.5 rounded-2xl border border-amber-500/30"><span class="text-slate-400 block text-[10px]">رصيد الذهب:</span><strong class="text-base font-black text-amber-300">${Number(side === 'on_them' ? card.themGold : card.usGold).toFixed(3)} غرام</strong></div>
+    <div class="bg-darkbg p-3 rounded-2xl border border-emerald-500/30"><span class="text-slate-400 block text-[10px]">يطلبهم (+)</span><strong class="text-emerald-400 font-black">${formatIQD(card.themMoney)}</strong> <span class="text-amber-300 font-mono block text-[11px]">${Number(card.themGold || 0).toFixed(3)} غ</span></div>
+    <div class="bg-darkbg p-3 rounded-2xl border border-rose-500/30"><span class="text-slate-400 block text-[10px]">يطلبوك (-)</span><strong class="text-rose-400 font-black">${formatIQD(card.usMoney)}</strong> <span class="text-amber-300 font-mono block text-[11px]">${Number(card.usGold || 0).toFixed(3)} غ</span></div>
   `;
+
   document.getElementById('dcm-inc-dec-summary').innerHTML = `
-    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">زيادة أموال (+)</span><strong class="text-emerald-400">${formatIQD(card.incMoney)}</strong></div>
-    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">نقصان أموال (-)</span><strong class="text-rose-400">${formatIQD(card.decMoney)}</strong></div>
-    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">زيادة ذهب (+)</span><strong class="text-amber-300">${card.incGold.toFixed(3)} غ</strong></div>
-    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">نقصان ذهب (-)</span><strong class="text-amber-200">${card.decGold.toFixed(3)} غ</strong></div>
+    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">أموال يطلبهم</span><strong class="text-emerald-300">${formatIQD(card.themMoney)}</strong></div>
+    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">أموال يطلبوك</span><strong class="text-rose-300">${formatIQD(card.usMoney)}</strong></div>
+    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">ذهب يطلبهم</span><strong class="text-amber-300">${Number(card.themGold || 0).toFixed(3)} غ</strong></div>
+    <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">ذهب يطلبوك</span><strong class="text-amber-200">${Number(card.usGold || 0).toFixed(3)} غ</strong></div>
   `;
-  document.getElementById('dcm-history-list').innerHTML = (card.entries || []).map((e) => `
-    <div class="bg-darkbg p-3 rounded-xl border border-slate-800 flex justify-between items-center">
-      <div><strong class="text-gold">${escapeHtml(e.type)}</strong><p class="text-slate-300">${escapeHtml(e.notes || '')}</p><span class="text-[10px] text-slate-500">${escapeHtml(e.dateStr || '')}</span></div>
-      <strong class="text-emerald-400 font-mono">${escapeHtml(e.amount)}</strong>
+
+  document.getElementById('dcm-history-list').innerHTML = card.entries.map((e) => `
+    <div class="bg-darkbg p-3 rounded-2xl border border-slate-800 flex justify-between items-center gap-2">
+      <div><strong class="text-gold">${escapeHtml(e.type)}</strong> — <span class="text-slate-300">${escapeHtml(e.notes || '')}</span><div class="text-[10px] text-slate-500">${escapeHtml(e.dateStr || '')} ${escapeHtml(e.timeStr || '')}</div></div>
+      <strong class="text-emerald-400 font-mono">${e.type.includes('ذهب') ? `${e.amount} غ` : formatIQD(e.amount)}</strong>
     </div>
   `).join('');
+
+  setCardModalDirection('inc');
+  setCardModalUnit('money');
   document.getElementById('debt-card-details-modal').classList.remove('hidden');
 }
 
 function closeDebtCardDetailsModal() { document.getElementById('debt-card-details-modal').classList.add('hidden'); }
-function setCardModalDirection(dir) { document.getElementById('dcm-action-dir').value = dir === 'dec' ? 'dec' : 'inc'; }
-function setCardModalUnit(unit) { document.getElementById('dcm-action-unit').value = unit === 'gold' ? 'gold' : 'money'; }
-function presetCardModalAction(dir, unit) { setCardModalDirection(dir); setCardModalUnit(unit); }
+function verifyActiveCustomerCardFromServer() {
+  loadTenantDb(currentTenant);
+  renderAll();
+  if (activeCardModalState.customerKey) openDebtCardDetailsModal(activeCardModalState.customerKey, activeCardModalState.side);
+  showToast('تم تحديث الرصيد', 'info');
+}
+
+function setCardModalDirection(dir) {
+  const d = dir === 'dec' ? 'dec' : 'inc';
+  document.getElementById('dcm-action-dir').value = d;
+  const unit = document.getElementById('dcm-action-unit').value || 'money';
+  document.getElementById('dcm-mode-badge').textContent = `${d === 'inc' ? 'زيادة (+)' : 'نقصان (-)'} • ${unit === 'gold' ? 'ذهب' : 'أموال'}`;
+}
+
+function setCardModalUnit(unit) {
+  const u = unit === 'gold' ? 'gold' : 'money';
+  document.getElementById('dcm-action-unit').value = u;
+  document.getElementById('dcm-unit-btn-money').className = u === 'money'
+    ? 'gold-gradient text-darkbg font-black py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 shadow transition'
+    : 'bg-darkbg border border-amber-400/40 text-amber-300 font-black py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 transition';
+  document.getElementById('dcm-unit-btn-gold').className = u === 'gold'
+    ? 'gold-gradient text-darkbg font-black py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 shadow transition'
+    : 'bg-darkbg border border-amber-400/40 text-amber-300 font-black py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 transition';
+  setCardModalDirection(document.getElementById('dcm-action-dir').value || 'inc');
+}
+
+function presetCardModalAction(dir, unit) {
+  setCardModalDirection(dir);
+  setCardModalUnit(unit);
+}
 
 function applyQuickCardAdjustment() {
-  const dir = document.getElementById('dcm-action-dir').value === 'dec' ? 'نقصان (-)' : 'زيادة (+)';
-  const unit = document.getElementById('dcm-action-unit').value === 'gold' ? 'ذهب' : 'أموال';
-  const amt = Number(document.getElementById('dcm-action-amount').value || 0);
+  const amt = Math.abs(Number(document.getElementById('dcm-action-amount').value || 0));
+  if (amt <= 0) { showToast('أدخل مبلغاً أو وزناً صحيحاً', 'warning'); return; }
+  const dir = document.getElementById('dcm-action-dir').value || 'inc';
+  const unit = document.getElementById('dcm-action-unit').value || 'money';
   const notes = document.getElementById('dcm-action-notes').value.trim();
-  if (amt <= 0) { showToast('أدخل قيمة صحيحة', 'warning'); return; }
-  const prefix = activeCardModalState.side === 'on_them' ? 'يطلبهم' : 'يطلبوني';
-  const type = `${prefix} ${unit} ${dir}`;
-  const now = new Date();
+  const prefix = activeCardModalState.side === 'on_us' ? 'يطلبوني' : 'يطلبهم';
+  const unitLabel = unit === 'gold' ? 'ذهب' : 'أموال';
+  const dirLabel = dir === 'inc' ? 'زيادة (+)' : 'نقصان (-)';
+  const fullType = `${prefix} ${unitLabel} ${dirLabel}`;
+
   tenantDb.debts.unshift({
     id: `DBT-${Date.now()}`,
     customer: activeCardModalState.name,
     phone: activeCardModalState.phone,
+    type: fullType,
     amount: amt,
-    type,
     notes,
-    dateStr: now.toISOString().slice(0, 10),
-    timeStr: now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
-    timestamp: now.getTime()
+    dateStr: new Date().toISOString().slice(0, 10),
+    timeStr: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
+    timestamp: Date.now()
   });
-  addLogEntry('حركة ديون', `${activeCardModalState.name}: ${type} (${notes || ''})`, unit === 'ذهب' ? `${amt} غ` : formatIQD(amt));
   document.getElementById('dcm-action-amount').value = '';
   document.getElementById('dcm-action-notes').value = '';
   saveTenantDb(true);
-  renderDebtsView();
+  renderAll();
   openDebtCardDetailsModal(activeCardModalState.customerKey, activeCardModalState.side);
-  showToast('تم تطبيق الحركة على الكارت', 'success');
-}
-
-function verifyActiveCustomerCardFromServer() {
-  renderDebtsView();
-  openDebtCardDetailsModal(activeCardModalState.customerKey, activeCardModalState.side);
-  showToast('تم تحديث رصيد الكارت', 'info');
+  showToast('تم تطبيق التعديل على الكارت', 'success');
 }
 
 function openLuxuryMithqalFilterModal() { document.getElementById('luxury-mithqal-filter-modal').classList.remove('hidden'); }
@@ -3379,71 +3053,86 @@ function syncTestMithqalDefault() {
 
 function calculateLuxuryMithqalTest() {
   const mqPrice = Math.max(0, Number(document.getElementById('test-mq-price')?.value || 0));
-  const weight = Math.max(0, Number(document.getElementById('test-mq-weight')?.value || 5));
+  const weight = Math.max(0, Number(document.getElementById('test-mq-weight')?.value || 0));
   const gramAdj = Number(document.getElementById('test-mq-gram-adj')?.value || 0);
   const baseGram = mqPrice / MITHQAL_GRAMS;
   const adjGram = Math.max(0, baseGram + gramAdj);
-  const mithqalCount = weight / MITHQAL_GRAMS;
+  const count = weight / MITHQAL_GRAMS;
   const totalAdj = Math.round(weight * gramAdj);
   const grandTotal = Math.round(weight * adjGram);
 
   document.getElementById('test-mq-base-gram').textContent = formatIQD(baseGram);
   document.getElementById('test-mq-adj-gram').textContent = formatIQD(adjGram);
-  document.getElementById('test-mq-count').textContent = `${mithqalCount.toFixed(3)} مثقال`;
+  document.getElementById('test-mq-count').textContent = `${count.toFixed(3)} مثقال`;
   document.getElementById('test-mq-total-adj').textContent = formatIQD(totalAdj);
   document.getElementById('test-mq-grand-total').textContent = formatIQD(grandTotal);
 }
 
 function applyTestMithqalToAudit() {
-  const k = document.getElementById('test-mq-karat')?.value || '21';
-  const mqPrice = Number(document.getElementById('test-mq-price')?.value || 0);
-  document.getElementById('mithqal-audit-karat').value = k;
-  document.getElementById('selected-mithqal-filter-label').textContent = `مثقال عيار ${k}`;
-  if (mqPrice > 0) document.getElementById('mithqal-audit-custom-price').value = String(mqPrice);
+  const mqPrice = Math.max(0, Number(document.getElementById('test-mq-price')?.value || 0));
+  const karat = document.getElementById('test-mq-karat')?.value || '21';
+  if (mqPrice > 0) {
+    document.getElementById('mithqal-audit-custom-price').value = String(mqPrice);
+  }
+  document.getElementById('mithqal-audit-karat').value = karat;
+  document.getElementById('selected-mithqal-filter-label').textContent = `مثقال عيار ${karat}`;
   closeLuxuryMithqalTestModal();
   renderMithqalMakingAudit();
+  showToast('تم اعتماد إعدادات الاختبار في الجرد', 'success');
 }
 
 function renderMithqalMakingAudit() {
-  const selectedKarat = document.getElementById('mithqal-audit-karat')?.value || 'all';
-  const saleLogs = (tenantDb.logs || []).filter((l) => l.type === 'عملية بيع');
-  let soldCount = 0, soldWeight = 0, makingSum = 0;
-  const rowsHtml = [];
+  const filterKarat = document.getElementById('mithqal-audit-karat')?.value || 'all';
+  const customMq = Number(document.getElementById('mithqal-audit-custom-price')?.value || 0);
+  const saleLogs = (tenantDb.logs || []).filter((l) => l.type === 'عملية بيع' && Array.isArray(l.items));
+  let soldCount = 0;
+  let soldWeight = 0;
+  let makingTotal = 0;
+  const rows = [];
 
-  saleLogs.forEach((log) => {
-    const items = Array.isArray(log.items) && log.items.length ? log.items : [{ name: log.details, karat: '21', weight: Number(log.weight || 0), qty: 1, makingTotalIqd: Number(log.profitIqd || 0) }];
-    items.forEach((it) => {
-      if (selectedKarat !== 'all' && String(it.karat) !== selectedKarat) return;
+  saleLogs.forEach((lg) => {
+    lg.items.forEach((it) => {
+      const k = String(it.karat || '21');
+      if (filterKarat !== 'all' && k !== filterKarat) return;
       const w = (Number(it.weight) || 0) * (Number(it.qty) || 1);
-      const mTotal = Number(it.makingTotalIqd) || 0;
+      const mk = Number(it.makingTotalIqd) || 0;
       const mqCount = w / MITHQAL_GRAMS;
-      const mqMaking = mqCount > 0 ? Math.round(mTotal / mqCount) : 0;
+      const makingPerMq = mqCount > 0 ? Math.round(mk / mqCount) : 0;
       soldCount += Number(it.qty) || 1;
       soldWeight += w;
-      makingSum += mTotal;
-      rowsHtml.push(`<tr><td class="p-2.5 font-bold text-white">${escapeHtml(it.name || '')}</td><td class="p-2.5 text-gold">${escapeHtml(it.karat || '21')}K</td><td class="p-2.5">${w.toFixed(3)} غ</td><td class="p-2.5 font-mono">${mqCount.toFixed(3)}</td><td class="p-2.5 text-amber-300">${formatIQD(mqMaking)}</td><td class="p-2.5 text-emerald-400 font-bold">${formatIQD(mTotal)}</td></tr>`);
+      makingTotal += mk;
+      rows.push({ title: `${it.name} (${lg.code})`, karat: k, weight: w, mqCount, makingPerMq, mk });
     });
   });
 
-  const totalMithqals = soldWeight / MITHQAL_GRAMS;
-  const avgPerMithqal = totalMithqals > 0 ? Math.round(makingSum / totalMithqals) : 0;
+  const totalMq = soldWeight / MITHQAL_GRAMS;
+  const avgMqProfit = totalMq > 0 ? Math.round(makingTotal / totalMq) : (customMq > 0 ? Math.round(customMq * 0.05) : 0);
+
   document.getElementById('audit-sold-count').textContent = String(soldCount);
-  document.getElementById('audit-sold-weight').textContent = `${soldWeight.toFixed(3)} غ (${totalMithqals.toFixed(3)} مثقال)`;
-  document.getElementById('audit-making-total').textContent = formatIQD(makingSum);
-  document.getElementById('audit-making-per-mithqal').textContent = formatIQD(avgPerMithqal);
-  document.getElementById('mithqal-audit-tbody').innerHTML = rowsHtml.length
-    ? rowsHtml.join('')
-    : `<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد مبيعات مطابقة لجرد المثقال.</td></tr>`;
+  document.getElementById('audit-sold-weight').textContent = `${soldWeight.toFixed(3)} غ (${totalMq.toFixed(2)} مثقال)`;
+  document.getElementById('audit-making-total').textContent = formatIQD(makingTotal);
+  document.getElementById('audit-making-per-mithqal').textContent = formatIQD(avgMqProfit);
+
+  document.getElementById('mithqal-audit-tbody').innerHTML = rows.length ? rows.map((r) => `
+    <tr>
+      <td class="p-2.5 font-bold text-white">${escapeHtml(r.title)}</td>
+      <td class="p-2.5 text-gold">${escapeHtml(r.karat)}K</td>
+      <td class="p-2.5">${r.weight.toFixed(3)} غ</td>
+      <td class="p-2.5 text-amber-300">${r.mqCount.toFixed(2)}</td>
+      <td class="p-2.5 text-slate-300">${formatIQD(r.makingPerMq)}</td>
+      <td class="p-2.5 text-emerald-400 font-bold">${formatIQD(r.mk)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد مبيعات مطابقة لجرد المثقال.</td></tr>`;
 }
 
-function setDayFilter(dayLabel) {
-  currentDayFilter = dayLabel;
+function setDayFilter(label) {
+  currentDayFilter = label;
   customDateFilter = '';
-  document.getElementById('search-date').value = '';
-  ['الكل', 'اليوم', 'البارحة', 'الأسبوع', 'الشهر'].forEach((lbl) => {
-    const b = document.getElementById(`day-btn-${lbl}`);
-    if (!b) return;
-    b.className = lbl === dayLabel
+  const dateInp = document.getElementById('search-date');
+  if (dateInp) dateInp.value = '';
+  document.querySelectorAll('.day-filter-btn').forEach((btn) => {
+    const isSel = btn.id === `day-btn-${label}`;
+    btn.className = isSel
       ? 'day-filter-btn bg-gold text-darkbg font-bold px-3 py-1.5 rounded-xl'
       : 'day-filter-btn bg-cardbg text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl';
   });
@@ -3451,52 +3140,50 @@ function setDayFilter(dayLabel) {
 }
 
 function setCustomDateFilter() {
-  customDateFilter = document.getElementById('search-date').value || '';
+  customDateFilter = document.getElementById('search-date')?.value || '';
+  if (customDateFilter) currentDayFilter = 'مخصص';
   filterLogs();
 }
 
 function switchLogCategory(cat) {
   currentLogCategory = cat;
-  document.querySelectorAll('.cat-btn').forEach((b) => {
-    const isSel = b.id === `log-cat-${cat}`;
-    b.className = isSel ? 'cat-btn bg-gold text-darkbg px-3.5 py-1.5 rounded-xl font-bold' : 'cat-btn bg-darkbg text-slate-300 px-3.5 py-1.5 rounded-xl border border-slate-700';
+  document.querySelectorAll('.cat-btn').forEach((btn) => {
+    const sel = btn.id === `log-cat-${cat}`;
+    btn.className = sel
+      ? 'cat-btn bg-gold text-darkbg px-3.5 py-1.5 rounded-xl font-bold'
+      : 'cat-btn bg-darkbg text-slate-300 px-3.5 py-1.5 rounded-xl border border-slate-700';
   });
   filterLogs();
 }
 
-function filterLogs() {
-  const q = String(document.getElementById('search-input')?.value || '').trim().toLowerCase();
+function isLogInSelectedPeriod(lg) {
+  if (customDateFilter) return lg.dateStr === customDateFilter;
+  if (currentDayFilter === 'الكل') return true;
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
-  const yesterdayStr = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
-  const weekAgoMs = now.getTime() - (7 * 86400000);
-  const monthAgoMs = now.getTime() - (30 * 86400000);
+  if (currentDayFilter === 'اليوم') return lg.dateStr === todayStr;
+  const yest = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+  if (currentDayFilter === 'البارحة') return lg.dateStr === yest;
+  const ts = Number(lg.timestamp || Date.parse(lg.dateStr) || 0);
+  if (currentDayFilter === 'الأسبوع') return ts >= (Date.now() - 7 * 86400000);
+  if (currentDayFilter === 'الشهر') return ts >= (Date.now() - 30 * 86400000);
+  return true;
+}
 
-  let salesSum = 0, profitSum = 0, scrapSum = 0, expSum = 0;
+function filterLogs() {
+  const q = String(document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const periodLogs = (tenantDb.logs || []).filter(isLogInSelectedPeriod);
 
-  const filtered = (tenantDb.logs || []).filter((l) => {
-    const lDate = l.dateStr || '';
-    const lTs = Number(l.timestamp) || 0;
-    if (customDateFilter && lDate !== customDateFilter) return false;
-    if (!customDateFilter) {
-      if (currentDayFilter === 'اليوم' && lDate !== todayStr) return false;
-      if (currentDayFilter === 'البارحة' && lDate !== yesterdayStr) return false;
-      if (currentDayFilter === 'الأسبوع' && lTs < weekAgoMs) return false;
-      if (currentDayFilter === 'الشهر' && lTs < monthAgoMs) return false;
-    }
-    if (currentLogCategory !== 'all' && l.type !== currentLogCategory) return false;
-    if (q) {
-      const hay = `${l.code || ''} ${l.type || ''} ${l.details || ''} ${l.amountStr || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  let salesSum = 0;
+  let profitSum = 0;
+  let scrapSum = 0;
+  let expSum = 0;
 
-  filtered.forEach((l) => {
-    salesSum += Number(l.saleIqd || 0);
-    profitSum += Number(l.profitIqd || 0);
-    scrapSum += Number(l.scrapIqd || 0);
-    expSum += Number(l.expenseIqd || 0);
+  periodLogs.forEach((lg) => {
+    salesSum += Number(lg.saleIqd || 0);
+    profitSum += Number(lg.profitIqd || 0);
+    scrapSum += Number(lg.scrapIqd || 0);
+    expSum += Number(lg.expenseIqd || 0);
   });
 
   document.getElementById('period-sales-total').textContent = formatIQD(salesSum);
@@ -3504,20 +3191,34 @@ function filterLogs() {
   document.getElementById('period-scrap-total').textContent = formatIQD(scrapSum);
   document.getElementById('period-exp-total').textContent = formatIQD(expSum);
 
-  document.getElementById('logs-table-body').innerHTML = filtered.length
-    ? filtered.map((l) => `<tr><td class="p-3 font-mono text-[11px] text-slate-400">${escapeHtml(l.dateStr || '')} ${escapeHtml(l.timeStr || '')}</td><td class="p-3 font-mono text-gold">${escapeHtml(l.code || '')}</td><td class="p-3 font-bold">${escapeHtml(l.type || '')}</td><td class="p-3 text-slate-200">${escapeHtml(l.details || '')}</td><td class="p-3 font-mono text-emerald-400 font-bold">${escapeHtml(l.amountStr || '')}</td></tr>`).join('')
-    : `<tr><td colspan="5" class="p-4 text-center text-slate-500">لا توجد سجلات مطابقة.</td></tr>`;
+  const visible = periodLogs.filter((lg) => {
+    if (currentLogCategory !== 'all' && lg.type !== currentLogCategory) return false;
+    if (q && !`${lg.type} ${lg.details} ${lg.code} ${lg.amountStr}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('logs-table-body').innerHTML = visible.length ? visible.map((lg) => `
+    <tr>
+      <td class="p-3 font-mono text-[11px] text-slate-400">${escapeHtml(lg.dateStr || '')} ${escapeHtml(lg.timeStr || '')}</td>
+      <td class="p-3 font-mono text-gold">${escapeHtml(lg.code || '')}</td>
+      <td class="p-3 font-bold text-amber-300">${escapeHtml(lg.type || '')}</td>
+      <td class="p-3 text-slate-200">${escapeHtml(lg.details || '')}</td>
+      <td class="p-3 font-mono text-emerald-400 font-bold">${escapeHtml(lg.amountStr || '')}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-500">لا توجد سجلات مطابقة.</td></tr>`;
 }
 
 function exportLogsToExcel() {
-  const headers = ['التاريخ', 'الرمز', 'النوع', 'التفاصيل', 'المبلغ/الوزن'];
-  const rows = (tenantDb.logs || []).map((l) => [l.dateStr || '', l.code || '', l.type || '', (l.details || '').replace(/,/g, ' '), l.amountStr || '']);
-  const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const rows = [['التاريخ', 'الرمز', 'النوع', 'التفاصيل', 'المبلغ/الوزن']];
+  (tenantDb.logs || []).forEach((l) => rows.push([l.dateStr || '', l.code || '', l.type || '', l.details || '', l.amountStr || '']));
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `aramky-logs-${currentTenant}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.href = url;
+  a.download = `ARAMKY_${currentTenant}_logs.csv`;
   a.click();
+  URL.revokeObjectURL(url);
   showToast('تم تصدير السجلات بنجاح', 'success');
 }
 
@@ -3528,48 +3229,51 @@ function confirmDailyProfitReset() {
   if (document.getElementById('dpr-opt-cash').checked) tenantDb.vault.cash = 0;
   if (document.getElementById('dpr-opt-usd').checked) tenantDb.vault.usd = 0;
   if (document.getElementById('dpr-opt-zain').checked) tenantDb.vault.zain = 0;
-  addLogEntry('تصفية أرباح/أموال اليوم', 'تصفية الأرصدة المحددة لليوم', '0');
   saveTenantDb(true);
   closeDailyProfitResetModal();
   renderAll();
-  showToast('تمت تصفية الأرصدة المحددة', 'success');
+  showToast('تمت تصفية البنود المحددة', 'success');
 }
 
 function openResetSystemModal() { document.getElementById('reset-system-modal').classList.remove('hidden'); }
 function closeResetSystemModal() { document.getElementById('reset-system-modal').classList.add('hidden'); }
 function confirmSystemReset() {
-  const checked = Array.from(document.querySelectorAll('.reset-opt:checked')).map((el) => el.value);
-  if (!checked.length) { showToast('اختر عنصراً واحداً على الأقل للتصفير', 'warning'); return; }
-  if (checked.includes('cash')) tenantDb.vault.cash = 0;
-  if (checked.includes('usd')) tenantDb.vault.usd = 0;
-  if (checked.includes('zain')) tenantDb.vault.zain = 0;
-  if (checked.includes('making_profit')) tenantDb.vault.making_profit = 0;
-  if (checked.includes('inventory')) tenantDb.inventory = [];
-  if (checked.includes('debts')) tenantDb.debts = [];
-  if (checked.includes('logs')) tenantDb.logs = [];
+  const opts = Array.from(document.querySelectorAll('.reset-opt:checked')).map((el) => el.value);
+  if (!opts.length) { showToast('اختر بنداً واحداً على الأقل للتصفير', 'warning'); return; }
+  if (opts.includes('cash')) tenantDb.vault.cash = 0;
+  if (opts.includes('usd')) tenantDb.vault.usd = 0;
+  if (opts.includes('zain')) tenantDb.vault.zain = 0;
+  if (opts.includes('making_profit')) tenantDb.vault.making_profit = 0;
+  if (opts.includes('inventory')) tenantDb.inventory = [];
+  if (opts.includes('debts')) tenantDb.debts = [];
+  if (opts.includes('logs')) tenantDb.logs = [];
   saveTenantDb(true);
   closeResetSystemModal();
   renderAll();
-  showToast('تم تنفيذ التصفير المحدد', 'warning');
+  showToast('تم تصفير البنود المحددة', 'success');
 }
 
-function openReturnModal() { document.getElementById('return-modal').classList.remove('hidden'); }
+function openReturnModal() {
+  document.getElementById('return-invoice-code').value = '';
+  document.getElementById('return-modal').classList.remove('hidden');
+}
 function closeReturnModal() { document.getElementById('return-modal').classList.add('hidden'); }
 function confirmReturnInvoice() {
   const code = String(document.getElementById('return-invoice-code').value || '').trim().toUpperCase();
   if (!code) { showToast('أدخل رمز الفاتورة', 'warning'); return; }
-  const targetLog = (tenantDb.logs || []).find((l) => l.type === 'عملية بيع' && String(l.code || '').toUpperCase() === code);
-  if (!targetLog) { showToast('لم يتم العثور على فاتورة بيع بهذا الرمز', 'error'); return; }
-  const saleIqd = Number(targetLog.saleIqd || 0);
-  const profitIqd = Number(targetLog.profitIqd || 0);
-  tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - saleIqd;
-  tenantDb.vault.making_profit = (Number(tenantDb.vault.making_profit) || 0) - profitIqd;
-  (targetLog.items || []).forEach((it) => {
-    const invItem = (tenantDb.inventory || []).find((x) => x.name === it.name && String(x.karat) === String(it.karat));
-    if (invItem) invItem.qty = (Number(invItem.qty) || 0) + (Number(it.qty) || 1);
-  });
-  addLogEntry('إرجاع فاتورة', `إرجاع الفاتورة ${code}`, `-${formatIQD(saleIqd)}`, { code });
-  document.getElementById('return-invoice-code').value = '';
+  const saleLog = (tenantDb.logs || []).find((l) => l.type === 'عملية بيع' && String(l.code || '').toUpperCase() === code);
+  if (!saleLog) { showToast('لم يتم العثور على فاتورة بهذا الرمز', 'error'); return; }
+  const retAmt = Number(saleLog.saleIqd || 0);
+  const retProfit = Number(saleLog.profitIqd || 0);
+  tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - retAmt;
+  tenantDb.vault.making_profit = Math.max(0, (Number(tenantDb.vault.making_profit) || 0) - retProfit);
+  if (Array.isArray(saleLog.items)) {
+    saleLog.items.forEach((it) => {
+      const invItem = (tenantDb.inventory || []).find((x) => x.name === it.name && String(x.karat) === String(it.karat));
+      if (invItem) invItem.qty = (Number(invItem.qty) || 0) + (Number(it.qty) || 1);
+    });
+  }
+  addLogEntry('إرجاع فاتورة', `إرجاع الفاتورة ${code}`, `-${formatIQD(retAmt)}`, { code });
   saveTenantDb(true);
   closeReturnModal();
   renderAll();
@@ -3586,89 +3290,168 @@ function renderStoreSettingsForm() {
   document.getElementById('store-bio').value = st.bio || '';
   document.getElementById('settings-logo-preview').src = st.logo || './icon.png';
   document.getElementById('settings-cover-preview').src = st.cover || './icon.png';
-  const shareUrl = typeof STUDIO.buildStorefrontLinkWithAramky === 'function'
-    ? STUDIO.buildStorefrontLinkWithAramky(currentTenant)
-    : `${location.origin}${location.pathname}?store=${encodeURIComponent(currentTenant)}`;
-  document.getElementById('store-share-link').value = shareUrl;
-  document.getElementById('sf-share-url-input').value = shareUrl;
-}
-
-function handleStoreLogoUpload(event) {
-  const file = event.target?.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const url = String(e.target?.result || '');
-    if (!url) return;
-    tenantDb.storeSettings.logo = url;
-    document.getElementById('settings-logo-preview').src = url;
-  };
-  reader.readAsDataURL(file);
+  updateShareLinksInputs();
+  renderStudioLinkingPanel();
 }
 
 function handleStoreCoverUpload(event) {
   const file = event.target?.files?.[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const url = String(e.target?.result || '');
-    if (!url) return;
-    tenantDb.storeSettings.cover = url;
-    document.getElementById('settings-cover-preview').src = url;
+  const r = new FileReader();
+  r.onload = (e) => {
+    tenantDb.storeSettings.cover = String(e.target?.result || './icon.png');
+    document.getElementById('settings-cover-preview').src = tenantDb.storeSettings.cover;
   };
-  reader.readAsDataURL(file);
+  r.readAsDataURL(file);
+}
+
+function handleStoreLogoUpload(event) {
+  const file = event.target?.files?.[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    tenantDb.storeSettings.logo = String(e.target?.result || './icon.png');
+    document.getElementById('settings-logo-preview').src = tenantDb.storeSettings.logo;
+  };
+  r.readAsDataURL(file);
 }
 
 function saveStoreSettings() {
   tenantDb.storeSettings = {
     ...tenantDb.storeSettings,
     name: document.getElementById('store-name').value.trim() || 'ARAMKY',
-    phone: document.getElementById('store-phone').value.trim(),
-    address: document.getElementById('store-address').value.trim(),
-    openTime: document.getElementById('store-open-time').value.trim(),
-    closeTime: document.getElementById('store-close-time').value.trim(),
-    bio: document.getElementById('store-bio').value.trim()
+    phone: document.getElementById('store-phone').value.trim() || '',
+    address: document.getElementById('store-address').value.trim() || '',
+    openTime: document.getElementById('store-open-time').value.trim() || '09:00',
+    closeTime: document.getElementById('store-close-time').value.trim() || '22:00',
+    bio: document.getElementById('store-bio').value.trim() || '',
+    logo: document.getElementById('settings-logo-preview').src || './icon.png',
+    cover: document.getElementById('settings-cover-preview').src || './icon.png'
   };
   tenantDb.meta.name = tenantDb.storeSettings.name;
-  tenantDb.meta.phone = tenantDb.storeSettings.phone;
   saveTenantDb(true);
   renderAll();
   showToast('تم حفظ إعدادات المعرض', 'success');
 }
 
+function buildStorefrontUrl() {
+  const base = `${window.location.origin}${window.location.pathname}?tenant=${encodeURIComponent(currentTenant)}&storefront=1`;
+  if (typeof STUDIO.buildStorefrontLinkWithAramky === 'function') {
+    return STUDIO.buildStorefrontLinkWithAramky(currentTenant, base);
+  }
+  return base;
+}
+
+function updateShareLinksInputs() {
+  const url = buildStorefrontUrl();
+  const s1 = document.getElementById('store-share-link');
+  const s2 = document.getElementById('sf-share-url-input');
+  if (s1) s1.value = url;
+  if (s2) s2.value = url;
+}
+
 function copyStoreLink() {
-  const v = document.getElementById('store-share-link').value;
-  navigator.clipboard?.writeText(v).catch(() => {});
+  const inp = document.getElementById('store-share-link');
+  if (!inp) return;
+  navigator.clipboard?.writeText(inp.value).catch(() => {});
   showToast('تم نسخ رابط المعرض', 'success');
 }
 
 function copyStorefrontShareUrl() {
-  const v = document.getElementById('sf-share-url-input').value;
-  navigator.clipboard?.writeText(v).catch(() => {});
-  showToast('تم نسخ رابط المعرض العام', 'success');
+  const inp = document.getElementById('sf-share-url-input');
+  if (!inp) return;
+  navigator.clipboard?.writeText(inp.value).catch(() => {});
+  showToast('تم نسخ رابط المعرض', 'success');
+}
+
+function renderStudioLinkingPanel() {
+  const panel = document.getElementById('studio-linking-settings-panel');
+  if (!panel) return;
+  if (!isStudioModeActive()) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  const cfg = tenantDb.studioConfig || {};
+  panel.innerHTML = `
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+      <strong class="text-gold"><i class="fa-solid fa-link"></i> ربط وتخصيص وضع Studio</strong>
+      <span class="font-mono text-[10px] text-amber-300">${escapeHtml(currentTenant)}</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="flex items-center justify-between bg-darkbg p-3 rounded-xl border border-slate-800">
+        <span>ربط المعرض التفاعلي (.GLB / باركود)</span>
+        <input type="checkbox" id="studio-cfg-linked-sf" ${cfg.linkedStorefront !== false ? 'checked' : ''} onchange="updateStudioConfigField('linkedStorefront', this.checked)" class="accent-gold w-4 h-4">
+      </label>
+      <label class="flex items-center justify-between bg-darkbg p-3 rounded-xl border border-slate-800">
+        <span>تفعيل شاشة الزبون المباشرة</span>
+        <input type="checkbox" id="studio-cfg-cdisp" ${cfg.customerDisplay !== false ? 'checked' : ''} onchange="updateStudioConfigField('customerDisplay', this.checked)" class="accent-gold w-4 h-4">
+      </label>
+    </div>
+  `;
+}
+
+function updateStudioConfigField(key, val) {
+  tenantDb.studioConfig = { ...(tenantDb.studioConfig || {}), [key]: val };
+  saveTenantDb(true);
+  renderAll();
+}
+
+function openCustomerDisplayWindow() {
+  const win = window.open('', 'ARAMKY_CUSTOMER_DISPLAY', 'width=900,height=600');
+  if (!win) { showToast('يرجى السماح للنوافذ المنبثقة لفتح شاشة الزبون', 'warning'); return; }
+  const name = document.getElementById('cdisp-name')?.textContent || 'ARAMKY Gold OS';
+  const weight = document.getElementById('cdisp-weight')?.textContent || '0 غ';
+  const karat = document.getElementById('cdisp-karat')?.textContent || '--';
+  const iqd = document.getElementById('cdisp-iqd')?.textContent || '0 د.ع';
+  const usd = document.getElementById('cdisp-usd')?.textContent || '$0';
+  win.document.write(`<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>شاشة الزبون — ARAMKY</title><style>body{font-family:Cairo,sans-serif;background:#070A12;color:#F8FAFC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center}.box{border:2px solid #D4AF37;border-radius:28px;padding:36px;background:#111827;max-width:600px;width:90%}.gold{color:#D4AF37;font-weight:900}.price{font-size:2.2rem;color:#F3E5AB;font-weight:900;margin:14px 0}</style></head><body><div class="box"><div class="gold">${escapeHtml(tenantDb.storeSettings?.name || 'ARAMKY')}</div><h1 style="margin:10px 0">${escapeHtml(name)}</h1><div>${escapeHtml(karat)} • ${escapeHtml(weight)}</div><div class="price">${escapeHtml(iqd)}</div><div style="color:#34d399;font-size:1.3rem;font-weight:800">${escapeHtml(usd)}</div></div></body></html>`);
+  win.document.close();
+}
+
+function scanBarcodeForPosCart() {
+  if (typeof STUDIO.scanBarcodeIntoInventory === 'function') {
+    STUDIO.scanBarcodeIntoInventory();
+  }
+  const manualCode = window.prompt('أدخل أو امسح رمز الباركود لإضافته للسلة:');
+  if (manualCode && manualCode.trim()) {
+    lookupAndAddBarcodeToCart(manualCode.trim());
+  }
 }
 
 function openStorefrontView() {
   const st = tenantDb.storeSettings || DEFAULT_STORE_SETTINGS;
+  document.getElementById('sf-cover-img').src = st.cover || './icon.png';
+  document.getElementById('sf-logo-img').src = st.logo || './icon.png';
   document.getElementById('sf-store-name').textContent = st.name || 'ARAMKY';
   document.getElementById('sf-store-bio').textContent = st.bio || '';
   document.getElementById('sf-store-address').textContent = st.address || '--';
   document.getElementById('sf-store-phone').textContent = st.phone || '--';
   document.getElementById('sf-store-hours').textContent = `${st.openTime || '09:00'} - ${st.closeTime || '22:00'}`;
-  document.getElementById('sf-logo-img').src = st.logo || './icon.png';
-  document.getElementById('sf-cover-img').src = st.cover || './icon.png';
-  const shareUrl = typeof STUDIO.buildStorefrontLinkWithAramky === 'function'
-    ? STUDIO.buildStorefrontLinkWithAramky(currentTenant)
-    : location.href;
-  document.getElementById('sf-share-url-input').value = shareUrl;
+  updateShareLinksInputs();
   renderStorefrontItems();
   document.getElementById('storefront-modal').classList.remove('hidden');
 }
 
 function closeStorefrontView() { document.getElementById('storefront-modal').classList.add('hidden'); }
 
-function setStorefrontConditionFilter(cond) { currentStorefrontConditionFilter = cond; renderStorefrontItems(); }
-function setStorefrontKaratFilter(karat) { currentStorefrontKaratFilter = karat; renderStorefrontItems(); }
+function setStorefrontConditionFilter(cond) {
+  currentStorefrontConditionFilter = cond;
+  ['all', 'new', 'used'].forEach((c) => {
+    const b = document.getElementById(`sf-cond-${c}`);
+    if (b) b.className = c === cond ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl' : 'bg-darkbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl';
+  });
+  renderStorefrontItems();
+}
+
+function setStorefrontKaratFilter(karat) {
+  currentStorefrontKaratFilter = karat;
+  ['all', '24', '22', '21', '18', '9'].forEach((k) => {
+    const b = document.getElementById(`sf-karat-${k}`);
+    if (b) b.className = k === karat ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl' : 'bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl';
+  });
+  renderStorefrontItems();
+}
 
 function renderStorefrontItems() {
   const q = String(document.getElementById('sf-search-input')?.value || '').trim().toLowerCase();
@@ -3683,24 +3466,39 @@ function renderStorefrontItems() {
 
   grid.innerHTML = items.length ? items.map(({ it, idx }) => {
     const pr = computePiecePricing(it);
-    const img = (it.images && it.images[0]) || './icon.png';
-    return `<div onclick="openStorefrontItemModal(${idx})" class="bg-darkbg p-4 rounded-2xl border border-gold/30 hover:border-gold cursor-pointer transition space-y-2.5"><img src="${escapeHtml(img)}" onerror="handleBrandImageError(this)" class="w-full h-40 object-cover rounded-xl border border-slate-800"><div class="flex justify-between items-center"><strong class="text-gold text-sm">${escapeHtml(it.name)}</strong><span class="text-[11px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(it.karat)}K</span></div><div class="text-xs text-slate-300">الوزن: <strong>${pr.weight} غ</strong></div><div class="text-sm font-black text-emerald-400">${formatIQD(pr.totalIqd)}</div></div>`;
-  }).join('') : `<p class="col-span-full text-center text-slate-500 py-8">لا توجد قطع معروضة حالياً.</p>`;
+    const imgSrc = (it.images && it.images[0]) || './icon.png';
+    return `
+      <div onclick="openStorefrontItemModal(${idx})" class="bg-darkbg p-4 rounded-2xl border border-gold/30 hover:border-gold cursor-pointer transition space-y-3 shadow-lg">
+        <img src="${escapeHtml(imgSrc)}" onerror="handleBrandImageError(this)" class="w-full h-44 object-cover rounded-xl border border-gold/25">
+        <div class="flex justify-between items-center"><strong class="text-gold text-sm">${escapeHtml(it.name)}</strong><span class="text-[10px] px-2.5 py-0.5 rounded-full bg-gold/15 text-gold font-bold">${escapeHtml(it.karat)}K</span></div>
+        <div class="flex justify-between items-center text-xs"><span class="text-slate-400">الوزن: ${pr.weight} غ</span><strong class="text-emerald-400 font-black">${formatIQD(pr.totalIqd)}</strong></div>
+      </div>
+    `;
+  }).join('') : `<p class="text-slate-400 text-xs col-span-full text-center py-6">لا توجد قطع معروضة حالياً.</p>`;
 }
 
 function openStorefrontItemModal(invIdx) {
   const it = tenantDb.inventory[invIdx];
   if (!it) return;
   const pr = computePiecePricing(it);
-  document.getElementById('sf-modal-title').textContent = it.name || '--';
-  document.getElementById('sf-modal-gallery').innerHTML = (it.images || ['./icon.png']).map((u) => `<img src="${escapeHtml(u)}" onerror="handleBrandImageError(this)" class="w-full h-28 object-cover rounded-xl border border-gold/30">`).join('');
-  document.getElementById('sf-modal-3d-slot').innerHTML = it.model_3d_url && typeof STUDIO.open3dViewer === 'function'
-    ? `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(it.model_3d_url)}', '${escapeHtml(it.name)}')" class="w-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black py-2.5 rounded-xl">عرض المجسم ثلاثي الأبعاد (.GLB)</button>`
-    : '';
-  document.getElementById('sf-modal-specs').innerHTML = `<div><span class="text-slate-400 block">العيار:</span><strong class="text-gold">${escapeHtml(it.karat)}K</strong></div><div><span class="text-slate-400 block">الوزن:</span><strong class="text-white">${pr.weight} غ</strong></div><div><span class="text-slate-400 block">السعر:</span><strong class="text-emerald-400">${formatIQD(pr.totalIqd)}</strong></div>`;
+  document.getElementById('sf-modal-title').textContent = `${it.name} (${it.karat}K)`;
+  const imgs = (it.images && it.images.length) ? it.images : ['./icon.png'];
+  document.getElementById('sf-modal-gallery').innerHTML = imgs.map((src) => `<img src="${escapeHtml(src)}" onerror="handleBrandImageError(this)" class="w-full h-32 object-cover rounded-xl border border-gold/30">`).join('');
+  const slot3d = document.getElementById('sf-modal-3d-slot');
+  if (it.model_3d_url && typeof STUDIO.open3dViewer === 'function') {
+    slot3d.innerHTML = `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(it.model_3d_url)}', '${escapeHtml(it.name)}')" class="w-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-black py-2.5 rounded-xl"><i class="fa-solid fa-cube"></i> عرض المجسم ثلاثي الأبعاد (.GLB)</button>`;
+  } else {
+    slot3d.innerHTML = '';
+  }
+  document.getElementById('sf-modal-specs').innerHTML = `
+    <div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(it.karat)}K</strong></div>
+    <div><span class="text-slate-400 block text-[10px]">الوزن</span><strong class="text-amber-300">${pr.weight} غرام</strong></div>
+    <div><span class="text-slate-400 block text-[10px]">السعر التقريبي</span><strong class="text-emerald-400 font-black">${formatIQD(pr.totalIqd)}</strong></div>
+  `;
   document.getElementById('sf-modal-notes').textContent = it.notes || 'لا توجد ملاحظات إضافية.';
-  const waNumber = String(tenantDb.meta?.whatsapp_number || tenantDb.storeSettings?.phone || SUPPORT_WHATSAPP_DEFAULT).replace(/\D+/g, '');
-  document.getElementById('sf-modal-whatsapp').href = `https://wa.me/${waNumber}?text=${encodeURIComponent(`استفسار عن القطعة: ${it.name} (${it.karat}K - ${pr.weight}غ)`)}`;
+  const waNum = String(tenantDb.meta?.whatsapp_number || tenantDb.storeSettings?.phone || SUPPORT_WHATSAPP_DEFAULT).replace(/\D+/g, '');
+  const waText = encodeURIComponent(`مرحباً ${tenantDb.storeSettings?.name || 'ARAMKY'}، أود الاستفسار عن القطعة: ${it.name} (${it.karat}K - ${pr.weight}غ)`);
+  document.getElementById('sf-modal-whatsapp').href = `https://wa.me/${waNum}?text=${waText}`;
   document.getElementById('storefront-item-modal').classList.remove('hidden');
 }
 
@@ -3718,138 +3516,136 @@ function previewSupportReceipt(event) {
   const file = event.target?.files?.[0];
   const img = document.getElementById('sup-receipt-preview');
   if (!file || !img) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
+  const r = new FileReader();
+  r.onload = (e) => {
     img.src = String(e.target?.result || '');
     img.classList.remove('hidden');
   };
-  reader.readAsDataURL(file);
+  r.readAsDataURL(file);
 }
 
 function submitSupportTransfer() {
-  const method = document.getElementById('sup-pay-method').value;
+  const method = document.getElementById('sup-pay-method').value || 'رسالة عامة / استفسار للإدارة';
   const ref = document.getElementById('sup-trans-ref').value.trim();
-  const msg = document.getElementById('sup-message').value.trim();
-  const imgSrc = document.getElementById('sup-receipt-preview')?.src || '';
-  const hasImg = imgSrc && !document.getElementById('sup-receipt-preview')?.classList.contains('hidden');
-  if (!ref && !msg && !hasImg) { showToast('اكتب رسالة أو رقم مرجع أو أرفق صورة', 'warning'); return; }
+  const message = document.getElementById('sup-message').value.trim();
+  const receiptSrc = document.getElementById('sup-receipt-preview')?.src || '';
+  const hasReceipt = !document.getElementById('sup-receipt-preview')?.classList.contains('hidden') && receiptSrc;
+
+  if (!ref && !message && !hasReceipt) {
+    showToast('يرجى إدخال رقم المرجع أو نص الرسالة أو إرفاق صورة', 'warning');
+    return;
+  }
+
   const nowStr = new Date().toLocaleString('ar-IQ');
-  const ticketId = `TKT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
-  const ticket = {
+  const ticketId = `TKT-${Date.now()}`;
+  const ticketItem = {
     id: ticketId,
     tenant: currentTenant,
-    storeName: tenantDb.storeSettings?.name || currentTenant,
+    tenantCode: currentTenant,
+    storeName: tenantDb.storeSettings?.name || tenantDb.meta?.name || currentTenant,
     method,
     ref,
-    msg,
-    message: msg,
-    image: hasImg ? imgSrc : '',
+    msg: message,
+    message,
+    receipt: hasReceipt ? receiptSrc : '',
     status: 'pending',
     adminReason: '',
     time: nowStr,
-    date: nowStr,
     createdAt: nowStr
   };
-  tenantDb.tickets.unshift(ticket);
+
+  tenantDb.tickets.unshift(ticketItem);
+
   if (typeof CORE.pushSupportTicketToAdmin === 'function') {
-    try { CORE.pushSupportTicketToAdmin(ticket); } catch (_) {}
+    try { CORE.pushSupportTicketToAdmin(currentTenant, ticketItem); } catch (_) {}
   } else {
-    const g = readGlobalSupportTickets();
-    g.unshift(ticket);
-    writeGlobalSupportTickets(g);
+    const existingGlobal = readGlobalSupportTickets();
+    existingGlobal.unshift(ticketItem);
+    writeGlobalSupportTickets(existingGlobal);
   }
+
   document.getElementById('sup-trans-ref').value = '';
   document.getElementById('sup-message').value = '';
-  if (document.getElementById('sup-receipt-img')) document.getElementById('sup-receipt-img').value = '';
-  if (document.getElementById('sup-receipt-preview')) {
-    document.getElementById('sup-receipt-preview').classList.add('hidden');
-    document.getElementById('sup-receipt-preview').removeAttribute('src');
-  }
+  document.getElementById('sup-receipt-img').value = '';
+  const prev = document.getElementById('sup-receipt-preview');
+  if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+
   saveTenantDb(true);
-  broadcastBridgeEvent({ action: 'support_ticket_created', ticketId });
+  broadcastBridgeEvent({ action: 'support_ticket_submitted', ticketId });
   renderSupportSection();
-  showToast('تم إرسال الرسالة / التحويل إلى الإدارة', 'success');
+  showToast('تم إرسال الرسالة / الطلب إلى الإدارة', 'success');
 }
 
 function openSupportFromLock() {
   document.getElementById('subscription-lock-screen').classList.add('hidden');
   switchTab('support');
-  renderSupportSection();
 }
 
 function renderSupportSection() {
-  const cfg = typeof CORE.getContactConfig === 'function' ? CORE.getContactConfig() : {};
-  const masterNum = cfg.masterCardNumber || SUPPORT_MASTER_DEFAULT;
-  const supportPhone = cfg.supportPhone || SUPPORT_WHATSAPP_DEFAULT;
-  const supportWa = cfg.supportWhatsapp || `964${supportPhone.replace(/^0+/, '')}`;
+  const contactCfg = typeof CORE.getContactConfig === 'function' ? CORE.getContactConfig() : null;
+  const masterNum = contactCfg?.cardNumber || SUPPORT_MASTER_DEFAULT;
+  const waNum = contactCfg?.phone || tenantDb.meta?.whatsapp_number || SUPPORT_WHATSAPP_DEFAULT;
 
-  document.getElementById('sup-tenant-badge').textContent = `${currentTenant} • ${tenantDb.meta.status}`;
+  document.getElementById('sup-tenant-badge').textContent = `${currentTenant} | ${tenantDb.storeSettings?.name || 'ARAMKY'}`;
   document.getElementById('support-master-number').textContent = masterNum;
-  document.getElementById('support-whatsapp-number').textContent = supportPhone;
-  document.getElementById('sup-whatsapp-btn').href = `https://wa.me/${supportWa}?text=${encodeURIComponent(`مرحباً دعم ARAMKY، المعرض: ${currentTenant}`)}`;
+  document.getElementById('support-whatsapp-number').textContent = waNum;
 
-  const banner = document.getElementById('support-decision-banner');
-  const latestDecisionTk = (tenantDb.tickets || []).find((t) => t.status === 'rejected' || t.status === 'approved' || t.adminReason);
-  if (tenantDb.meta.status !== 'active' && tenantDb.meta.blockReason) {
-    banner.className = 'bg-rose-950/60 border border-rose-500/60 p-4 rounded-2xl text-xs text-rose-200 font-bold space-y-1';
-    banner.innerHTML = `<div>تنبيه الاشتراك: ${escapeHtml(tenantDb.meta.blockReason)}</div>${latestDecisionTk?.adminReason ? `<div class="text-amber-200">رد الإدارة: ${escapeHtml(latestDecisionTk.adminReason)}</div>` : ''}`;
-    banner.classList.remove('hidden');
-  } else if (latestDecisionTk && latestDecisionTk.status === 'rejected' && latestDecisionTk.adminReason) {
-    banner.className = 'bg-rose-950/50 border border-rose-500/50 p-4 rounded-2xl text-xs text-rose-200 font-bold';
-    banner.textContent = `سبب عدم التفعيل من الإدارة: ${latestDecisionTk.adminReason}`;
-    banner.classList.remove('hidden');
-  } else if (latestDecisionTk && latestDecisionTk.status === 'approved') {
-    banner.className = 'bg-emerald-950/50 border border-emerald-500/50 p-4 rounded-2xl text-xs text-emerald-200 font-bold';
-    banner.textContent = `تم اعتماد الاشتراك: ${latestDecisionTk.adminReason || 'اشتراكك نشط.'}`;
-    banner.classList.remove('hidden');
+  const cleanWa = String(waNum).replace(/\D+/g, '');
+  const waMsg = encodeURIComponent(`مرحباً بإدارة ARAMKY Gold OS، المعرض: ${currentTenant}`);
+  document.getElementById('sup-whatsapp-btn').href = `https://wa.me/${cleanWa}?text=${waMsg}`;
+
+  const latestDecided = (tenantDb.tickets || []).find((t) => t.status && t.status !== 'pending');
+  const decBanner = document.getElementById('support-decision-banner');
+  if (latestDecided) {
+    const stText = latestDecided.status === 'approved' || latestDecided.status === 'مقبول' ? 'تمت الموافقة' : 'مرفوض / ملاحظة الإدارة';
+    decBanner.textContent = `${stText}: ${latestDecided.adminReason || latestDecided.message || ''}`;
+    decBanner.classList.remove('hidden');
+    const toastKey = `${latestDecided.id}_${latestDecided.status}_${latestDecided.adminReason || ''}`;
+    if (toastKey !== lastKnownDecisionToastKey) {
+      lastKnownDecisionToastKey = toastKey;
+      showToast(decBanner.textContent, latestDecided.status === 'approved' ? 'success' : 'warning');
+    }
   } else {
-    banner.classList.add('hidden');
+    decBanner.classList.add('hidden');
   }
 
-  const list = document.getElementById('support-tickets-list');
-  list.innerHTML = (tenantDb.tickets || []).length ? tenantDb.tickets.map((t) => {
-    const st = t.status || 'pending';
-    const badgeCls = st === 'approved'
-      ? 'bg-emerald-500/20 text-emerald-300'
-      : (st === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300');
-    const badgeTxt = st === 'approved' ? 'معتمد ✓' : (st === 'rejected' ? 'مرفوض ✕' : 'قيد المراجعة');
+  const listEl = document.getElementById('support-tickets-list');
+  const tickets = tenantDb.tickets || [];
+  listEl.innerHTML = tickets.length ? tickets.map((t) => {
+    const statusBadge = t.status === 'approved' || t.status === 'مقبول'
+      ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">مقبول</span>'
+      : (t.status === 'rejected' || t.status === 'مرفوض'
+        ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">مرفوض</span>'
+        : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">قيد المراجعة</span>');
     return `
-      <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800 text-xs space-y-1.5">
-        <div class="flex justify-between items-center gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <strong class="text-gold">${escapeHtml(t.method || '')}</strong>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeTxt}</span>
-          </div>
-          <span class="text-[10px] text-slate-500">${escapeHtml(t.createdAt || t.date || t.time || '')}</span>
+      <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800 flex flex-wrap justify-between items-start gap-2 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-gold">${escapeHtml(t.method || '')} ${t.ref ? `<span class="font-mono text-cyan-300">[${escapeHtml(t.ref)}]</span>` : ''}</div>
+          <p class="text-slate-300">${escapeHtml(t.message || '')}</p>
+          ${t.adminReason ? `<p class="text-amber-300 font-bold">رد الإدارة: ${escapeHtml(t.adminReason)}</p>` : ''}
+          <span class="text-[10px] text-slate-500">${escapeHtml(t.createdAt || '')}</span>
         </div>
-        ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${escapeHtml(t.ref)}</div>` : ''}
-        ${t.message || t.msg ? `<p class="text-slate-300">${escapeHtml(t.message || t.msg)}</p>` : ''}
-        ${t.adminReason ? `<div class="p-2.5 rounded-xl border ${st === 'rejected' ? 'bg-rose-950/40 border-rose-500/40 text-rose-200' : 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'} font-bold">رد الإدارة: ${escapeHtml(t.adminReason)}</div>` : ''}
+        ${statusBadge}
       </div>
     `;
   }).join('') : `<p class="text-slate-500 text-xs">لا توجد رسائل أو تحويلات مسجلة.</p>`;
 }
 
 function applySubscriptionLockState() {
-  const isExpiredOrLocked = tenantDb.meta?.status === 'expired' || tenantDb.meta?.status === 'suspended';
-  document.body.classList.toggle('aramky-expired-locked', Boolean(isExpiredOrLocked));
+  const isLocked = tenantDb.meta?.status !== 'active';
   const lockScreen = document.getElementById('subscription-lock-screen');
-  const reasonBox = document.getElementById('locked-admin-reason-box');
-  if (isExpiredOrLocked) {
-    document.getElementById('locked-tenant-info').textContent = `رقم المعرض: ${currentTenant}`;
-    const latestRejected = (tenantDb.tickets || []).find((t) => t.status === 'rejected' && t.adminReason);
-    const reasonText = tenantDb.meta?.blockReason || latestRejected?.adminReason || '';
-    if (reasonBox) {
-      if (reasonText) {
-        reasonBox.textContent = `سبب الإيقاف / عدم التفعيل: ${reasonText}`;
-        reasonBox.classList.remove('hidden');
-      } else {
-        reasonBox.classList.add('hidden');
-      }
+  document.body.classList.toggle('aramky-expired-locked', isLocked);
+  if (isLocked) {
+    document.getElementById('locked-tenant-info').textContent = `رقم المعرض: ${currentTenant} (${tenantDb.storeSettings?.name || tenantDb.meta?.name || ''})`;
+    const reasonBox = document.getElementById('locked-admin-reason-box');
+    if (tenantDb.meta?.blockReason) {
+      reasonBox.textContent = tenantDb.meta.blockReason;
+      reasonBox.classList.remove('hidden');
+    } else {
+      reasonBox.classList.add('hidden');
     }
-    const supportVisible = !document.getElementById('view-support')?.classList.contains('hidden');
-    if (lockScreen) lockScreen.classList.toggle('hidden', supportVisible);
-  } else if (lockScreen) {
+    lockScreen.classList.remove('hidden');
+  } else {
     lockScreen.classList.add('hidden');
   }
 }
@@ -3862,84 +3658,115 @@ function renderAll() {
   document.getElementById('header-store-name').textContent = st.name || 'ARAMKY';
   document.getElementById('header-store-logo').src = st.logo || './icon.png';
   document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant}`;
-  const isActive = tenantDb.meta.status === 'active';
-  const statusEl = document.getElementById('header-sub-status');
-  statusEl.textContent = isActive ? 'نشط' : (tenantDb.meta.status === 'expired' ? 'منتهي' : 'متوقف');
-  statusEl.className = isActive ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+  const isActive = tenantDb.meta?.status === 'active';
+  const subStatusEl = document.getElementById('header-sub-status');
+  subStatusEl.textContent = isActive ? 'نشط' : 'متوقف';
+  subStatusEl.className = isActive ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
 
-  document.getElementById('ticker-usd').textContent = Number(tenantDb.prices.usd || 0).toLocaleString('en-US');
-  document.getElementById('ticker-g24').textContent = Number(tenantDb.prices.m24 || 0).toLocaleString('en-US');
-  document.getElementById('ticker-g22').textContent = Number(tenantDb.prices.m22 || 0).toLocaleString('en-US');
-  document.getElementById('ticker-g21').textContent = Number(tenantDb.prices.m21 || 0).toLocaleString('en-US');
-  document.getElementById('ticker-g18').textContent = Number(tenantDb.prices.m18 || 0).toLocaleString('en-US');
-  document.getElementById('ticker-g9').textContent = Number(tenantDb.prices.m9 || 0).toLocaleString('en-US');
+  const p = tenantDb.prices || DEFAULT_PRICES;
+  document.getElementById('ticker-usd').textContent = Number(p.usd || DEFAULT_PRICES.usd).toLocaleString('en-US');
+  document.getElementById('ticker-g24').textContent = Number(p.m24 || DEFAULT_PRICES.m24).toLocaleString('en-US');
+  document.getElementById('ticker-g22').textContent = Number(p.m22 || DEFAULT_PRICES.m22).toLocaleString('en-US');
+  document.getElementById('ticker-g21').textContent = Number(p.m21 || DEFAULT_PRICES.m21).toLocaleString('en-US');
+  document.getElementById('ticker-g18').textContent = Number(p.m18 || DEFAULT_PRICES.m18).toLocaleString('en-US');
+  document.getElementById('ticker-g9').textContent = Number(p.m9 || DEFAULT_PRICES.m9).toLocaleString('en-US');
 
-  const cash = Number(tenantDb.vault.cash) || 0;
-  const usd = Number(tenantDb.vault.usd) || 0;
-  const zain = Number(tenantDb.vault.zain) || 0;
-  const profit = Number(tenantDb.vault.making_profit) || 0;
-  const usdBd = formatUSD100Breakdown(usd * (Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd), tenantDb.prices.usd);
+  const v = tenantDb.vault || { cash: 0, usd: 0, zain: 0, making_profit: 0 };
+  const cashVal = Number(v.cash) || 0;
+  const usdVal = Number(v.usd) || 0;
+  const zainVal = Number(v.zain) || 0;
+  const profitVal = Number(v.making_profit) || 0;
+  const usdRate = Math.max(1, Number(p.usd) || DEFAULT_PRICES.usd);
+  const usdBreakdownStr = formatUSD100Breakdown(usdVal * (usdRate / 100), usdRate).fullText;
 
-  document.getElementById('dash-cash').textContent = formatIQD(cash);
-  document.getElementById('dash-usd').textContent = `$${usd.toLocaleString('en-US')}`;
-  document.getElementById('dash-usd-100-breakdown').textContent = usdBd.fullText;
-  document.getElementById('dash-zain').textContent = formatIQD(zain);
-  document.getElementById('dash-making-profit').textContent = formatIQD(profit);
+  document.getElementById('dash-cash').textContent = formatIQD(cashVal);
+  document.getElementById('dash-usd').textContent = `$${usdVal.toLocaleString('en-US')}`;
+  document.getElementById('dash-usd-100-breakdown').textContent = usdBreakdownStr;
+  document.getElementById('dash-zain').textContent = formatIQD(zainVal);
+  document.getElementById('dash-making-profit').textContent = formatIQD(profitVal);
 
-  document.getElementById('studio-vault-cash').textContent = formatIQD(cash);
-  document.getElementById('studio-vault-usd').textContent = `$${usd.toLocaleString('en-US')}`;
-  document.getElementById('studio-vault-usd-100').textContent = usdBd.fullText;
-  document.getElementById('studio-vault-zain').textContent = formatIQD(zain);
-  document.getElementById('studio-vault-profit').textContent = formatIQD(profit);
+  document.getElementById('studio-vault-cash').textContent = formatIQD(cashVal);
+  document.getElementById('studio-vault-usd').textContent = `$${usdVal.toLocaleString('en-US')}`;
+  document.getElementById('studio-vault-usd-100').textContent = usdBreakdownStr;
+  document.getElementById('studio-vault-zain').textContent = formatIQD(zainVal);
+  document.getElementById('studio-vault-profit').textContent = formatIQD(profitVal);
 
   const studioOn = isStudioModeActive();
+  const assignedPlan = (tenantDb.meta?.plan || 'mark').toLowerCase() === 'studio' ? 'studio' : 'mark';
   document.getElementById('active-plan-mode-label').textContent = studioOn
-    ? `وضع Studio (${tenantDb.meta.canSwitch ? 'تبديل مسموح' : 'باقة معتمدة'})`
-    : `وضع Mark (${tenantDb.meta.canSwitch ? 'تبديل مسموح' : 'باقة معتمدة'})`;
-  document.getElementById('btn-mode-mark').className = !studioOn
-    ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer'
-    : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
-  document.getElementById('btn-mode-studio').className = studioOn
-    ? 'bg-amber-400 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer'
-    : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+    ? `وضع Studio (الباقة المعتمدة: ${assignedPlan.toUpperCase()}${tenantDb.meta?.canSwitch ? ' • تبديل حر' : ''})`
+    : `وضع Mark (الباقة المعتمدة: ${assignedPlan.toUpperCase()}${tenantDb.meta?.canSwitch ? ' • تبديل حر' : ''})`;
+
+  const btnMark = document.getElementById('btn-mode-mark');
+  const btnStudio = document.getElementById('btn-mode-studio');
+  if (btnMark && btnStudio) {
+    btnMark.className = !studioOn
+      ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer'
+      : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+    btnStudio.className = studioOn
+      ? 'gold-gradient text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer'
+      : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+  }
 
   document.getElementById('dashboard-vault-section').classList.toggle('hidden', studioOn);
   document.getElementById('studio-vault-section').classList.toggle('hidden', !studioOn);
   document.getElementById('studio-inventory-toolbox').classList.toggle('hidden', !studioOn);
   document.getElementById('pos-studio-barcode-bar').classList.toggle('hidden', !studioOn);
   document.getElementById('pos-customer-live-screen').classList.toggle('hidden', !studioOn);
-  const custBtn = document.getElementById('pos-customer-display-btn');
-  if (custBtn) custBtn.classList.toggle('hidden', !studioOn);
 
-  const latestRejected = (tenantDb.tickets || []).find((t) => t.status === 'rejected' && t.adminReason);
-  const latestApproved = (tenantDb.tickets || []).find((t) => t.status === 'approved');
-  const decisionKey = latestRejected
-    ? `rej:${latestRejected.id || ''}:${latestRejected.adminReason}`
-    : (latestApproved ? `app:${latestApproved.id || ''}:${tenantDb.meta.status}` : '');
-  if (decisionKey && decisionKey !== lastKnownDecisionToastKey) {
-    lastKnownDecisionToastKey = decisionKey;
-    if (latestRejected) {
-      showToast(`تم رفض التفعيل من الإدارة: ${latestRejected.adminReason}`, 'error');
-    } else if (latestApproved && isActive) {
-      showToast(`تم تفعيل اشتراكك من الإدارة: ${latestApproved.adminReason || 'نشط'}`, 'success');
+  const cdispBtn = document.getElementById('pos-customer-display-btn');
+  if (cdispBtn) {
+    cdispBtn.classList.toggle('hidden', !studioOn);
+    cdispBtn.classList.toggle('flex', studioOn);
+  }
+
+  if (studioOn && (!document.getElementById('studio-barcode-id')?.value)) {
+    const nextSeq = Math.max(1, Number(tenantDb.studioConfig?.barcodeSeq) || 1);
+    if (document.getElementById('studio-barcode-id')) {
+      document.getElementById('studio-barcode-id').value = `QRK-${String(nextSeq).padStart(6, '0')}`;
     }
   }
 
-  applySubscriptionLockState();
   renderInventoryTable();
   renderCart();
   renderDebtsView();
   renderMithqalMakingAudit();
   filterLogs();
   renderSupportSection();
-  if (!document.getElementById('admin-panel-modal')?.classList.contains('hidden')) {
-    renderAdminPanelContent();
-  }
+  renderStudioLinkingPanel();
+  updateShareLinksInputs();
+  applySubscriptionLockState();
 }
 
-function handleExternalBridgeUpdate() {
-  loadTenantDb(currentTenant);
-  renderAll();
+function startLiveClock() {
+  const updateClock = () => {
+    const el = document.getElementById('live-clock');
+    if (el) el.textContent = new Date().toLocaleTimeString('en-IQ');
+  };
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function setupRealtimeSyncListeners() {
+  window.addEventListener('storage', (e) => {
+    if (!e.key) return;
+    if (
+      e.key.startsWith('aramky_') ||
+      (CORE.KEYS && Object.values(CORE.KEYS).includes(e.key)) ||
+      e.key === 'aramky_bridge_last_event_v1'
+    ) {
+      loadTenantDb(currentTenant);
+      renderAll();
+    }
+  });
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    aramkySyncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    aramkySyncChannel.onmessage = () => {
+      loadTenantDb(currentTenant);
+      renderAll();
+    };
+  }
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -3947,73 +3774,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredPwaPrompt = e;
 });
 
-window.addEventListener('storage', (e) => {
-  if (!e || !e.key) return;
-  if (
-    e.key === 'aramky_bridge_last_event_v1' ||
-    e.key === `aramky_tenant_${currentTenant}` ||
-    (CORE.KEYS && (e.key === CORE.KEYS.subscribersMaster || e.key === CORE.KEYS.supportTickets || e.key === CORE.KEYS.contactConfig)) ||
-    e.key === 'aramky_subscribers_master_v28_3'
-  ) {
-    handleExternalBridgeUpdate();
-  }
-});
-
-window.addEventListener('online', () => {
-  document.getElementById('live-sync-indicator').textContent = '● متصل';
-  if (typeof CORE.flushOfflineSyncQueue === 'function') CORE.flushOfflineSyncQueue().catch(() => {});
-  handleExternalBridgeUpdate();
-});
-
-window.addEventListener('offline', () => {
-  document.getElementById('live-sync-indicator').textContent = '● بدون نت';
-});
-
-(async function initApp() {
-  try {
-    isAdminSessionVerified = sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY) === '1' || (typeof CORE.hasAdminSession === 'function' && CORE.hasAdminSession());
-  } catch (_) {}
-
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      aramkySyncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
-      aramkySyncChannel.onmessage = () => handleExternalBridgeUpdate();
-    }
-  } catch (_) {}
-
-  const urlParams = new URLSearchParams(location.search);
-  const storeParam = urlParams.get('store') || urlParams.get('aramky_store') || urlParams.get('u') || '';
-  let decodedStore = '';
-  if (storeParam && typeof CORE.decodeCatalogRef === 'function') {
-    try { decodedStore = CORE.decodeCatalogRef(storeParam); } catch (_) {}
-  }
-
-  let savedTenant = '';
-  if (typeof CORE.getActiveSubscriberSession === 'function') {
-    try { savedTenant = CORE.getActiveSubscriberSession(); } catch (_) {}
-  }
-  if (!savedTenant) {
-    try { savedTenant = localStorage.getItem('aramky_active_tenant') || ''; } catch (_) {}
-  }
-
-  const initialTenant = String(decodedStore || storeParam || savedTenant || 'ARAMKY_MAIN').trim().toUpperCase() || 'ARAMKY_MAIN';
-  loadTenantDb(initialTenant);
-
-  if (typeof I18N.init === 'function') {
-    try { I18N.init(); } catch (_) {}
-  }
-
-  renderAll();
-  setTimeout(dismissSplashScreen, 1100);
-
-  setInterval(() => {
-    const clk = document.getElementById('live-clock');
-    if (clk) clk.textContent = new Date().toLocaleTimeString('ar-IQ');
-  }, 1000);
-
-  setInterval(() => {
-    handleExternalBridgeUpdate();
-  }, 4000);
+document.addEventListener('DOMContentLoaded', async () => {
+  startLiveClock();
+  setupRealtimeSyncListeners();
 
   try {
     if (typeof CORE.hydrateCloudConfigFromServer === 'function') {
@@ -4025,16 +3788,37 @@ window.addEventListener('offline', () => {
     if (typeof CORE.pullSubscribersFromSupabase === 'function') {
       await CORE.pullSubscribersFromSupabase();
     }
-    if (typeof CORE.isSupabaseReady === 'function' && CORE.isSupabaseReady() && typeof CORE.pullTenantFromSupabase === 'function') {
-      const remote = await CORE.pullTenantFromSupabase(currentTenant);
-      if (remote && typeof remote === 'object') {
-        tenantDb = reconcileTenantWithSubscriberAndTickets(currentTenant, Object.assign({}, tenantDb, remote));
-        saveTenantDb(false);
-      }
-    }
-    handleExternalBridgeUpdate();
   } catch (_) {}
-})();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const qTenant = urlParams.get('tenant');
+  const qRef = urlParams.get('ref');
+  let initialTenant = qTenant ? String(qTenant).trim().toUpperCase() : '';
+
+  if (!initialTenant && qRef && typeof CORE.decodeCatalogRef === 'function') {
+    try {
+      const dec = CORE.decodeCatalogRef(qRef);
+      if (dec?.tenantCode) initialTenant = String(dec.tenantCode).trim().toUpperCase();
+    } catch (_) {}
+  }
+
+  if (!initialTenant && typeof CORE.getActiveSubscriberSession === 'function') {
+    try {
+      const sess = CORE.getActiveSubscriberSession();
+      if (sess) initialTenant = String(sess).trim().toUpperCase();
+    } catch (_) {}
+  }
+
+  loadTenantDb(initialTenant || 'ARAMKY_MAIN');
+  renderAll();
+
+  if (urlParams.get('storefront') === '1') {
+    dismissSplashScreen();
+    openStorefrontView();
+  } else {
+    setTimeout(dismissSplashScreen, 1100);
+  }
+});
 </script>
 </body>
 </html>
