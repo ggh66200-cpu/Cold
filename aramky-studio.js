@@ -110,7 +110,7 @@
     if (global.location && /^https?:/i.test(global.location.protocol)) {
       const url = new URL(global.location.href);
       url.searchParams.set('aramky', encryptedUser);
-      url.searchParams.set('u', encryptedUser);
+      url.searchParams.delete('u');
       url.searchParams.delete('store');
       url.searchParams.delete('aramky_store');
       if (domain && url.hostname && !url.hostname.includes('localhost') && !url.hostname.includes('127.0.0.1')) {
@@ -640,16 +640,16 @@
     if (!global.document) return;
     const enabled = isStudioEnabled();
     sharedState.studioActive = enabled;
-    const toolbox = global.document.getElementById('studio-inventory-toolbox');
+    const invBox = global.document.getElementById('studio-inventory-toolbox');
     const posBar = global.document.getElementById('pos-studio-barcode-bar');
     const camBtn = global.document.getElementById('pos-camera-scan-btn');
-    const custDispBtn = global.document.getElementById('pos-customer-display-btn');
-    if (toolbox) toolbox.classList.toggle('hidden', !enabled);
+    const custBtn = global.document.getElementById('pos-customer-display-btn');
+    if (invBox) invBox.classList.toggle('hidden', !enabled);
     if (posBar) posBar.classList.toggle('hidden', !enabled);
     if (camBtn) camBtn.classList.toggle('hidden', !enabled);
-    if (custDispBtn) {
-      custDispBtn.classList.toggle('hidden', !enabled);
-      custDispBtn.style.display = enabled ? 'flex' : 'none';
+    if (custBtn) {
+      custBtn.classList.toggle('hidden', !enabled);
+      custBtn.style.display = enabled ? 'flex' : 'none';
     }
   }
 
@@ -664,18 +664,16 @@
     buildItemWhatsappLink,
     syncSharedValues,
     getSharedValues,
-    ensureStudioViewerModal,
     open3dViewer,
     close3dViewer,
     connectElectronicScale,
     applyScaleWeight,
-    ensureBarcodeCameraModal,
     openCameraScanner,
-    stopCameraScanner,
     switchCameraDevice,
     submitManualOrDetectedCode,
     generateManualBarcode,
     captureSnapshotToDoc,
+    stopCameraScanner,
     scanBarcodeIntoInventory,
     scanBarcodeForPosCart,
     captureOrUploadStudioAssets,
