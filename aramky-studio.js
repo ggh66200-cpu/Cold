@@ -377,7 +377,7 @@
     syncSharedValues({ barcode: cleanCode }, barcodeTargetMode === 'pos' ? 'pos_barcode_camera' : 'barcode_camera');
 
     if (barcodeTargetMode === 'pos') {
-      const posInp = global.document.getElementById('pos-studio-barcode-input');
+      const posInp = global.document.getElementById('pos-barcode-scan-input');
       if (posInp) posInp.value = cleanCode;
       if (typeof global.lookupAndAddBarcodeToCart === 'function') {
         global.lookupAndAddBarcodeToCart(cleanCode);
@@ -556,7 +556,7 @@
 
     if (manualInp) {
       const existingVal = barcodeTargetMode === 'pos'
-        ? (global.document.getElementById('pos-studio-barcode-input')?.value || '')
+        ? (global.document.getElementById('pos-barcode-scan-input')?.value || '')
         : (global.document.getElementById('studio-barcode-id')?.value || '');
       manualInp.value = existingVal;
     }
