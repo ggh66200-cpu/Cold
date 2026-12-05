@@ -638,66 +638,24 @@
 
   function renderStudioToolbox() {
     if (!global.document) return;
-    const box = global.document.getElementById('studio-inventory-toolbox');
     const enabled = isStudioEnabled();
     sharedState.studioActive = enabled;
-    if (box) {
-      box.classList.toggle('hidden', !enabled);
+    const toolbox = global.document.getElementById('studio-inventory-toolbox');
+    const posBar = global.document.getElementById('pos-studio-barcode-bar');
+    const camBtn = global.document.getElementById('pos-camera-scan-btn');
+    const custDispBtn = global.document.getElementById('pos-customer-display-btn');
+    if (toolbox) toolbox.classList.toggle('hidden', !enabled);
+    if (posBar) posBar.classList.toggle('hidden', !enabled);
+    if (camBtn) camBtn.classList.toggle('hidden', !enabled);
+    if (custDispBtn) {
+      custDispBtn.classList.toggle('hidden', !enabled);
+      custDispBtn.style.display = enabled ? 'flex' : 'none';
     }
-    const readBadge = global.document.getElementById('studio-scale-live-readout');
-    if (readBadge && scaleConnectedWeight > 0) {
-      readBadge.textContent = `${scaleConnectedWeight} غ`;
-    }
-  }
-
-  function renderStudioBadgesAndActions(item, priceIqd, priceUsd) {
-    const safeItem = item || {};
-    const waUrl = buildItemWhatsappLink(safeItem, priceIqd, priceUsd);
-    const waBtn = `
-      <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 shadow">
-        <i class="fa-brands fa-whatsapp text-sm"></i> <span>واتساب</span>
-      </a>
-    `;
-
-    if (!isStudioEnabled()) {
-      return `
-        <div class="pt-2 border-t border-gold/15 flex items-center justify-end gap-2">
-          ${waBtn}
-        </div>
-      `;
-    }
-
-    const barcodeCode = safeItem.barcode_id || safeItem.code || safeItem.id || 'QRK-000001';
-    const barcodeHtml = `<span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-gold/40 text-amber-200 font-mono text-[10px]"><i class="fa-solid fa-barcode"></i> ${barcodeCode}</span>`;
-    const glbBtn = safeItem.model_3d_url
-      ? `<button type="button" onclick="window.ARAMKY_STUDIO.open3dViewer('${String(safeItem.model_3d_url).replace(/'/g, "\\'")}', '${String(safeItem.name || 'قطعة ذهب').replace(/'/g, "\\'")}')" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1"><i class="fa-solid fa-cube"></i> <span>3D</span></button>`
-      : '';
-
-    return `
-      <div class="pt-2 border-t border-gold/20 flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          ${barcodeHtml}
-          ${glbBtn}
-        </div>
-        ${waBtn}
-      </div>
-    `;
-  }
-
-  if (global.document && typeof global.document.addEventListener === 'function') {
-    global.document.addEventListener('DOMContentLoaded', function () {
-      if (typeof global.scanBarcodeForPosCart !== 'function') {
-        global.scanBarcodeForPosCart = scanBarcodeForPosCart;
-      }
-      if (typeof global.scanBarcodeIntoInventory !== 'function') {
-        global.scanBarcodeIntoInventory = scanBarcodeIntoInventory;
-      }
-    });
   }
 
   global.ARAMKY_STUDIO = {
-    isStudioEnabled,
     getActivePlan,
+    isStudioEnabled,
     setPlanMode,
     getStoreWhatsappNumber,
     encryptUserToken,
@@ -706,21 +664,22 @@
     buildItemWhatsappLink,
     syncSharedValues,
     getSharedValues,
+    ensureStudioViewerModal,
     open3dViewer,
     close3dViewer,
     connectElectronicScale,
     applyScaleWeight,
+    ensureBarcodeCameraModal,
     openCameraScanner,
+    stopCameraScanner,
     switchCameraDevice,
     submitManualOrDetectedCode,
-    scanBarcodeIntoInventory,
-    scanBarcodeForPosCart,
     generateManualBarcode,
     captureSnapshotToDoc,
-    stopCameraScanner,
+    scanBarcodeIntoInventory,
+    scanBarcodeForPosCart,
     captureOrUploadStudioAssets,
     clearStudioFormInputs,
-    renderStudioToolbox,
-    renderStudioBadgesAndActions
+    renderStudioToolbox
   };
 })(window);
