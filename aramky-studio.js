@@ -48,6 +48,9 @@
       ? CORE.normalizePlanType(plan)
       : (plan === 'studio' ? 'studio' : 'mark');
     sharedState.studioActive = (clean === 'studio');
+    if (!sharedState.studioActive) {
+      stopCameraScanner();
+    }
     if (global.tenantData) {
       global.tenantData.active_plan = clean;
       if (typeof global.persistTenantData === 'function') {
@@ -97,7 +100,7 @@
     return customDomain || 'aramky.com';
   }
 
-  function buildStorefrontLinkWithAramky(tenantCode) {
+  function buildStorefrontLinkWithAramky(tenantCode, viewVariant) {
     const code = String(
       tenantCode ||
       global.activeTenantCode ||
@@ -106,23 +109,25 @@
     ).trim().toUpperCase();
     const encryptedUser = encryptUserToken(code);
     const domain = getAramkyBaseDomain();
+    const modeTag = String(viewVariant || (isStudioEnabled() ? '3d' : 'mark')).trim().toLowerCase() === '3d'
+      ? '3d'
+      : 'mark';
 
     if (global.location && /^https?:/i.test(global.location.protocol)) {
       const url = new URL(global.location.href);
       url.searchParams.set('aramky', encryptedUser);
+      url.searchParams.set('view', modeTag);
       url.searchParams.delete('u');
       url.searchParams.delete('store');
       url.searchParams.delete('aramky_store');
-      if (domain && url.hostname && !url.hostname.includes('localhost') && !url.hostname.includes('127.0.0.1')) {
-        url.searchParams.set('brand_host', domain);
-      }
+      url.searchParams.delete('brand_host');
       return url.toString();
     }
 
-    return `https://${domain}/aramky/${encodeURIComponent(encryptedUser)}`;
+    return `https://${domain}/aramky/${modeTag}/${encodeURIComponent(encryptedUser)}`;
   }
 
-  function buildItemWhatsappLink(item, priceIqd, priceUsd) {
+  function buildItemWhatsappLink(item, priceIqd, priceUsd, viewVariant) {
     const fallbackWa = (CORE && typeof CORE.getContactConfig === 'function' && CORE.getContactConfig().supportWhatsapp) || '9647766083622';
     if (!CORE) return `https://wa.me/${fallbackWa}`;
     const waNumber = getStoreWhatsappNumber();
@@ -135,7 +140,8 @@
     const nextSeq = typeof CORE.peekNextSequentialBarcode === 'function'
       ? CORE.peekNextSequentialBarcode('QRK', global.activeTenantCode)
       : 'QRK-000001';
-    const linkUrl = buildStorefrontLinkWithAramky();
+    const resolvedVariant = viewVariant || (safeItem.model_3d_url ? '3d' : 'mark');
+    const linkUrl = buildStorefrontLinkWithAramky(undefined, resolvedVariant);
     return CORE.buildStoreWhatsappUrl(waNumber, {
       name: `${safeItem.name || 'قطعة ذهب'} (${condLabel})`,
       code: safeItem.barcode_id || safeItem.code || safeItem.id || nextSeq,
@@ -333,8 +339,8 @@
       <div class="bg-slate-900 border border-gold/50 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
-            <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود بالكاميرا (الجهاز / كاميرا مربوطة)</h3>
-            <p class="text-[11px] text-slate-400">اختر الكاميرا المتاحة أو امسح الباركود أو أدخله يدوياً</p>
+            <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود بالكاميرا (Studio فقط)</h3>
+            <p class="text-[11px] text-slate-400">متاح حصراً في وضع Studio</p>
           </div>
           <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
         </div>
@@ -372,6 +378,10 @@
   }
 
   function applyScannedBarcodeValue(rawCode) {
+    if (!isStudioEnabled()) {
+      stopCameraScanner();
+      return;
+    }
     const cleanCode = String(rawCode || '').trim();
     if (!cleanCode || !global.document) return;
     syncSharedValues({ barcode: cleanCode }, barcodeTargetMode === 'pos' ? 'pos_barcode_camera' : 'barcode_camera');
@@ -398,7 +408,7 @@
   }
 
   function submitManualOrDetectedCode() {
-    if (!global.document) return;
+    if (!isStudioEnabled() || !global.document) return;
     const modalInp = global.document.getElementById('studio-camera-manual-code');
     const code = (modalInp && modalInp.value.trim()) || '';
     if (!code) {
@@ -409,7 +419,7 @@
   }
 
   function generateManualBarcode() {
-    if (!global.document) return;
+    if (!isStudioEnabled() || !global.document) return;
     const inp = global.document.getElementById('studio-barcode-id');
     const modalInp = global.document.getElementById('studio-camera-manual-code');
     const typed = ((modalInp && modalInp.value.trim()) || (inp && inp.value.trim()) || '');
@@ -420,7 +430,7 @@
   }
 
   function captureSnapshotToDoc() {
-    if (!global.document) return;
+    if (!isStudioEnabled() || !global.document) return;
     const video = global.document.getElementById('studio-camera-video');
     const docInput = global.document.getElementById('studio-doc-image');
     if (!video || !video.videoWidth || !video.videoHeight) {
@@ -480,6 +490,7 @@
   }
 
   async function startCameraWithConstraints(videoConstraints) {
+    if (!isStudioEnabled()) return false;
     if (!global.document || !global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) {
       return false;
     }
@@ -516,7 +527,7 @@
       if ('BarcodeDetector' in global) {
         const detector = new global.BarcodeDetector();
         barcodeScanTimer = setInterval(async () => {
-          if (!video || video.readyState < 2) return;
+          if (!isStudioEnabled() || !video || video.readyState < 2) return;
           try {
             const codes = await detector.detect(video);
             if (codes && codes.length && codes[0].rawValue) {
@@ -532,6 +543,10 @@
   }
 
   async function switchCameraDevice(deviceId) {
+    if (!isStudioEnabled()) {
+      stopCameraScanner();
+      return;
+    }
     const statusEl = global.document && global.document.getElementById('studio-camera-status');
     if (statusEl) {
       statusEl.classList.remove('hidden');
@@ -547,6 +562,12 @@
   }
 
   async function openCameraScanner(targetMode = 'inventory') {
+    if (!isStudioEnabled()) {
+      if (typeof global.showToast === 'function') {
+        global.showToast('الكاميرا والماسح متاحان حصراً في وضع Studio', 'warning');
+      }
+      return;
+    }
     barcodeTargetMode = targetMode === 'pos' ? 'pos' : 'inventory';
     if (!global.document) return;
     ensureBarcodeCameraModal();
@@ -642,10 +663,12 @@
     sharedState.studioActive = enabled;
     const invBox = global.document.getElementById('studio-inventory-toolbox');
     const posBar = global.document.getElementById('pos-studio-barcode-bar');
+    const markBar = global.document.getElementById('pos-mark-barcode-bar');
     const camBtn = global.document.getElementById('pos-camera-scan-btn');
     const custBtn = global.document.getElementById('pos-customer-display-btn');
     if (invBox) invBox.classList.toggle('hidden', !enabled);
     if (posBar) posBar.classList.toggle('hidden', !enabled);
+    if (markBar) markBar.classList.toggle('hidden', enabled);
     if (camBtn) camBtn.classList.toggle('hidden', !enabled);
     if (custBtn) {
       custBtn.classList.toggle('hidden', !enabled);
