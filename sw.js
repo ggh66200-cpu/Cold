@@ -82,6 +82,17 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (url.pathname.endsWith("/splash-aramky.png")) {
+            return caches.match("./splash-aramky.png").then((sp) => sp || caches.match("./icon.png"));
+          }
+          if (url.pathname.endsWith("/icon.png")) {
+            return caches.match("./icon.png");
+          }
+          return undefined;
+        })
+      )
   );
 });
