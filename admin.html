@@ -19,29 +19,65 @@
           colors: {
             gold: '#D4AF37',
             goldLight: '#F3E5AB',
-            darkbg: '#070a12',
-            cardbg: '#111622'
+            goldDeep: '#9A7418',
+            darkbg: '#060911',
+            cardbg: '#0f1421'
           }
         }
       }
     };
   </script>
   <style>
-    html, body { max-width: 100%; overflow-x: hidden; }
+    html, body { max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
     body {
-      background: radial-gradient(circle at top right, rgba(212, 175, 55, 0.14), transparent 36%), #070a12;
+      background:
+        radial-gradient(circle at 88% 4%, rgba(212, 175, 55, 0.16), transparent 36%),
+        radial-gradient(circle at 12% 22%, rgba(16, 185, 129, 0.06), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(212, 175, 55, 0.08), transparent 45%),
+        #060911;
       color: #f8fafc;
       font-family: 'Cairo', sans-serif;
     }
     .glass-card {
-      background: rgba(17, 22, 34, 0.92);
-      backdrop-filter: blur(14px);
+      background: linear-gradient(155deg, rgba(17, 23, 38, 0.94) 0%, rgba(10, 14, 24, 0.96) 100%);
+      backdrop-filter: blur(16px);
       border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(243, 229, 171, 0.08);
+    }
+    .luxury-panel {
+      background: linear-gradient(180deg, rgba(15, 20, 33, 0.96) 0%, rgba(9, 13, 22, 0.98) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.8);
     }
     .gold-gradient-text {
-      background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 55%, #B8860B 100%);
+      background: linear-gradient(135deg, #FFF3C4 0%, #F3E5AB 35%, #D4AF37 72%, #A67C1E 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 52%, #B58922 100%);
+      color: #070a12;
+      box-shadow: 0 8px 22px -6px rgba(212, 175, 55, 0.45);
+    }
+    .gold-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    .nav-pill {
+      transition: all 0.2s ease;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 20, 33, 0.75);
+      color: #cbd5e1;
+    }
+    .nav-pill:hover {
+      border-color: rgba(212, 175, 55, 0.45);
+      color: #F3E5AB;
+    }
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(181, 137, 34, 0.12));
+      border-color: rgba(212, 175, 55, 0.65);
+      color: #F3E5AB;
+      box-shadow: 0 6px 18px -8px rgba(212, 175, 55, 0.5);
     }
     .toast-msg {
       position: fixed;
@@ -49,13 +85,13 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 9999;
-      min-width: 260px;
+      min-width: 270px;
       max-width: 92vw;
       padding: 12px 18px;
-      border-radius: 14px;
+      border-radius: 16px;
       font-weight: 800;
       font-size: 13px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.14);
       animation: fadeDown 0.2s ease-out;
     }
@@ -65,14 +101,51 @@
     }
   </style>
 </head>
-<body class="min-h-screen text-slate-100 pb-14">
+<body class="min-h-screen text-slate-100 pb-16">
 
   <div id="admin-toast-host"></div>
 
+  <!-- نافذة فحص ومعاينة بيانات الحساب و Payload -->
+  <div id="subscriber-inspect-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
+    <div class="glass-card w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-6 border border-gold/40 space-y-4">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-lg">🔍</span>
+            <h3 id="inspect-modal-title" class="text-base sm:text-lg font-black gold-gradient-text">تفاصيل الحساب وبيانات Payload</h3>
+            <span id="inspect-modal-code" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-gold/15 text-gold border border-gold/30">--</span>
+          </div>
+          <p id="inspect-modal-subtitle" class="text-xs text-slate-400 mt-0.5">فحص الحقول المحفوظة والربط السحابي للحساب</p>
+        </div>
+        <button type="button" onclick="closeSubscriberInspectModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold cursor-pointer">
+          إغلاق ✕
+        </button>
+      </div>
+
+      <div id="inspect-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+      <div class="bg-darkbg/90 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black text-gold">محتوى Payload / سجل المستأجر (JSON)</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyInspectedPayloadJson()" class="px-3 py-1 rounded-lg bg-gold/15 text-gold border border-gold/40 text-[11px] font-bold hover:bg-gold/25 cursor-pointer">
+              نسخ JSON
+            </button>
+            <button type="button" id="inspect-edit-btn" class="px-3 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/40 text-[11px] font-bold hover:bg-blue-500/30 cursor-pointer">
+              تعديل الحساب
+            </button>
+          </div>
+        </div>
+        <pre id="inspect-payload-pre" dir="ltr" class="text-[11px] font-mono text-emerald-300 bg-black/60 border border-slate-800/90 rounded-xl p-3.5 overflow-x-auto max-h-80 leading-relaxed"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- بوابة تسجيل الدخول -->
   <div id="admin-login-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbg/95 backdrop-blur-lg">
     <div class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 border border-gold/40">
       <div class="text-center space-y-2">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-3xl text-gold">🛡️</div>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-3xl text-gold shadow-inner">🛡️</div>
         <h1 class="text-2xl font-black gold-gradient-text">بوابة إدارة النظام المركزي</h1>
         <p class="text-xs text-slate-400 leading-relaxed">ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب</p>
       </div>
@@ -89,7 +162,7 @@
           <label class="block font-bold text-slate-300 mb-1.5">كلمة مرور الحساب / الإدارة</label>
           <input id="admin-pass-input" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-4 py-3 text-sm font-mono outline-none text-white" />
         </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-l from-amber-500 to-gold text-slate-950 font-black text-sm hover:opacity-95 transition cursor-pointer">
+        <button type="submit" class="w-full py-3 rounded-xl gold-btn font-black text-sm transition cursor-pointer">
           دخول لوحة التحكم
         </button>
       </form>
@@ -99,36 +172,61 @@
     </div>
   </div>
 
-  <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6">
-    <header class="glass-card rounded-3xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 rounded-2xl object-contain border border-gold/40 bg-darkbg shrink-0" />
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-black gold-gradient-text">لوحة إدارة المشتركين والربط السحابي</h1>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">Gold OS</span>
-            <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
+  <!-- مساحة العمل الرئيسية -->
+  <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5">
+
+    <!-- الهيدر الفخم -->
+    <header class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-13 h-13 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain border border-gold/45 bg-darkbg shrink-0 p-1" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-2xl font-black gold-gradient-text">لوحة إدارة المشتركين والربط السحابي</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/35">Gold OS</span>
+              <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، أرقام الدعم والماستر، وربط Supabase بدمج آمن</p>
           </div>
-          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، أرقام الدعم والماستر، وربط Supabase</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="cycleAdminLanguage()" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition cursor-pointer">
+            <span id="admin-lang-btn-label">العربية / کوردی / EN</span>
+          </button>
+          <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
+            فحص الربط الآن
+          </button>
+          <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
+            فتح واجهة التطبيق
+          </a>
+          <button type="button" onclick="logoutAdminSession()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-extrabold hover:bg-rose-500/25 transition cursor-pointer">
+            خروج
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" onclick="cycleAdminLanguage()" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition cursor-pointer">
-          <span id="admin-lang-btn-label">العربية / کوردی / EN</span>
+      <!-- شريط التنقل السريع المرتب -->
+      <nav aria-label="أقسام لوحة التحكم" class="flex items-center gap-2 overflow-x-auto pb-1 pt-1 border-t border-slate-800/80 text-xs">
+        <button type="button" id="nav-tab-all" onclick="switchAdminSection('all')" class="nav-pill active px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          ✦ عرض شامل
         </button>
-        <button type="button" onclick="testCloudConnectionNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold hover:bg-emerald-500/25 transition cursor-pointer">
-          فحص الربط الآن
+        <button type="button" id="nav-tab-subscribers" onclick="switchAdminSection('subscribers')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          📋 حسابات المشتركين
         </button>
-        <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-gold/15 text-gold border border-gold/40 text-xs font-extrabold hover:bg-gold/25 transition">
-          فتح واجهة التطبيق
-        </a>
-        <button type="button" onclick="logoutAdminSession()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-extrabold hover:bg-rose-500/25 transition cursor-pointer">
-          خروج
+        <button type="button" id="nav-tab-manage" onclick="switchAdminSection('manage')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          ➕ إضافة وتعديل مشترك
         </button>
-      </div>
+        <button type="button" id="nav-tab-cloud" onclick="switchAdminSection('cloud')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          ☁️ الربط السحابي والدعم
+        </button>
+        <button type="button" id="nav-tab-tickets" onclick="switchAdminSection('tickets')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          📩 الدعم والتحويلات
+        </button>
+      </nav>
     </header>
 
+    <!-- الإحصائيات السريعة -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="glass-card rounded-2xl p-4 space-y-1">
         <span class="text-[11px] text-slate-400 font-bold">إجمالي المشتركين</span>
@@ -148,13 +246,17 @@
       </div>
     </section>
 
+    <!-- قسم إضافة/تعديل المشترك والربط السحابي -->
     <section id="restricted-admin-controls" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-6 glass-card rounded-3xl p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 class="text-base font-black text-gold flex items-center gap-2">
-            <span>➕</span>
-            <span>إضافة أو تحديث حساب مشترك</span>
-          </h2>
+      <div id="section-manage-subscriber" class="lg:col-span-6 luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-base font-black text-gold flex items-center gap-2">
+              <span>➕</span>
+              <span>إضافة أو تحديث حساب مشترك</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">يحفظ الحقول مع دمج آمن للبيانات السابقة في المستأجر</p>
+          </div>
           <div class="flex items-center gap-1.5 bg-darkbg p-1 rounded-xl border border-slate-800 text-[11px]">
             <button type="button" id="btn-user-mode-auto" onclick="setUserEntryMode('auto')" class="px-2.5 py-1 rounded-lg bg-gold text-slate-950 font-black transition cursor-pointer">
               وضع ذاتي ⚡
@@ -223,7 +325,7 @@
             </div>
           </div>
 
-          <div class="bg-darkbg/90 border border-gold/25 rounded-2xl p-3 space-y-2.5">
+          <div class="bg-darkbg/90 border border-gold/25 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-slate-300 font-bold">مدة الاشتراك والعدّاد الدقيق:</span>
               <div class="flex items-center gap-1.5">
@@ -246,7 +348,7 @@
           </div>
 
           <div class="flex items-center gap-2 pt-1">
-            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-gold text-slate-950 font-black hover:opacity-95 transition cursor-pointer">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl gold-btn font-black transition cursor-pointer">
               حفظ المشترك
             </button>
             <button type="button" onclick="resetSubscriberForm()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold hover:bg-slate-700 transition cursor-pointer">
@@ -256,12 +358,15 @@
         </form>
       </div>
 
-      <div class="lg:col-span-6 glass-card rounded-3xl p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 class="text-base font-black text-gold flex items-center gap-2">
-            <span>☁️</span>
-            <span>إعدادات الربط السحابي وبيانات الدعم والماستر</span>
-          </h2>
+      <div id="section-cloud-settings" class="lg:col-span-6 luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-base font-black text-gold flex items-center gap-2">
+              <span>☁️</span>
+              <span>إعدادات الربط السحابي وبيانات الدعم والماستر</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">مفاتيح Supabase والجدول ومجلد التخزين وأرقام التواصل</p>
+          </div>
           <span id="cloud-diag-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">جاهز</span>
         </div>
 
@@ -282,7 +387,7 @@
           </div>
           <div class="flex items-center justify-end gap-2">
             <button type="button" onclick="resetDefaultContactConfig()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-[11px] hover:bg-slate-700 cursor-pointer">استعادة الافتراضي</button>
-            <button type="submit" class="px-4 py-1.5 rounded-xl bg-gold text-slate-950 font-black text-[11px] hover:opacity-95 cursor-pointer">حفظ الدعم والماستر</button>
+            <button type="submit" class="px-4 py-1.5 rounded-xl gold-btn font-black text-[11px] cursor-pointer">حفظ الدعم والماستر</button>
           </div>
         </form>
 
@@ -335,24 +440,37 @@
       </div>
     </section>
 
-    <section class="glass-card rounded-3xl p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h2 class="text-base font-black text-gold">📋 قائمة حسابات المشتركين</h2>
-        <input id="sub-search-input" type="search" oninput="renderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل أو واتساب..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-72" />
+    <!-- قائمة حسابات المشتركين مع فلاتر عرض فخمة -->
+    <section id="section-subscribers-list" class="luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-gold">📋 قائمة حسابات المشتركين</h2>
+          <p class="text-[11px] text-slate-400">تصفية حسب الحالة والباقة، معاينة Payload الكامل، أو التعديل الفوري</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-darkbg p-1 rounded-xl border border-slate-800 text-[11px]">
+            <button type="button" id="filter-status-all" onclick="setSubscriberFilter('all')" class="px-2.5 py-1 rounded-lg bg-gold text-slate-950 font-black cursor-pointer">الكل</button>
+            <button type="button" id="filter-status-active" onclick="setSubscriberFilter('active')" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white font-bold cursor-pointer">نشط</button>
+            <button type="button" id="filter-status-inactive" onclick="setSubscriberFilter('inactive')" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white font-bold cursor-pointer">متوقف/منتهي</button>
+            <button type="button" id="filter-plan-studio" onclick="setSubscriberFilter('studio')" class="px-2.5 py-1 rounded-lg text-amber-300 hover:text-white font-bold cursor-pointer">STUDIO</button>
+          </div>
+          <input id="sub-search-input" type="search" oninput="renderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل أو واتساب..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-64" />
+        </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-right text-xs border-collapse">
           <thead>
-            <tr class="border-b border-slate-800 text-slate-400">
-              <th class="py-3 px-3">الكود</th>
+            <tr class="border-b border-slate-800 text-slate-400 bg-darkbg/50">
+              <th class="py-3 px-3 rounded-r-xl">الكود</th>
               <th class="py-3 px-3">اسم المحل</th>
               <th class="py-3 px-3">واتساب / هاتف</th>
               <th class="py-3 px-3">الباقة</th>
               <th class="py-3 px-3">التبديل</th>
               <th class="py-3 px-3">الانتهاء والعدّاد</th>
               <th class="py-3 px-3">الحالة</th>
-              <th class="py-3 px-3">إجراءات</th>
+              <th class="py-3 px-3 rounded-l-xl">إجراءات</th>
             </tr>
           </thead>
           <tbody id="subscribers-table-body" class="divide-y divide-slate-800/70"></tbody>
@@ -360,10 +478,14 @@
       </div>
     </section>
 
-    <section class="glass-card rounded-3xl p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-base font-black text-gold">📩 رسائل الدعم وإيصالات التجديد الواردة</h2>
-        <button type="button" onclick="clearAllTickets()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-bold hover:bg-rose-500/25 transition cursor-pointer">
+    <!-- رسائل الدعم وإيصالات التجديد -->
+    <section id="section-tickets" class="luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-gold">📩 رسائل الدعم وإيصالات التجديد الواردة</h2>
+          <p class="text-[11px] text-slate-400">اعتماد التحويلات أو إرسال سبب الرفض مباشرة إلى حساب المشترك</p>
+        </div>
+        <button type="button" onclick="clearAllTickets()" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-bold hover:bg-rose-500/25 transition cursor-pointer">
           مسح الكل
         </button>
       </div>
@@ -378,20 +500,121 @@
     const I18N = window.ARAMKY_I18N;
     const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_DIGEST';
     const BRIDGE_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
+    const BACKUP_SNAPSHOT_KEY = 'ARAMKY_ADMIN_LAST_SNAPSHOT_V1';
+
     let subCountdownTimer = null;
     let bridgeChannel = null;
+    let currentSubscriberFilter = 'all';
+    let currentAdminSection = 'all';
+    let inspectedJsonCache = '';
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function saveLocalSafetySnapshot(reason = 'auto') {
+      try {
+        const snapshot = {
+          reason,
+          savedAt: new Date().toISOString(),
+          subscribers: getSubscribersListSafe()
+        };
+        localStorage.setItem(BACKUP_SNAPSHOT_KEY, JSON.stringify(snapshot));
+      } catch (_) {}
+    }
+
+    function ensureBridgeChannel() {
+      if (!bridgeChannel && typeof BroadcastChannel !== 'undefined') {
+        try {
+          bridgeChannel = new BroadcastChannel(BRIDGE_CHANNEL_NAME);
+          bridgeChannel.onmessage = (ev) => {
+            if (!ev || !ev.data || ev.data.source === 'admin') return;
+            renderSubscribersTable();
+            renderAdminTickets();
+          };
+        } catch (_) {}
+      }
+    }
 
     function broadcastSyncEvent(action, payload = {}) {
+      ensureBridgeChannel();
       const evt = Object.assign({ source: 'admin', action, ts: Date.now() }, payload);
       try {
-        if (!bridgeChannel && typeof BroadcastChannel !== 'undefined') {
-          bridgeChannel = new BroadcastChannel(BRIDGE_CHANNEL_NAME);
-        }
         bridgeChannel?.postMessage(evt);
       } catch (_) {}
       try {
         localStorage.setItem('aramky_bridge_last_event_v1', JSON.stringify(evt));
       } catch (_) {}
+    }
+
+    function switchAdminSection(sectionKey) {
+      currentAdminSection = sectionKey || 'all';
+      const tabs = ['all', 'subscribers', 'manage', 'cloud', 'tickets'];
+      tabs.forEach((key) => {
+        const btn = document.getElementById(`nav-tab-${key}`);
+        if (btn) btn.classList.toggle('active', key === currentAdminSection);
+      });
+
+      const restricted = document.getElementById('restricted-admin-controls');
+      const manageBox = document.getElementById('section-manage-subscriber');
+      const cloudBox = document.getElementById('section-cloud-settings');
+      const subsSection = document.getElementById('section-subscribers-list');
+      const ticketsSection = document.getElementById('section-tickets');
+      const allowed = hasPrivilegedAdminAccess();
+
+      if (currentAdminSection === 'all') {
+        restricted?.classList.toggle('hidden', !allowed);
+        manageBox?.classList.remove('hidden');
+        cloudBox?.classList.remove('hidden');
+        subsSection?.classList.remove('hidden');
+        ticketsSection?.classList.remove('hidden');
+      } else if (currentAdminSection === 'subscribers') {
+        restricted?.classList.add('hidden');
+        subsSection?.classList.remove('hidden');
+        ticketsSection?.classList.add('hidden');
+      } else if (currentAdminSection === 'manage') {
+        restricted?.classList.toggle('hidden', !allowed);
+        manageBox?.classList.remove('hidden');
+        cloudBox?.classList.add('hidden');
+        subsSection?.classList.add('hidden');
+        ticketsSection?.classList.add('hidden');
+      } else if (currentAdminSection === 'cloud') {
+        restricted?.classList.toggle('hidden', !allowed);
+        manageBox?.classList.add('hidden');
+        cloudBox?.classList.remove('hidden');
+        subsSection?.classList.add('hidden');
+        ticketsSection?.classList.add('hidden');
+      } else if (currentAdminSection === 'tickets') {
+        restricted?.classList.add('hidden');
+        subsSection?.classList.add('hidden');
+        ticketsSection?.classList.remove('hidden');
+      }
+    }
+
+    function setSubscriberFilter(filterKey) {
+      currentSubscriberFilter = filterKey || 'all';
+      const ids = {
+        all: 'filter-status-all',
+        active: 'filter-status-active',
+        inactive: 'filter-status-inactive',
+        studio: 'filter-plan-studio'
+      };
+      Object.entries(ids).forEach(([key, elId]) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const active = key === currentSubscriberFilter;
+        el.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-gold text-slate-950 font-black cursor-pointer'
+          : (key === 'studio'
+            ? 'px-2.5 py-1 rounded-lg text-amber-300 hover:text-white font-bold cursor-pointer'
+            : 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white font-bold cursor-pointer');
+      });
+      renderSubscribersTable();
     }
 
     function normalizePhoneDigits(val) {
@@ -460,14 +683,11 @@
 
     function syncPrivilegedVisibility() {
       const allowed = hasPrivilegedAdminAccess();
-      const restrictedBox = document.getElementById('restricted-admin-controls');
       const badge = document.getElementById('admin-active-account-badge');
-      if (restrictedBox) {
-        restrictedBox.classList.toggle('hidden', !allowed);
-      }
       if (badge) {
         badge.textContent = allowed ? 'جلسة أدمن موثّقة' : 'غير مخوّل';
       }
+      switchAdminSection(currentAdminSection);
     }
 
     function showAdminToast(message, type = 'info') {
@@ -627,6 +847,7 @@
         await CORE.pullSubscribersFromSupabase().catch(() => {});
       }
 
+      saveLocalSafetySnapshot('session_unlock');
       loadContactConfigForm();
       loadCloudConfigForm();
       setUserEntryMode(document.getElementById('sub-entry-mode')?.value || 'auto');
@@ -721,11 +942,37 @@
 
     function saveSubscribersListSafe(list) {
       if (!CORE) return;
+      saveLocalSafetySnapshot('before_subscribers_save');
       if (typeof CORE.saveSubscribersMaster === 'function') {
         CORE.saveSubscribersMaster(Array.isArray(list) ? list : []);
       } else {
         CORE.writeSecureStorage(CORE.KEYS.subscribersMaster, Array.isArray(list) ? list : [], 'SUBSCRIBERS');
       }
+    }
+
+    function mergePreserveExistingTenant(existingTenant, patchData, code) {
+      const base = (existingTenant && typeof existingTenant === 'object') ? existingTenant : {};
+      const nextStore = Object.assign({}, base.store || {}, patchData.store || {});
+      if (!patchData.store?.name && base.store?.name) nextStore.name = base.store.name;
+      if (!patchData.store?.phone && base.store?.phone) nextStore.phone = base.store.phone;
+      if (!patchData.store?.whatsapp_number && base.store?.whatsapp_number) nextStore.whatsapp_number = base.store.whatsapp_number;
+
+      const merged = Object.assign({}, base, patchData, {
+        code,
+        phone: patchData.phone || base.phone || '',
+        whatsapp_number: patchData.whatsapp_number || base.whatsapp_number || '',
+        expiryDate: patchData.expiryDate || base.expiryDate || patchData.expiry || base.expiry || '',
+        expiry: patchData.expiry || patchData.expiryDate || base.expiry || base.expiryDate || '',
+        store: nextStore
+      });
+
+      if (typeof CORE.normalizeTenantPayload === 'function') {
+        const normalized = CORE.normalizeTenantPayload(merged, code);
+        return Object.assign({}, base, normalized, {
+          store: Object.assign({}, base.store || {}, normalized.store || {})
+        });
+      }
+      return merged;
     }
 
     async function pushSubscriberStateToCloud(subscriber) {
@@ -741,23 +988,23 @@
 
       const tenantKey = CORE.getTenantDataKey(code);
       const existingTenant = CORE.readSecureStorage(tenantKey, `TENANT_${code}`, {});
-      const updatedTenant = CORE.normalizeTenantPayload(Object.assign({}, existingTenant || {}, {
+      const updatedTenant = mergePreserveExistingTenant(existingTenant, {
         code,
-        phone: phoneNum || (existingTenant && existingTenant.phone) || '',
-        whatsapp_number: waNum || (existingTenant && existingTenant.whatsapp_number) || '',
+        phone: phoneNum,
+        whatsapp_number: waNum,
         active_plan: activePlan,
         can_switch: canSwitch,
         status: nextStatus,
-        planType: subscriber.planType || 'monthly',
-        expiryDate: subscriber.expiresAt || (existingTenant && existingTenant.expiryDate) || computeExpiryDateByPlan('monthly'),
-        expiry: subscriber.expiresAt || (existingTenant && existingTenant.expiry) || computeExpiryDateByPlan('monthly'),
-        store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
-          name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || code,
-          phone: phoneNum || (existingTenant && existingTenant.store && existingTenant.store.phone) || '',
-          whatsapp_number: waNum || (existingTenant && existingTenant.store && existingTenant.store.whatsapp_number) || ''
-        }),
+        planType: subscriber.planType || existingTenant?.planType || 'monthly',
+        expiryDate: subscriber.expiresAt || existingTenant?.expiryDate || computeExpiryDateByPlan('monthly'),
+        expiry: subscriber.expiresAt || existingTenant?.expiry || computeExpiryDateByPlan('monthly'),
+        store: {
+          name: subscriber.name || existingTenant?.store?.name || code,
+          phone: phoneNum,
+          whatsapp_number: waNum
+        },
         updatedAt: stamp
-      }), code);
+      }, code);
 
       CORE.writeSecureStorage(tenantKey, updatedTenant, `TENANT_${code}`);
 
@@ -800,7 +1047,7 @@
       const phone = normalizePhoneDigits(document.getElementById('sub-phone').value.trim());
       const rawWa = document.getElementById('sub-whatsapp').value.trim();
       const whatsapp_number = normalizeWhatsappDigits(rawWa || phone);
-      const pass = document.getElementById('sub-pass').value.trim() || '1234';
+      const pass = document.getElementById('sub-pass').value.trim();
       const active_plan = CORE.normalizePlanType(document.getElementById('sub-active-plan').value || 'mark');
       const can_switch = Boolean(document.getElementById('sub-can-switch')?.checked);
       const planType = document.getElementById('sub-plan-type').value || 'monthly';
@@ -818,25 +1065,27 @@
 
       const list = getSubscribersListSafe();
       const existingIdx = list.findIndex(item => String(item.code || '').toUpperCase() === code);
+      const prevRecord = existingIdx >= 0 ? list[existingIdx] : {};
       const nowIso = new Date().toISOString();
-      const record = {
+
+      const record = Object.assign({}, prevRecord, {
         code,
-        name,
-        phone,
-        whatsapp_number,
+        name: name || prevRecord.name || code,
+        phone: phone || prevRecord.phone || '',
+        whatsapp_number: whatsapp_number || prevRecord.whatsapp_number || '',
         active_plan,
         can_switch,
-        pass,
-        planType,
+        pass: pass || prevRecord.pass || '1234',
+        planType: planType || prevRecord.planType || 'monthly',
         entryMode,
-        expiresAt,
-        disabled: existingIdx >= 0 ? Boolean(list[existingIdx].disabled) : false,
-        created_at: existingIdx >= 0 && list[existingIdx].created_at ? list[existingIdx].created_at : nowIso,
+        expiresAt: expiresAt || prevRecord.expiresAt || computeExpiryDateByPlan('monthly'),
+        disabled: existingIdx >= 0 ? Boolean(prevRecord.disabled) : false,
+        created_at: prevRecord.created_at || nowIso,
         updatedAt: nowIso
-      };
+      });
 
       if (existingIdx >= 0) {
-        list[existingIdx] = Object.assign({}, list[existingIdx], record);
+        list[existingIdx] = record;
       } else {
         list.unshift(record);
       }
@@ -845,7 +1094,7 @@
       await pushSubscriberStateToCloud(record);
       renderSubscribersTable();
       resetSubscriberForm();
-      showAdminToast('تم حفظ بيانات المشترك والباقة والواتساب ومزامنتها', 'success');
+      showAdminToast('تم حفظ بيانات المشترك والباقة والواتساب ودمجها بأمان', 'success');
     });
 
     function editSubscriberRow(idx) {
@@ -856,6 +1105,7 @@
       const list = getSubscribersListSafe();
       const s = list[idx];
       if (!s) return;
+      switchAdminSection('manage');
       setUserEntryMode('manual');
       document.getElementById('sub-code').value = s.code || '';
       document.getElementById('sub-name').value = s.name || '';
@@ -870,6 +1120,77 @@
       updatePlanButtonsUi(s.planType || 'monthly');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showAdminToast(`تم تحميل بيانات ${s.code} للتعديل`, 'info');
+    }
+
+    function openSubscriberInspectModal(idx) {
+      const list = getSubscribersListSafe();
+      const s = list[idx];
+      if (!s) return;
+      const code = String(s.code || '').trim().toUpperCase();
+      const tenantKey = CORE && typeof CORE.getTenantDataKey === 'function' ? CORE.getTenantDataKey(code) : '';
+      const tenantData = (CORE && tenantKey) ? CORE.readSecureStorage(tenantKey, `TENANT_${code}`, {}) : {};
+
+      const modal = document.getElementById('subscriber-inspect-modal');
+      const titleEl = document.getElementById('inspect-modal-title');
+      const codeEl = document.getElementById('inspect-modal-code');
+      const subEl = document.getElementById('inspect-modal-subtitle');
+      const gridEl = document.getElementById('inspect-summary-grid');
+      const preEl = document.getElementById('inspect-payload-pre');
+      const editBtn = document.getElementById('inspect-edit-btn');
+
+      if (titleEl) titleEl.textContent = s.name || code;
+      if (codeEl) codeEl.textContent = code;
+      if (subEl) subEl.textContent = `آخر تحديث: ${s.updatedAt || 'غير محدد'} • الانتهاء: ${s.expiresAt || 'غير محدد'}`;
+
+      const cards = [
+        { label: 'الباقة النشطة', val: CORE.normalizePlanType(s.active_plan).toUpperCase(), cls: 'text-gold' },
+        { label: 'صلاحية التبديل', val: s.can_switch ? 'TRUE' : 'FALSE', cls: s.can_switch ? 'text-emerald-400' : 'text-slate-400' },
+        { label: 'واتساب / هاتف', val: s.whatsapp_number || s.phone || '—', cls: 'text-emerald-300' },
+        { label: 'رمز الدخول', val: s.pass || '—', cls: 'text-amber-200' }
+      ];
+
+      if (gridEl) {
+        gridEl.innerHTML = cards.map(c => `
+          <div class="bg-darkbg/90 border border-slate-800 rounded-2xl p-3">
+            <div class="text-[10px] text-slate-400 font-bold">${escapeHtml(c.label)}</div>
+            <div class="text-xs font-mono font-black mt-1 ${c.cls}">${escapeHtml(c.val)}</div>
+          </div>
+        `).join('');
+      }
+
+      const combinedPayload = {
+        subscriber_record: s,
+        tenant_payload: tenantData
+      };
+      inspectedJsonCache = JSON.stringify(combinedPayload, null, 2);
+      if (preEl) preEl.textContent = inspectedJsonCache;
+      if (editBtn) {
+        editBtn.onclick = () => {
+          closeSubscriberInspectModal();
+          editSubscriberRow(idx);
+        };
+      }
+
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeSubscriberInspectModal() {
+      const modal = document.getElementById('subscriber-inspect-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyInspectedPayloadJson() {
+      if (!inspectedJsonCache) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(inspectedJsonCache).then(() => {
+          showAdminToast('تم نسخ بيانات JSON إلى الحافظة', 'success');
+        }).catch(() => {});
+      }
     }
 
     async function quickToggleCanSwitch(idx) {
@@ -923,6 +1244,7 @@
       const targetCode = String(target.code || '').trim().toUpperCase();
       if (!confirm(`هل أنت متأكد من حذف المشترك ${targetCode}؟`)) return;
 
+      saveLocalSafetySnapshot(`delete_${targetCode}`);
       if (CORE && typeof CORE.markSubscriberDeleted === 'function') {
         CORE.markSubscriberDeleted(targetCode, new Date().toISOString());
       }
@@ -953,6 +1275,15 @@
       const filtered = all
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => {
+          const expMs = item.expiresAt ? Date.parse(`${String(item.expiresAt).slice(0, 10)}T23:59:59`) : Infinity;
+          const isExpired = !isNaN(expMs) && Date.now() > expMs;
+          const effectivelyActive = !item.disabled && !isExpired;
+          const planVal = CORE.normalizePlanType(item.active_plan);
+
+          if (currentSubscriberFilter === 'active' && !effectivelyActive) return false;
+          if (currentSubscriberFilter === 'inactive' && effectivelyActive) return false;
+          if (currentSubscriberFilter === 'studio' && planVal !== 'studio') return false;
+
           if (!query) return true;
           return String(item.code || '').toLowerCase().includes(query)
             || String(item.name || '').toLowerCase().includes(query)
@@ -978,20 +1309,21 @@
         const timerTxt = formatCountdownDetailed(item.expiresAt);
 
         return `
-          <tr class="hover:bg-white/[0.02]">
-            <td class="py-3 px-3 font-mono font-bold text-gold">${item.code || ''}</td>
-            <td class="py-3 px-3 font-bold text-white">${item.name || ''}</td>
-            <td class="py-3 px-3 font-mono text-emerald-300">${item.whatsapp_number || item.phone || '—'}</td>
+          <tr class="hover:bg-white/[0.025] transition">
+            <td class="py-3 px-3 font-mono font-bold text-gold">${escapeHtml(item.code || '')}</td>
+            <td class="py-3 px-3 font-bold text-white">${escapeHtml(item.name || '')}</td>
+            <td class="py-3 px-3 font-mono text-emerald-300">${escapeHtml(item.whatsapp_number || item.phone || '—')}</td>
             <td class="py-3 px-3">
-              <button type="button" onclick="quickSwitchActivePlan(${idx})" class="px-2.5 py-1 rounded-lg font-mono font-black text-[11px] cursor-pointer ${planVal === 'studio' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40' : 'bg-gold/20 text-gold border border-gold/40'}">${planVal.toUpperCase()}</button>
+              <button type="button" onclick="quickSwitchActivePlan(${idx})" class="px-2.5 py-1 rounded-lg font-mono font-black text-[11px] cursor-pointer ${planVal === 'studio' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40' : 'bg-gold/20 text-gold border border-gold/40'}">${escapeHtml(planVal.toUpperCase())}</button>
             </td>
             <td class="py-3 px-3">
               <button type="button" onclick="quickToggleCanSwitch(${idx})" class="px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] cursor-pointer ${canSw ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${canSw ? 'TRUE' : 'FALSE'}</button>
             </td>
-            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${planTag}]</span> <span class="text-emerald-300">${timerTxt}</span> <div class="text-slate-400 text-[10px]">${item.expiresAt || '—'}</div></td>
+            <td class="py-3 px-3 font-mono text-[11px]"><span class="text-gold font-bold">[${escapeHtml(planTag)}]</span> <span class="text-emerald-300">${escapeHtml(timerTxt)}</span> <div class="text-slate-400 text-[10px]">${escapeHtml(item.expiresAt || '—')}</div></td>
             <td class="py-3 px-3">${statusBadge}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openSubscriberInspectModal(${idx})" class="px-2.5 py-1 rounded-lg bg-gold/15 text-gold border border-gold/35 font-bold hover:bg-gold/25 cursor-pointer">تفاصيل</button>
                 <button type="button" onclick="editSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold hover:bg-blue-500/30 cursor-pointer">تعديل</button>
                 <button type="button" onclick="toggleSubscriberStatus(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30 cursor-pointer">${item.disabled ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" onclick="deleteSubscriberRow(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
@@ -1071,22 +1403,24 @@
             ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">✕ مرفوض</span>'
             : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[10px]">بانتظار المراجعة</span>');
 
+        const safeImageUrl = escapeHtml(String(t.image || '').replace(/'/g, ''));
+
         return `
           <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-2.5">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div class="flex items-center gap-2 flex-wrap">
-                <strong class="text-gold">${t.storeName || t.tenant || 'حساب'} — <span class="text-blue-300">${t.method || 'رسالة'}</span></strong>
+                <strong class="text-gold">${escapeHtml(t.storeName || t.tenant || 'حساب')} — <span class="text-blue-300">${escapeHtml(t.method || 'رسالة')}</span></strong>
                 ${statusBadge}
               </div>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-[11px] text-slate-400">${t.time || t.date || ''}</span>
+                <span class="font-mono text-[11px] text-slate-400">${escapeHtml(t.time || t.date || '')}</span>
                 <button type="button" onclick="deleteSupportTicket(${idx})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer">حذف</button>
               </div>
             </div>
-            ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${t.ref}</div>` : ''}
-            ${t.msg || t.message ? `<p class="text-slate-200">${t.msg || t.message}</p>` : ''}
-            ${t.image ? `<img src="${t.image}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${String(t.image).replace(/'/g, "\\'")}', 'مرفق تحويل الاشتراك')" class="w-28 h-28 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
-            ${t.adminReason ? `<div class="text-xs font-bold ${status === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">الرسالة المرسلة للمستخدم: ${t.adminReason}</div>` : ''}
+            ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${escapeHtml(t.ref)}</div>` : ''}
+            ${t.msg || t.message ? `<p class="text-slate-200">${escapeHtml(t.msg || t.message)}</p>` : ''}
+            ${t.image ? `<img src="${safeImageUrl}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${safeImageUrl}', 'مرفق تحويل الاشتراك')" class="w-28 h-28 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
+            ${t.adminReason ? `<div class="text-xs font-bold ${status === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">الرسالة المرسلة للمستخدم: ${escapeHtml(t.adminReason)}</div>` : ''}
             <div class="pt-2 border-t border-slate-800/80 space-y-2">
               <div class="flex items-center gap-2">
                 <button type="button" onclick="approveTransferTicket(${idx})" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs cursor-pointer">
@@ -1096,7 +1430,7 @@
                   ✕ خطأ (رفض وإرسال السبب)
                 </button>
               </div>
-              <input id="reject-reason-input-${idx}" type="text" value="${String(t.adminReason || '').replace(/"/g, '&quot;')}" placeholder="اكتب سبب عدم التفعيل أو ملاحظة التفعيل لإرسالها للمستخدم..." class="w-full bg-cardbg border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+              <input id="reject-reason-input-${idx}" type="text" value="${escapeHtml(t.adminReason || '')}" placeholder="اكتب سبب عدم التفعيل أو ملاحظة التفعيل لإرسالها للمستخدم..." class="w-full bg-cardbg border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
             </div>
           </div>
         `;
@@ -1203,6 +1537,7 @@
 
     (async function initAdminPage() {
       try {
+        ensureBridgeChannel();
         if (I18N && typeof I18N.applyLanguageToDom === 'function') {
           I18N.applyLanguageToDom(I18N.getLanguage());
         }
