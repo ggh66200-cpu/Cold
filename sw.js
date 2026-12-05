@@ -14,18 +14,14 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      for (const url of ASSETS) {
-        try {
-          const req = new Request(url, { cache: "no-store" });
-          const res = await fetch(req);
-          if (res && res.ok) {
-            await cache.put(url, res);
-          }
-        } catch (_) {
-          // تجاهل أصل غير متاح مؤقتاً أثناء التثبيت دون إفشال بقية الأصول
-        }
-      }
+    caches.open(CACHE_NAME).then((cache) => {
+      return Promise.allSettled(
+        ASSETS.map((url) =>
+          fetch(new Request(url, { cache: "no-store" })).then((res) => {
+            if (res && res.ok) return cache.put(url, res);
+          })
+        )
+      );
     }).then(() => self.skipWaiting())
   );
 });
@@ -66,7 +62,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
           }
           return res;
         })
@@ -82,10 +78,10 @@ self.addEventListener("fetch", (event) => {
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./icon.png")))
+      .catch(() => caches.match(event.request))
   );
 });
