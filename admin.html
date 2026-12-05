@@ -452,7 +452,7 @@
     function hasPrivilegedAdminAccess() {
       if (!CORE || !CORE.hasAdminSession || !CORE.hasAdminSession()) return false;
       const ownerDigest = String(sessionStorage.getItem(ADMIN_SESSION_OWNER_KEY) || '').trim();
-      if (ownerDigest && CORE.adminDigests && ownerDigest === CORE.adminDigests.codeHash) {
+      if (ownerDigest && CORE.MASTER_ADMIN_DIGESTS && ownerDigest === CORE.MASTER_ADMIN_DIGESTS.codeHash) {
         return true;
       }
       return Boolean(CORE.isMasterAdminAccountActive && CORE.isMasterAdminAccountActive());
@@ -595,8 +595,8 @@
       if (CORE && typeof CORE.setAdminSession === 'function') {
         CORE.setAdminSession(Boolean(val));
       }
-      if (val && CORE && CORE.adminDigests) {
-        sessionStorage.setItem(ADMIN_SESSION_OWNER_KEY, CORE.adminDigests.codeHash);
+      if (val && CORE && CORE.MASTER_ADMIN_DIGESTS) {
+        sessionStorage.setItem(ADMIN_SESSION_OWNER_KEY, CORE.MASTER_ADMIN_DIGESTS.codeHash);
       } else {
         sessionStorage.removeItem(ADMIN_SESSION_OWNER_KEY);
       }
@@ -715,7 +715,7 @@
     function getSubscribersListSafe() {
       if (!CORE) return [];
       if (typeof CORE.getSubscribersMaster === 'function') return CORE.getSubscribersMaster();
-      const list = CORE.readSecureStorage(CORE.keys.subscribersMaster, 'SUBSCRIBERS', []);
+      const list = CORE.readSecureStorage(CORE.KEYS.subscribersMaster, 'SUBSCRIBERS', []);
       return Array.isArray(list) ? list : [];
     }
 
@@ -724,7 +724,7 @@
       if (typeof CORE.saveSubscribersMaster === 'function') {
         CORE.saveSubscribersMaster(Array.isArray(list) ? list : []);
       } else {
-        CORE.writeSecureStorage(CORE.keys.subscribersMaster, Array.isArray(list) ? list : [], 'SUBSCRIBERS');
+        CORE.writeSecureStorage(CORE.KEYS.subscribersMaster, Array.isArray(list) ? list : [], 'SUBSCRIBERS');
       }
     }
 
@@ -767,7 +767,8 @@
             phone: phoneNum,
             whatsapp_number: waNum,
             active_plan: activePlan,
-            can_switch: canSwitch
+            can_switch: canSwitch,
+            status: nextStatus
           })).catch(() => {});
         }
         if (typeof CORE.syncTenantToSupabase === 'function') {
@@ -1036,16 +1037,16 @@
       const tickets = CORE.getAdminSupportTickets();
       if (!Array.isArray(tickets) || !tickets[ticketIndex]) return;
       tickets.splice(ticketIndex, 1);
-      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'GLOBAL_TICKETS');
-      CORE.writeSecureStorage(CORE.keys.supportTickets, tickets, 'SUP');
+      CORE.writeSecureStorage(CORE.KEYS.supportTickets, tickets, 'GLOBAL_TICKETS');
+      CORE.writeSecureStorage(CORE.KEYS.supportTickets, tickets, 'SUP');
       renderAdminTickets();
       showAdminToast('تم حذف الرسالة من صندوق الأدمن', 'info');
     }
 
     function clearAllTickets() {
       if (!CORE || !hasPrivilegedAdminAccess()) return;
-      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'GLOBAL_TICKETS');
-      CORE.writeSecureStorage(CORE.keys.supportTickets, [], 'SUP');
+      CORE.writeSecureStorage(CORE.KEYS.supportTickets, [], 'GLOBAL_TICKETS');
+      CORE.writeSecureStorage(CORE.KEYS.supportTickets, [], 'SUP');
       renderAdminTickets();
       showAdminToast('تم مسح جميع رسائل الدعم', 'warning');
     }
@@ -1054,7 +1055,7 @@
       const container = document.getElementById('admin-tickets-list');
       const tickets = CORE && typeof CORE.getAdminSupportTickets === 'function'
         ? CORE.getAdminSupportTickets()
-        : (CORE ? CORE.readSecureStorage(CORE.keys.supportTickets, 'GLOBAL_TICKETS', []) : []);
+        : (CORE ? CORE.readSecureStorage(CORE.KEYS.supportTickets, 'GLOBAL_TICKETS', []) : []);
       document.getElementById('stat-tickets-count').textContent = String(tickets.length);
 
       if (!tickets.length) {
@@ -1218,7 +1219,7 @@
           if (!e.key) return;
           if (
             e.key === 'aramky_bridge_last_event_v1' ||
-            (CORE && CORE.keys && (e.key === CORE.keys.subscribersMaster || e.key === CORE.keys.supportTickets))
+            (CORE && CORE.KEYS && (e.key === CORE.KEYS.subscribersMaster || e.key === CORE.KEYS.supportTickets))
           ) {
             renderSubscribersTable();
             renderAdminTickets();
