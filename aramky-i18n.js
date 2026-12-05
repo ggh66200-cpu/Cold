@@ -75,7 +75,6 @@
       loginPhoneLabel: 'رقم الهاتف المرتبط بالحساب',
       loginPassLabel: 'كلمة المرور',
       loginSubmitBtn: 'دخول إلى النظام 🔓',
-      // إعدادات الطباعة والخزنة والتصفير والأدمن
       settingsTitle: 'إعدادات النظام والطباعة والخزنة',
       printCopiesLabel: 'عدد نسخ الطباعة',
       printSingle: 'فاتورة واحدة (نسخة 1)',
@@ -96,7 +95,6 @@
       adminNotePlaceholder: 'ملاحظة الأدمن للفرع أو الحساب',
       adminStatusPlaceholder: 'حالة الاشتراك (نشط / متوقف / تجريبي)',
       adminSaveBtn: 'حفظ إعدادات الأدمن',
-      // التنبيهات والرسائل
       alertOfflineSaved: 'تم حفظ الإعدادات محلياً (بدون إنترنت) وسيتم مزامنتها تلقائياً عند توفر الاتصال.',
       alertSynced: 'تمت مزامنة الإعدادات واللغة بنجاح.',
       alertResetDone: 'تم تنفيذ التصفير بنجاح.',
@@ -160,7 +158,6 @@
       loginPhoneLabel: 'ژمارەی مۆبایلی پەیوەست بە هەژمار',
       loginPassLabel: 'وشەی نهێنی',
       loginSubmitBtn: 'چوونە ژوورەوە بۆ سیستەم 🔓',
-      // ڕێکخستنی چاپ و قاسە و سفرکردنەوە و ئەدمین
       settingsTitle: 'ڕێکخستنی سیستەم و چاپ و قاسە',
       printCopiesLabel: 'ژمارەی کۆپییەکانی چاپ',
       printSingle: 'یەک پسوولە (1 کۆپی)',
@@ -181,7 +178,6 @@
       adminNotePlaceholder: 'تێبینی ئەدمین بۆ لق یان هەژمار',
       adminStatusPlaceholder: 'دۆخی بەشداربوون (چالاک / ڕاگیراو / تاقیکاری)',
       adminSaveBtn: 'پاشەکەوتکردنی ڕێکخستنەکانی ئەدمین',
-      // ئاگادارکردنەوە و پەیامەکان
       alertOfflineSaved: 'ڕێکخستنەکان بە ناوخۆیی پاشەکەوتکران (بێ ئینتەرنێت) و کاتێک هێڵ هەبێت بە شێوەی خۆکار هاوکات دەکرێن.',
       alertSynced: 'ڕێکخستنەکان و زمان بە سەرکەوتوویی هاوکاتکران.',
       alertResetDone: 'سفرکردنەوە بە سەرکەوتوویی ئەنجامدرا.',
@@ -245,7 +241,6 @@
       loginPhoneLabel: 'Linked Phone Number',
       loginPassLabel: 'Password',
       loginSubmitBtn: 'Sign In 🔓',
-      // Print, vault, reset, and admin settings
       settingsTitle: 'System, Print & Vault Settings',
       printCopiesLabel: 'Print Copies Count',
       printSingle: 'Single Invoice (1 Copy)',
@@ -266,7 +261,6 @@
       adminNotePlaceholder: 'Admin note for branch or account',
       adminStatusPlaceholder: 'Subscription status (Active / Suspended / Trial)',
       adminSaveBtn: 'Save Admin Settings',
-      // Alerts and messages
       alertOfflineSaved: 'Settings saved locally (offline) and will sync automatically once online.',
       alertSynced: 'Settings and language synced successfully.',
       alertResetDone: 'Reset completed successfully.',
@@ -504,6 +498,13 @@
     return updated.lang;
   }
 
+  function cycleLanguage() {
+    const order = ['ar', 'ku', 'en'];
+    const cur = getLanguage();
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    return setLanguage(next);
+  }
+
   function getPrintCopies() {
     return loadSettings().printCopies;
   }
@@ -726,7 +727,6 @@
     setText('i18n-login-pass-label', t.loginPassLabel);
     setText('i18n-login-submit-btn', t.loginSubmitBtn);
 
-    // إعدادات الطباعة والخزنة والتصفير والأدمن
     setText('i18n-settings-title', t.settingsTitle);
     setText('i18n-print-copies-label', t.printCopiesLabel);
     setText('i18n-print-single-label', t.printSingle);
@@ -782,6 +782,7 @@
   global.ARAMKY_I18N = {
     getLanguage,
     setLanguage,
+    cycleLanguage,
     getPrintCopies,
     setPrintCopies,
     getMode,
