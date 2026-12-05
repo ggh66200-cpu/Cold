@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const CORE_VERSION = '29.7.0';
+  const CORE_VERSION = '29.8.0';
   const DEFAULT_SUPPORT_PHONE = '07766083622';
   const DEFAULT_SUPPORT_WHATSAPP = '9647766083622';
   const DEFAULT_MASTER_CARD_NUMBER = '910400201646';
@@ -103,6 +103,8 @@
     lang: 'aramky_lang_v28'
   };
 
+  let renderKeepAliveTimer = null;
+
   function safeJsonParse(raw, fallback) {
     try {
       if (raw === null || raw === undefined || raw === '') return fallback;
@@ -168,7 +170,10 @@
   }
 
   function normalizePhoneNumber(phone) {
-    const digits = String(phone || '').replace(/\D+/g, '');
+    const raw = String(phone || '').trim();
+    if (!raw) return '';
+    const hasInternationalPlus = raw.startsWith('+');
+    const digits = raw.replace(/\D+/g, '');
     if (!digits) return '';
     if (digits.startsWith('00964')) {
       const rest = digits.slice(5);
@@ -178,19 +183,22 @@
       const rest = digits.slice(3);
       return rest.startsWith('0') ? rest : `0${rest}`;
     }
-    if (digits.length === 10 && digits.startsWith('7')) {
+    if (!hasInternationalPlus && digits.length === 10 && digits.startsWith('7')) {
       return `0${digits}`;
     }
-    return digits;
+    return hasInternationalPlus ? `+${digits}` : digits;
   }
 
   function normalizeWhatsappNumber(phone) {
-    const rawDigits = String(phone || '').replace(/\D+/g, '');
+    const raw = String(phone || '').trim();
+    if (!raw) return '';
+    const hasExplicitIntl = raw.startsWith('+') || raw.startsWith('00');
+    const rawDigits = raw.replace(/\D+/g, '');
     if (!rawDigits) return '';
     if (rawDigits.startsWith('00964')) return rawDigits.slice(2);
-    if (rawDigits.startsWith('964')) return rawDigits;
-    if (rawDigits.startsWith('0') && rawDigits.length >= 10) return `964${rawDigits.slice(1)}`;
-    if (rawDigits.length === 10 && rawDigits.startsWith('7')) return `964${rawDigits}`;
+    if (rawDigits.startsWith('964') && rawDigits.length >= 12) return rawDigits;
+    if (!hasExplicitIntl && rawDigits.startsWith('0') && rawDigits.length >= 10) return `964${rawDigits.slice(1)}`;
+    if (!hasExplicitIntl && rawDigits.length === 10 && rawDigits.startsWith('7')) return `964${rawDigits}`;
     return rawDigits;
   }
 
@@ -742,6 +750,8 @@
     if (!global.document) return;
     const container = global.document.getElementById('admin-btn-container');
     const btn = global.document.getElementById('header-admin-btn');
+    const link = global.document.getElementById('header-admin-link');
+    const loginLink = global.document.getElementById('login-admin-link');
     const allowed = isMasterAdminAccountActive();
 
     if (container) {
@@ -751,6 +761,14 @@
     if (btn) {
       btn.classList.toggle('hidden', !allowed);
       btn.style.display = allowed ? 'inline-flex' : 'none';
+    }
+    if (link) {
+      link.classList.toggle('hidden', !allowed);
+      link.style.display = allowed ? 'inline-flex' : 'none';
+    }
+    if (loginLink) {
+      loginLink.classList.toggle('hidden', !allowed);
+      loginLink.style.display = allowed ? 'inline-flex' : 'none';
     }
   }
 
@@ -875,6 +893,10 @@
     const cleanPhone = normalizePhoneNumber(phone);
     const cleanPass = String(pass || '').trim();
 
+    if (!cleanCode || !cleanPhone || !cleanPass) {
+      return { ok: false, message: 'يرجى إدخال الكود ورقم الهاتف وكلمة المرور كاملة' };
+    }
+
     if (isMasterCode(cleanCode)) {
       if (!verifyMasterAdminCredentials(cleanCode, cleanPhone, cleanPass)) {
         return { ok: false, message: 'بيانات الدخول غير صحيحة أو غير مخوّلة' };
@@ -899,11 +921,11 @@
       return { ok: false, message: 'الحساب غير مسجل في قائمة المشتركين' };
     }
     const foundPhone = extractPhone(found);
-    if (foundPhone && (!cleanPhone || foundPhone !== cleanPhone)) {
+    if (!foundPhone || foundPhone !== cleanPhone) {
       return { ok: false, message: 'رقم الهاتف لا يطابق الحساب' };
     }
-    const savedPass = found.pass || found.password;
-    if (savedPass && cleanPass !== String(savedPass).trim()) {
+    const savedPass = String(found.pass || found.password || '').trim();
+    if (!savedPass || cleanPass !== savedPass) {
       return { ok: false, message: 'كلمة المرور غير صحيحة' };
     }
 
@@ -913,7 +935,7 @@
     return {
       ok: true,
       tenant: normalizeSubscriberEntry(Object.assign({}, found, {
-        phone: foundPhone || cleanPhone,
+        phone: foundPhone,
         storeName: found.name || found.storeName || found.code,
         status: found.disabled ? 'متوقف' : 'نشط'
       }))
@@ -1156,7 +1178,57 @@
       renderApiBase: String((cfg && cfg.renderApiBase) !== undefined ? cfg.renderApiBase : prev.renderApiBase).trim().replace(/\/+$/, ''),
       studioBucket: String((cfg && cfg.studioBucket) || prev.studioBucket || STUDIO_BUCKET).trim() || STUDIO_BUCKET
     };
-    return writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
+    writeSecureStorage(KEYS.cloudConfig, next, 'CLOUD_CFG');
+    startRenderKeepAlive(next.renderApiBase);
+    return true;
+  }
+
+  async function pingRenderKeepAlive(targetBaseUrl) {
+    const cfg = getCloudConfig();
+    const base = String(targetBaseUrl || cfg.renderApiBase || '').trim().replace(/\/+$/, '');
+    if (!base || !/^https?:\/\//i.test(base)) {
+      return { ok: false, reason: 'no_render_url' };
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, reason: 'offline' };
+    }
+    if (typeof fetch !== 'function') {
+      return { ok: false, reason: 'no_fetch' };
+    }
+    try {
+      const res = await fetch(`${base}/healthz?_keepalive=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      return { ok: Boolean(res && (res.ok || res.status < 500)), status: res && res.status };
+    } catch (_) {
+      try {
+        await fetch(`${base}/?_keepalive=${Date.now()}`, {
+          method: 'GET',
+          mode: 'no-cors',
+          cache: 'no-store'
+        });
+        return { ok: true, opaque: true };
+      } catch (err) {
+        return { ok: false, reason: (err && err.message) || 'network_error' };
+      }
+    }
+  }
+
+  function startRenderKeepAlive(targetBaseUrl, intervalMs = 10 * 60 * 1000) {
+    if (renderKeepAliveTimer) {
+      clearInterval(renderKeepAliveTimer);
+      renderKeepAliveTimer = null;
+    }
+    const base = String(targetBaseUrl || getCloudConfig().renderApiBase || '').trim().replace(/\/+$/, '');
+    if (!base || !/^https?:\/\//i.test(base)) return;
+
+    pingRenderKeepAlive(base).catch(() => {});
+    const safeInterval = Math.max(60000, Number(intervalMs) || 600000);
+    renderKeepAliveTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      pingRenderKeepAlive(base).catch(() => {});
+    }, safeInterval);
   }
 
   function isSupabaseReady() {
@@ -1193,10 +1265,13 @@
   }
 
   function applyImageFallback(img, kind = 'logo') {
-    if (!img || img.dataset.coreFallbackApplied) return;
-    img.dataset.coreFallbackApplied = '1';
+    if (!img) return;
     const def = kind === 'cover' ? OWNER_STORE_DEFAULTS.cover : OWNER_STORE_DEFAULTS.logo;
-    img.src = `./${def}`;
+    const fallbackSrc = `./${def}`;
+    if (img.getAttribute('src') !== fallbackSrc && !img.dataset.coreFallbackApplied) {
+      img.dataset.coreFallbackApplied = '1';
+      img.src = fallbackSrc;
+    }
   }
 
   function openLightbox(url, title = '') {
@@ -1304,11 +1379,11 @@
       supabaseUrl: resolvedUrl,
       supabaseKey: resolvedKey,
       supabaseTable: resolvedTable,
-      renderApiBase: cfg.renderApiBase || base,
+      renderApiBase: cfg.renderApiBase || '',
       studioBucket: cfg.studioBucket || STUDIO_BUCKET
     };
 
-    if (merged.supabaseUrl || merged.supabaseKey) {
+    if (merged.supabaseUrl || merged.supabaseKey || merged.renderApiBase) {
       saveCloudConfig(merged);
     }
     return merged;
@@ -1841,6 +1916,14 @@
     }
   }
 
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('online', () => {
+      flushOfflineSyncQueue().catch(() => {});
+      const cfg = getCloudConfig();
+      if (cfg.renderApiBase) pingRenderKeepAlive(cfg.renderApiBase).catch(() => {});
+    });
+  }
+
   global.ARAMKY_CORE = {
     CORE_VERSION,
     DEFAULT_SUPPORT_PHONE,
@@ -1920,6 +2003,8 @@
     resolveTransferTicketDecision,
     getCloudConfig,
     saveCloudConfig,
+    pingRenderKeepAlive,
+    startRenderKeepAlive,
     isSupabaseReady,
     getSupabaseHeaders,
     testSupabaseConnection,
