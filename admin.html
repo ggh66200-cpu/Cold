@@ -34,7 +34,7 @@
       font-family: 'Cairo', sans-serif;
     }
     .glass-card {
-      background: rgba(17, 22, 34, 0.9);
+      background: rgba(17, 22, 34, 0.92);
       backdrop-filter: blur(14px);
       border: 1px solid rgba(212, 175, 55, 0.22);
     }
@@ -109,7 +109,7 @@
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold/15 text-gold border border-gold/30">Gold OS</span>
             <span id="admin-active-account-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--</span>
           </div>
-          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، رابط أرامكي، وربط Supabase</p>
+          <p class="text-xs text-slate-400">إدارة أكواد الصاغة، الباقات (Mark / Studio)، التبديل، واتساب، أرقام الدعم والماستر، وربط Supabase</p>
         </div>
       </div>
 
@@ -167,7 +167,7 @@
         </div>
 
         <div id="auto-user-helper" class="bg-darkbg/90 border border-gold/25 rounded-2xl p-3 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-300">توليد تلقائي ذكي للكود وكلمة المرور دون كشف أي بيانات حساسة.</span>
+          <span class="text-slate-300">توليد تلقائي للكود ورمز الحساب مع إمكانية التعديل اليدوي بأي وقت.</span>
           <button type="button" onclick="generateAutoCredentials()" class="px-3 py-1.5 rounded-xl bg-gold/15 text-gold border border-gold/40 font-extrabold hover:bg-gold/25 shrink-0 cursor-pointer">
             توليد الآن 🔄
           </button>
@@ -289,31 +289,27 @@
         <form id="cloud-config-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">Supabase Project URL (قاعدة البيانات والملفات)</label>
+              <label class="block text-slate-300 font-bold mb-1">Supabase Project URL</label>
               <input id="cfg-supabase-url" type="url" placeholder="https://project.supabase.co" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
             <div>
-              <label class="block text-gold font-bold mb-1">رابط أرامكي (Aramky Domain)</label>
-              <input id="cfg-aramky-domain" type="text" placeholder="aramky.com" class="w-full bg-darkbg border border-gold/40 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-gold outline-none" />
+              <label class="block text-slate-300 font-bold mb-1">اسم جدول Supabase</label>
+              <input id="cfg-supabase-table" type="text" placeholder="aramky_stores_data" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-bold mb-1">اسم جدول Supabase</label>
-              <input id="cfg-supabase-table" type="text" placeholder="aramky_stores_data" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
-            </div>
-            <div>
               <label class="block text-slate-300 font-bold mb-1">Supabase Anon / Public Key</label>
               <input id="cfg-supabase-key" type="password" placeholder="أدخل مفتاح الوصول العام" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">مجلد التخزين (Storage Bucket)</label>
               <input id="cfg-studio-bucket" type="text" placeholder="studio-assets" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-amber-300 outline-none" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-slate-300 font-bold mb-1">رابط سيرفر Render (اختياري)</label>
               <input id="cfg-render-url" type="url" placeholder="https://service.onrender.com" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
@@ -381,7 +377,22 @@
     const CORE = window.ARAMKY_CORE;
     const I18N = window.ARAMKY_I18N;
     const ADMIN_SESSION_OWNER_KEY = 'ARAMKY_ADMIN_OWNER_DIGEST';
+    const BRIDGE_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
     let subCountdownTimer = null;
+    let bridgeChannel = null;
+
+    function broadcastSyncEvent(action, payload = {}) {
+      const evt = Object.assign({ source: 'admin', action, ts: Date.now() }, payload);
+      try {
+        if (!bridgeChannel && typeof BroadcastChannel !== 'undefined') {
+          bridgeChannel = new BroadcastChannel(BRIDGE_CHANNEL_NAME);
+        }
+        bridgeChannel?.postMessage(evt);
+      } catch (_) {}
+      try {
+        localStorage.setItem('aramky_bridge_last_event_v1', JSON.stringify(evt));
+      } catch (_) {}
+    }
 
     function normalizePhoneDigits(val) {
       return CORE && typeof CORE.normalizePhoneNumber === 'function'
@@ -551,8 +562,6 @@
       const autoBtn = document.getElementById('btn-user-mode-auto');
       const manualBtn = document.getElementById('btn-user-mode-manual');
       const helper = document.getElementById('auto-user-helper');
-      const codeInput = document.getElementById('sub-code');
-      const passInput = document.getElementById('sub-pass');
 
       if (modeInput) modeInput.value = clean;
       if (autoBtn && manualBtn) {
@@ -565,10 +574,7 @@
       }
 
       if (helper) helper.classList.toggle('hidden', clean !== 'auto');
-      if (codeInput) codeInput.readOnly = (clean === 'auto');
-      if (passInput) passInput.readOnly = (clean === 'auto');
-
-      if (clean === 'auto') {
+      if (clean === 'auto' && !document.getElementById('sub-code')?.value.trim()) {
         generateAutoCredentials();
       }
     }
@@ -598,10 +604,6 @@
     }
 
     function logoutAdminSession() {
-      if (subCountdownTimer) {
-        clearInterval(subCountdownTimer);
-        subCountdownTimer = null;
-      }
       setAdminAuthenticated(false);
       document.getElementById('admin-workspace').classList.add('hidden');
       document.getElementById('admin-login-gate').classList.remove('hidden');
@@ -641,10 +643,6 @@
 
       if (!subCountdownTimer) {
         subCountdownTimer = setInterval(() => {
-          if (!hasPrivilegedAdminAccess()) {
-            logoutAdminSession();
-            return;
-          }
           refreshLiveFormCountdown();
           renderSubscribersTable();
         }, 1000);
@@ -688,6 +686,7 @@
         masterCardNumber: '910400201646'
       });
       loadContactConfigForm();
+      broadcastSyncEvent('contact_config_updated');
       showAdminToast(`تمت الاستعادة: دعم ${def.supportPhone} • ماستر ${def.masterCardNumber}`, 'success');
     }
 
@@ -709,6 +708,7 @@
         masterCardNumber: mcVal
       });
       loadContactConfigForm();
+      broadcastSyncEvent('contact_config_updated');
       showAdminToast(`تم حفظ رقم الدعم (${saved.supportPhone}) وحساب الماستر (${saved.masterCardNumber})`, 'success');
     });
 
@@ -774,6 +774,7 @@
           await CORE.syncTenantToSupabase(code, updatedTenant).catch(() => {});
         }
       }
+      broadcastSyncEvent('subscriber_updated', { code });
     }
 
     function resetSubscriberForm() {
@@ -866,7 +867,8 @@
       updateCanSwitchLabel();
       document.getElementById('sub-expiry').value = s.expiresAt || computeExpiryDateByPlan('monthly');
       updatePlanButtonsUi(s.planType || 'monthly');
-      showAdminToast(`تم تحميل بيانات ${s.code} للتعديل اليدوي`, 'info');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showAdminToast(`تم تحميل بيانات ${s.code} للتعديل`, 'info');
     }
 
     async function quickToggleCanSwitch(idx) {
@@ -918,6 +920,8 @@
       const target = list[idx];
       if (!target) return;
       const targetCode = String(target.code || '').trim().toUpperCase();
+      if (!confirm(`هل أنت متأكد من حذف المشترك ${targetCode}؟`)) return;
+
       if (CORE && typeof CORE.markSubscriberDeleted === 'function') {
         CORE.markSubscriberDeleted(targetCode, new Date().toISOString());
       }
@@ -926,6 +930,7 @@
       if (CORE && typeof CORE.deleteSubscriberFromSupabase === 'function' && targetCode) {
         await CORE.deleteSubscriberFromSupabase(targetCode).catch(() => {});
       }
+      broadcastSyncEvent('subscriber_deleted', { code: targetCode });
       renderSubscribersTable();
       showAdminToast('تم حذف المشترك ومزامنة الحذف', 'warning');
     }
@@ -1002,6 +1007,7 @@
       const customNote = (reasonInput && reasonInput.value.trim()) || 'تم اعتماد التحويل وتفعيل الاشتراك بنجاح.';
       const res = CORE.resolveTransferTicketDecision(ticketIndex, 'approve', customNote);
       if (res && res.ok) {
+        broadcastSyncEvent('ticket_approved', { code: res.tenantCode });
         renderSubscribersTable();
         renderAdminTickets();
         showAdminToast(`تم تفعيل اشتراك ${res.tenantCode || 'الحساب'} بنجاح`, 'success');
@@ -1018,6 +1024,7 @@
       }
       const res = CORE.resolveTransferTicketDecision(ticketIndex, 'reject', reason.trim());
       if (res && res.ok) {
+        broadcastSyncEvent('ticket_rejected', { code: res.tenantCode });
         renderSubscribersTable();
         renderAdminTickets();
         showAdminToast('تم رفض التحويل وإرسال السبب للمستخدم', 'warning');
@@ -1098,7 +1105,6 @@
     function loadCloudConfigForm() {
       const cfg = CORE && typeof CORE.getCloudConfig === 'function' ? CORE.getCloudConfig() : {};
       document.getElementById('cfg-supabase-url').value = cfg.supabaseUrl || '';
-      document.getElementById('cfg-aramky-domain').value = cfg.aramkyDomain || (CORE && CORE.defaultAramkyDomain) || 'aramky.com';
       document.getElementById('cfg-supabase-table').value = cfg.supabaseTable || 'aramky_stores_data';
       document.getElementById('cfg-supabase-key').value = cfg.supabaseKey || '';
       document.getElementById('cfg-studio-bucket').value = cfg.studioBucket || 'studio-assets';
@@ -1115,7 +1121,6 @@
 
       const nextCloud = {
         supabaseUrl: document.getElementById('cfg-supabase-url').value.trim(),
-        aramkyDomain: document.getElementById('cfg-aramky-domain').value.trim() || 'aramky.com',
         supabaseTable: document.getElementById('cfg-supabase-table').value.trim() || 'aramky_stores_data',
         supabaseKey: document.getElementById('cfg-supabase-key').value.trim(),
         studioBucket: document.getElementById('cfg-studio-bucket').value.trim() || 'studio-assets',
@@ -1127,13 +1132,14 @@
       if (enteredNewPass) {
         CORE.saveAdminConfig({ password: enteredNewPass });
       }
-      loadCloudConfigForm();
       updateCloudStatusBadge();
       if (typeof CORE.pullSubscribersFromSupabase === 'function') {
         await CORE.pullSubscribersFromSupabase().catch(() => {});
         renderSubscribersTable();
       }
-      showAdminToast(`تم حفظ إعدادات الربط ورابط أرامكي (${nextCloud.aramkyDomain})`, 'success');
+      broadcastSyncEvent('cloud_config_updated');
+      document.getElementById('cfg-admin-pass').value = '';
+      showAdminToast('تم حفظ إعدادات الربط السحابي', 'success');
     });
 
     function updateCloudStatusBadge() {
@@ -1141,17 +1147,16 @@
       const badgeEl = document.getElementById('cloud-diag-badge');
       const ready = CORE && typeof CORE.isSupabaseReady === 'function' ? CORE.isSupabaseReady() : false;
       const cfg = CORE && typeof CORE.getCloudConfig === 'function' ? CORE.getCloudConfig() : {};
-      const domainLabel = cfg.aramkyDomain || 'aramky.com';
 
       if (ready) {
         statusEl.textContent = 'متصل ومفعّل';
         statusEl.className = 'text-sm font-extrabold text-emerald-400 pt-1.5';
-        badgeEl.textContent = `${domainLabel} • ${cfg.supabaseTable || 'aramky_stores_data'}`;
+        badgeEl.textContent = `${cfg.supabaseTable || 'aramky_stores_data'} • ${cfg.studioBucket || 'studio-assets'}`;
         badgeEl.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       } else {
         statusEl.textContent = 'غير مهيأ بعد';
         statusEl.className = 'text-sm font-extrabold text-amber-300 pt-1.5';
-        badgeEl.textContent = `${domainLabel} • أدخل URL و Key`;
+        badgeEl.textContent = 'أدخل URL و Key';
         badgeEl.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30';
       }
     }
@@ -1168,6 +1173,7 @@
         if (typeof CORE.pullSubscribersFromSupabase === 'function') {
           await CORE.pullSubscribersFromSupabase().catch(() => {});
           renderSubscribersTable();
+          renderAdminTickets();
         }
         showAdminToast('الاتصال السحابي ناجح ومستقر', 'success');
       } else {
@@ -1207,6 +1213,17 @@
         } else {
           syncPrivilegedVisibility();
         }
+
+        window.addEventListener('storage', (e) => {
+          if (!e.key) return;
+          if (
+            e.key === 'aramky_bridge_last_event_v1' ||
+            (CORE && CORE.keys && (e.key === CORE.keys.subscribersMaster || e.key === CORE.keys.supportTickets))
+          ) {
+            renderSubscribersTable();
+            renderAdminTickets();
+          }
+        });
       } catch (_) {}
     })();
   </script>
