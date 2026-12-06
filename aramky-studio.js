@@ -1,4 +1,4 @@
-
+/* === FILE: aramky-studio.js === */
 (function (global) {
   'use strict';
 
@@ -254,7 +254,21 @@
       `;
     };
 
+    const ensureModelViewerScript = () => {
+      if (global.customElements && global.customElements.get('model-viewer')) return Promise.resolve();
+      if (global.__aramkyMvPromise) return global.__aramkyMvPromise;
+      global.__aramkyMvPromise = new Promise((resolve, reject) => {
+        const sc = global.document.createElement('script');
+        sc.type = 'module';
+        sc.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
+        sc.onload = () => resolve();
+        sc.onerror = (e) => reject(e);
+        global.document.head.appendChild(sc);
+      });
+      return global.__aramkyMvPromise;
+    };
     const hasModelViewer = Boolean(global.customElements && global.customElements.get('model-viewer'));
+    if (!hasModelViewer) ensureModelViewerScript().catch(() => {});
     if (hasModelViewer) {
       renderModelTag();
     } else if (global.customElements && typeof global.customElements.whenDefined === 'function') {
