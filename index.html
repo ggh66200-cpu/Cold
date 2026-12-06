@@ -1,28 +1,65 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070A12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
 <title>ARAMKY Gold OS — أرامكي للحلول الرقمية</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-<script src="aramky-core.js"></script>
-<script src="aramky-i18n.js"></script>
-<script src="aramky-studio.js"></script>
+<script src="./aramky-core.js"></script>
+<script src="./aramky-i18n.js"></script>
+<script src="./aramky-studio.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        gold: { DEFAULT: '#D4AF37', light: '#F3E5AB', dark: '#AA7C11' },
+        darkbg: '#070A12',
+        cardbg: '#161F32'
+      }
+    }
+  }
+};
+</script>
 <style>
   :root {
-    --font-ar: 'Tajawal', sans-serif;
+    --font-ar: 'Cairo', sans-serif;
     --font-en: 'Manrope', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
   }
-  body { font-family: var(--font-ar); background-color: #f8f7f5; color: #1a1714; -webkit-font-smoothing: antialiased; }
+  html, body { max-width: 100%; overflow-x: hidden; touch-action: pan-x pan-y; }
+  body {
+    font-family: var(--font-ar);
+    background-color: #070A12;
+    color: #F8FAFC;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
   html[dir="ltr"] body { font-family: var(--font-en); }
   .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
+  .glass { background: rgba(22, 31, 50, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(212, 175, 55, 0.35); box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+  .gold-gradient { background: linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%); }
+  .system-card { background: linear-gradient(145deg, #111827, #1f2937); border: 1px solid rgba(212, 175, 55, 0.25); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6); }
+  .aramky-splash-img { animation: aramkySplashIntro 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes aramkySplashIntro {
+    0% { opacity: 0; transform: scale(0.94); }
+    100% { opacity: 1; transform: scale(1); }
+  }
   @media print {
     body * { visibility: hidden; }
     #print-receipt-area, #print-receipt-area * { visibility: visible; }
@@ -33,87 +70,104 @@
   }
 </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-[#9c7822]/20 selection:text-[#6b5212]">
+<body class="min-h-screen flex flex-col selection:bg-[#D4AF37]/25 selection:text-[#F3E5AB]">
+
+<!-- شاشة البداية (Splash) -->
+<div id="aramky-splash-screen" onclick="dismissSplashScreen()" class="fixed inset-0 z-[400] flex flex-col items-center justify-between py-10 sm:py-12 px-6 bg-[#070A12] text-center select-none transition-opacity duration-300 cursor-pointer">
+  <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+    <div class="w-80 h-80 rounded-full bg-amber-500/10 blur-3xl"></div>
+  </div>
+  <div class="relative z-10 text-[11px] font-bold tracking-wider text-amber-300/80">ARAMKY GOLD OS</div>
+  <div class="relative z-10 flex flex-col items-center justify-center my-auto">
+    <img
+      id="aramky-splash-logo"
+      src="./splash-aramky.png"
+      data-next-src="./icon.png"
+      onerror="handleSplashLogoFallback(this)"
+      alt="ARAMKY"
+      class="w-60 h-60 sm:w-72 sm:h-72 object-contain rounded-3xl border border-gold/40 bg-cardbg/60 p-2 shadow-2xl aramky-splash-img"
+    />
+  </div>
+  <div class="relative z-10 pb-3 space-y-1">
+    <p class="text-sm sm:text-base font-black tracking-wide text-amber-200">أرامكي للحلول الرقمية | ARAMKY</p>
+    <p class="text-[11px] text-amber-400/75">ARAMKY Gold OS — اضغط للمتابعة</p>
+  </div>
+</div>
 
 <!-- ==================== 1. شاشة تسجيل الدخول ==================== -->
-<section id="login-screen" class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-[#f6f5f2] via-[#efece5] to-[#e6e0d2]">
-  <div class="w-full max-w-md bg-white/95 backdrop-blur border border-[#e3ded3] rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
+<section id="login-screen" class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-[#070A12] via-[#0e1525] to-[#172136]">
+  <div class="w-full max-w-md glass rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
     <div class="text-center space-y-2">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-[#7c5b10] to-[#b89135] text-white shadow-lg">
-        <span class="material-symbols-outlined text-3xl">diamond</span>
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl gold-gradient text-darkbg shadow-lg p-1">
+        <img src="./icon.png" onerror="this.style.display='none'" alt="ARAMKY" class="w-full h-full object-contain rounded-xl bg-darkbg">
       </div>
-      <div class="text-xs font-bold tracking-widest uppercase text-[#9c7822]">ARAMKY DIGITAL SOLUTIONS</div>
-      <h1 id="login-brand-title" class="text-2xl font-extrabold text-[#1a1714]">ARAMKY Gold OS</h1>
-      <p id="login-brand-subtitle" class="text-sm text-[#6d665c]">أرامكي للحلول الرقمية — فرع نواة الذهب</p>
+      <div class="text-xs font-bold tracking-widest uppercase text-gold">ARAMKY DIGITAL SOLUTIONS</div>
+      <h1 id="login-brand-title" class="text-2xl font-extrabold text-white">ARAMKY Gold OS</h1>
+      <p id="login-brand-subtitle" class="text-sm text-slate-300">أرامكي للحلول الرقمية — فرع نواة الذهب</p>
     </div>
 
-    <!-- أزرار اللغة في شاشة الدخول -->
     <div class="flex items-center justify-center gap-2 pt-1">
-      <button type="button" onclick="setLanguage('ar')" id="lang-btn-login-ar" class="px-3 py-1 rounded-full text-xs font-bold border border-[#9c7822] bg-[#9c7822] text-white transition">العربية</button>
-      <button type="button" onclick="setLanguage('en')" id="lang-btn-login-en" class="px-3 py-1 rounded-full text-xs font-bold border border-[#dcd6c8] bg-white text-[#4f4941] hover:border-[#9c7822] transition">English</button>
-      <button type="button" onclick="setLanguage('ku')" id="lang-btn-login-ku" class="px-3 py-1 rounded-full text-xs font-bold border border-[#dcd6c8] bg-white text-[#4f4941] hover:border-[#9c7822] transition">کوردی</button>
+      <button type="button" onclick="setLanguage('ar')" id="lang-btn-login-ar" class="px-3 py-1 rounded-full text-xs font-bold border border-gold bg-gold text-darkbg transition">العربية</button>
+      <button type="button" onclick="setLanguage('en')" id="lang-btn-login-en" class="px-3 py-1 rounded-full text-xs font-bold border border-slate-700 bg-darkbg text-slate-300 hover:border-gold transition">English</button>
+      <button type="button" onclick="setLanguage('ku')" id="lang-btn-login-ku" class="px-3 py-1 rounded-full text-xs font-bold border border-slate-700 bg-darkbg text-slate-300 hover:border-gold transition">کوردی</button>
     </div>
 
-    <!-- تبويب تسجيل الدخول / إنشاء حساب -->
-    <div class="grid grid-cols-2 bg-[#f3f0e8] p-1 rounded-2xl border border-[#e3ded3]">
-      <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="py-2 text-xs sm:text-sm font-bold rounded-xl bg-white text-[#1a1714] shadow-sm transition">تسجيل الدخول</button>
-      <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register" class="py-2 text-xs sm:text-sm font-bold rounded-xl text-[#6d665c] hover:text-[#1a1714] transition">حساب جديد</button>
+    <div class="grid grid-cols-2 bg-darkbg p-1 rounded-2xl border border-slate-800">
+      <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="py-2 text-xs sm:text-sm font-bold rounded-xl bg-gold text-darkbg shadow-sm transition">تسجيل الدخول</button>
+      <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register" class="py-2 text-xs sm:text-sm font-bold rounded-xl text-slate-400 hover:text-white transition">حساب جديد</button>
     </div>
 
-    <!-- نموذج الدخول -->
     <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1.5">البريد الإلكتروني أو رقم الهاتف أو اسم المستخدم</label>
-        <input id="login-identifier" type="text" required placeholder="مثال: admin@aramky.iq أو 07700000000" class="w-full px-4 py-3 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني أو رقم الهاتف أو اسم المستخدم</label>
+        <input id="login-identifier" type="text" required placeholder="مثال: admin@aramky.iq أو 07700000000" class="w-full px-4 py-3 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
       </div>
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1.5">كلمة المرور</label>
-        <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور</label>
+        <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
       </div>
-      <div id="login-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
-      <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#7c5b10] to-[#a68027] hover:from-[#694c0c] hover:to-[#8f6c1e] text-white font-bold text-sm shadow-lg shadow-[#9c7822]/20 transition flex items-center justify-center gap-2">
+      <div id="login-error" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-3.5 py-2.5"></div>
+      <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-xl gold-gradient hover:brightness-105 text-darkbg font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
         <span class="material-symbols-outlined text-lg">login</span>
         <span>دخول إلى النظام</span>
       </button>
     </form>
 
-    <!-- نموذج إنشاء حساب جديد -->
     <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">اسم الصائغ / اسم المحل</label>
-        <input id="reg-shop-name" type="text" required placeholder="مثال: صياغة الكاظمية للذهب" class="w-full px-4 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+        <label class="block text-xs font-bold text-slate-300 mb-1">اسم الصائغ / اسم المحل</label>
+        <input id="reg-shop-name" type="text" required placeholder="مثال: صياغة الكاظمية للذهب" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-bold text-[#4f4941] mb-1">البريد الإلكتروني</label>
-          <input id="reg-email" type="email" required placeholder="shop@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+          <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
+          <input id="reg-email" type="email" required placeholder="shop@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
         </div>
         <div>
-          <label class="block text-xs font-bold text-[#4f4941] mb-1">رقم الهاتف</label>
-          <input id="reg-phone" type="text" required placeholder="07700000000" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+          <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف</label>
+          <input id="reg-phone" type="text" required placeholder="07700000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
         </div>
       </div>
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">كلمة المرور</label>
-        <input id="reg-password" type="password" required minlength="6" placeholder="6 أحرف أو أكثر" class="w-full px-4 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm focus:outline-none focus:border-[#9c7822]">
+        <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
+        <input id="reg-password" type="password" required minlength="6" placeholder="6 أحرف أو أكثر" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm focus:outline-none focus:border-gold">
       </div>
-      <div id="register-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
-      <button type="submit" id="register-submit-btn" class="w-full py-3 rounded-xl bg-[#1a1714] hover:bg-[#2f2a24] text-white font-bold text-sm transition flex items-center justify-center gap-2">
+      <div id="register-error" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-3.5 py-2.5"></div>
+      <button type="submit" id="register-submit-btn" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-gold/40 text-gold font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
         <span class="material-symbols-outlined text-lg">person_add</span>
         <span>إنشاء حساب وتفعيل التجربة</span>
       </button>
     </form>
 
-    <!-- أزرار دخول سريع تجريبي -->
-    <div class="pt-3 border-t border-[#ece7dc] space-y-2">
-      <div class="text-[11px] font-bold text-[#7d7569] text-center">دخول سريع للتجربة الفورية</div>
+    <div class="pt-3 border-t border-slate-800 space-y-2">
+      <div class="text-[11px] font-bold text-slate-400 text-center">دخول سريع للتجربة الفورية</div>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="quickDemoLogin('mark')" class="py-2 px-3 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] hover:bg-[#f2eee4] text-xs font-bold text-[#1a1714] flex items-center justify-center gap-1.5 transition">
-          <span class="material-symbols-outlined text-base text-[#9c7822]">storefront</span>
+        <button type="button" onclick="quickDemoLogin('mark')" class="py-2 px-3 rounded-xl border border-slate-700 bg-darkbg hover:border-gold text-xs font-bold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <span class="material-symbols-outlined text-base text-gold">storefront</span>
           <span>تجربة Mark</span>
         </button>
-        <button type="button" onclick="quickDemoLogin('studio')" class="py-2 px-3 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] hover:bg-[#f2eee4] text-xs font-bold text-[#1a1714] flex items-center justify-center gap-1.5 transition">
-          <span class="material-symbols-outlined text-base text-[#9c7822]">diamond</span>
+        <button type="button" onclick="quickDemoLogin('studio')" class="py-2 px-3 rounded-xl border border-slate-700 bg-darkbg hover:border-gold text-xs font-bold text-amber-300 flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <span class="material-symbols-outlined text-base text-gold">diamond</span>
           <span>تجربة Studio</span>
         </button>
       </div>
@@ -124,157 +178,149 @@
 <!-- ==================== 2. واجهة النظام الرئيسية ==================== -->
 <div id="app-shell" class="hidden min-h-screen flex flex-col">
 
-  <!-- شريط علوي موحد -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e0d5] shadow-sm">
+  <header class="sticky top-0 z-30 glass border-b border-gold/30 shadow-xl">
     <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <!-- الشعار واسم الفرع -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7c5b10] to-[#b89135] text-white flex items-center justify-center shrink-0 shadow">
-          <span class="material-symbols-outlined text-xl">diamond</span>
+        <div class="w-10 h-10 rounded-xl gold-gradient text-darkbg flex items-center justify-center shrink-0 shadow p-0.5">
+          <img src="./icon.png" onerror="this.style.display='none'" alt="ARAMKY" class="w-full h-full object-contain rounded-lg bg-darkbg">
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span id="header-brand-name" class="font-extrabold text-sm sm:text-base text-[#1a1714] truncate">ARAMKY Gold OS</span>
-            <span id="header-plan-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#f5eedc] text-[#7c5b10] border border-[#e3d0a0]">Mark</span>
+            <span id="header-brand-name" class="font-extrabold text-sm sm:text-base text-gold truncate">ARAMKY Gold OS</span>
+            <span id="header-plan-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/15 text-amber-300 border border-gold/40">Mark</span>
           </div>
-          <div id="header-shop-subtitle" class="text-[11px] text-[#6d665c] truncate">أرامكي للحلول الرقمية — فرع نواة الذهب</div>
+          <div id="header-shop-subtitle" class="text-[11px] text-slate-400 truncate">أرامكي للحلول الرقمية — فرع نواة الذهب</div>
         </div>
       </div>
 
-      <!-- مبدل الوضع Mark / Studio + سعر المثقال + اللغة + المستخدم -->
       <div class="flex items-center gap-1.5 sm:gap-2.5">
-        <!-- مبدل Mark / Studio -->
-        <div class="flex items-center bg-[#f3f0e8] p-0.5 rounded-xl border border-[#e2dcd0]">
-          <button type="button" onclick="switchEdition('mark')" id="edition-btn-mark" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-[#1a1714] shadow-sm transition">Mark</button>
-          <button type="button" onclick="switchEdition('studio')" id="edition-btn-studio" class="px-2.5 py-1 rounded-lg text-xs font-bold text-[#6d665c] hover:text-[#1a1714] transition">Studio</button>
+        <div class="flex items-center bg-darkbg p-0.5 rounded-xl border border-slate-700">
+          <button type="button" onclick="switchEdition('mark')" id="edition-btn-mark" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gold text-darkbg shadow-sm transition cursor-pointer">Mark</button>
+          <button type="button" onclick="switchEdition('studio')" id="edition-btn-studio" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">Studio</button>
         </div>
 
-        <!-- عرض سريع لسعر المثقال والدولار -->
-        <div class="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-[#faf8f3] border border-[#e6e0d2] text-xs">
+        <div class="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-darkbg border border-gold/25 text-xs">
           <div>
-            <span class="text-[#7d7569]">مثقال 21:</span>
-            <strong id="header-mithqal-21" class="font-mono-num text-[#7c5b10] mr-1">0</strong>
+            <span class="text-slate-400">مثقال 21:</span>
+            <strong id="header-mithqal-21" class="font-mono-num text-gold mr-1">0</strong>
           </div>
-          <span class="text-[#dcd6c8]">|</span>
+          <span class="text-slate-700">|</span>
           <div>
-            <span class="text-[#7d7569]">100$:</span>
-            <strong id="header-usd-100" class="font-mono-num text-[#1a1714] mr-1">0</strong>
+            <span class="text-slate-400">100$:</span>
+            <strong id="header-usd-100" class="font-mono-num text-emerald-400 mr-1">0</strong>
           </div>
         </div>
 
-        <!-- اللغة -->
-        <select id="header-lang-select" onchange="setLanguage(this.value)" aria-label="Language" class="py-1.5 px-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-bold text-[#1a1714] focus:outline-none focus:border-[#9c7822]">
+        <select id="header-lang-select" onchange="setLanguage(this.value)" aria-label="Language" class="py-1.5 px-2 rounded-xl border border-slate-700 bg-darkbg text-xs font-bold text-white focus:outline-none focus:border-gold">
           <option value="ar">AR</option>
           <option value="en">EN</option>
           <option value="ku">KU</option>
         </select>
 
-        <!-- زر الإدارة -->
-        <a id="header-admin-link" href="admin.html" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#dcd6c8] bg-white hover:bg-[#f7f4ed] text-xs font-bold text-[#4f4941] transition">
-          <span class="material-symbols-outlined text-base text-[#9c7822]">admin_panel_settings</span>
+        <a id="header-admin-link" href="./admin.html" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-gold/40 bg-darkbg hover:border-gold text-xs font-bold text-amber-300 transition">
+          <span class="material-symbols-outlined text-base text-gold">admin_panel_settings</span>
           <span>الإدارة</span>
         </a>
 
-        <!-- زر تسجيل الخروج -->
-        <button type="button" onclick="logoutUser()" title="تسجيل الخروج" class="p-2 rounded-xl border border-[#e5dfd3] bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-[#5c554b] transition">
+        <button type="button" onclick="logoutUser()" title="تسجيل الخروج" class="p-2 rounded-xl border border-slate-700 bg-darkbg hover:bg-rose-950 hover:text-rose-300 hover:border-rose-500/40 text-slate-300 transition cursor-pointer">
           <span class="material-symbols-outlined text-lg">logout</span>
         </button>
       </div>
     </div>
 
-    <!-- شريط التنقل بين الأقسام -->
-    <nav class="max-w-[1600px] mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[#f0ece3] bg-[#fcfbf9]">
-      <button type="button" data-nav="pos" onclick="switchView('pos')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-[#9c7822] text-[#7c5b10] whitespace-nowrap transition">
+    <nav class="max-w-[1600px] mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-slate-800/80 bg-darkbg/90">
+      <button type="button" data-nav="pos" onclick="switchView('pos')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-gold text-gold whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">point_of_sale</span>
         <span>الكاشير والبيع</span>
       </button>
-      <button type="button" data-nav="scrap" onclick="switchView('scrap')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="scrap" onclick="switchView('scrap')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">recycling</span>
         <span>شراء الكسر</span>
       </button>
-      <button type="button" data-nav="inventory" onclick="switchView('inventory')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="inventory" onclick="switchView('inventory')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">inventory_2</span>
         <span>المخزن والباركود</span>
       </button>
-      <button type="button" data-nav="debts" onclick="switchView('debts')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="debts" onclick="switchView('debts')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">account_balance_wallet</span>
         <span>الديون (مال / ذهب)</span>
       </button>
-      <button type="button" data-nav="stocktake" onclick="switchView('stocktake')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="stocktake" onclick="switchView('stocktake')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">fact_check</span>
         <span>جرد المثقال</span>
       </button>
-      <button type="button" data-nav="reports" onclick="switchView('reports')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="reports" onclick="switchView('reports')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">monitoring</span>
         <span>التقارير والسجلات</span>
       </button>
-      <button type="button" data-nav="storefront" onclick="switchView('storefront')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="storefront" onclick="switchView('storefront')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">public</span>
         <span>المعرض والإعدادات</span>
       </button>
-      <button type="button" data-nav="subscription" onclick="switchView('subscription')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-[#6d665c] hover:text-[#1a1714] whitespace-nowrap transition">
+      <button type="button" data-nav="subscription" onclick="switchView('subscription')" class="nav-tab flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer">
         <span class="material-symbols-outlined text-lg">workspace_premium</span>
         <span>الاشتراك والدعم</span>
       </button>
     </nav>
   </header>
 
-  <!-- شريط تنبيه الاشتراك / المزامنة -->
-  <div id="subscription-alert-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
+  <div id="subscription-alert-banner" class="hidden bg-amber-950/70 border-b border-amber-500/40 px-4 py-2 text-xs text-amber-200">
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
       <span id="subscription-alert-text" class="font-semibold"></span>
-      <button type="button" onclick="switchView('subscription')" class="px-3 py-1 rounded-lg bg-amber-800 text-white font-bold hover:bg-amber-900 transition">إدارة الاشتراك</button>
+      <button type="button" onclick="switchView('subscription')" class="px-3 py-1 rounded-lg gold-gradient text-darkbg font-bold transition cursor-pointer">إدارة الاشتراك</button>
     </div>
   </div>
 
-  <!-- المحتوى الرئيسي -->
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
 
     <!-- ==================== قسم 1: الكاشير والبيع (POS) ==================== -->
     <section id="view-pos" class="view-section space-y-5">
-      <!-- شريط أسعار السوق السريع -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">سعر مثقال 24 (5 غ)</div>
-          <div id="pos-price-24" class="text-base sm:text-lg font-extrabold font-mono-num text-[#1a1714] mt-0.5">0</div>
+        <div class="system-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">سعر مثقال 24 (5 غ)</div>
+          <div id="pos-price-24" class="text-base sm:text-lg font-extrabold font-mono-num text-white mt-0.5">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">سعر مثقال 21 (5 غ)</div>
-          <div id="pos-price-21" class="text-base sm:text-lg font-extrabold font-mono-num text-[#7c5b10] mt-0.5">0</div>
+        <div class="system-card rounded-2xl p-3.5 border-gold/40">
+          <div class="text-[11px] font-bold text-slate-400">سعر مثقال 21 (5 غ)</div>
+          <div id="pos-price-21" class="text-base sm:text-lg font-extrabold font-mono-num text-gold mt-0.5">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">سعر مثقال 18 (5 غ)</div>
-          <div id="pos-price-18" class="text-base sm:text-lg font-extrabold font-mono-num text-[#1a1714] mt-0.5">0</div>
+        <div class="system-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">سعر مثقال 18 (5 غ)</div>
+          <div id="pos-price-18" class="text-base sm:text-lg font-extrabold font-mono-num text-white mt-0.5">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">سعر غرام 21</div>
-          <div id="pos-gram-21" class="text-base sm:text-lg font-extrabold font-mono-num text-[#1a1714] mt-0.5">0</div>
+        <div class="system-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">سعر غرام 21</div>
+          <div id="pos-gram-21" class="text-base sm:text-lg font-extrabold font-mono-num text-emerald-400 mt-0.5">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">صرف 100$ (دينار)</div>
+        <div class="system-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">صرف 100$ (دينار)</div>
           <div class="flex items-center gap-1.5 mt-0.5">
-            <input id="pos-usd-rate-input" type="number" step="100" onchange="updateMarketRatesFromPOS()" class="w-full font-mono-num font-bold text-sm px-2 py-1 rounded-lg border border-[#dcd6c8] bg-[#faf9f6]">
+            <input id="pos-usd-rate-input" type="number" step="100" onchange="updateMarketRatesFromPOS()" class="w-full font-mono-num font-bold text-sm px-2 py-1 rounded-lg border border-slate-700 bg-darkbg text-emerald-400">
           </div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-3.5">
-          <div class="text-[11px] font-bold text-[#7d7569]">تعديل مثقال 21 الفوري</div>
+        <div class="system-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">تعديل مثقال 21 الفوري</div>
           <div class="flex items-center gap-1.5 mt-0.5">
-            <input id="pos-mithqal21-input" type="number" step="500" onchange="updateMarketRatesFromPOS()" class="w-full font-mono-num font-bold text-sm px-2 py-1 rounded-lg border border-[#dcd6c8] bg-[#faf9f6]">
+            <input id="pos-mithqal21-input" type="number" step="500" onchange="updateMarketRatesFromPOS()" class="w-full font-mono-num font-bold text-sm px-2 py-1 rounded-lg border border-slate-700 bg-darkbg text-gold">
           </div>
         </div>
       </div>
 
+      <div id="pos-studio-live-bar" class="hidden system-card rounded-2xl p-3.5 border border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-amber-300"><i class="fa-solid fa-wand-magic-sparkles"></i> وضع Studio نشط — شاشة عرض الزبون والباركود المباشر</span>
+        <span class="font-mono text-emerald-300">STUDIO READY</span>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- قائمة القطع والبحث -->
-        <div class="lg:col-span-7 bg-white rounded-3xl border border-[#e6e1d6] p-4 sm:p-5 space-y-4">
+        <div class="lg:col-span-7 system-card rounded-3xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg font-extrabold text-[#1a1714]">قطع الذهب المتاحة للبيع</h2>
-              <p class="text-xs text-[#6d665c]">اختر قطعة لإضافتها إلى سلة الفاتورة أو امسح الباركود</p>
+              <h2 class="text-lg font-extrabold text-gold">قطع الذهب المتاحة للبيع</h2>
+              <p class="text-xs text-slate-400">اختر قطعة لإضافتها إلى سلة الفاتورة أو أضف قطعة سريعة</p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-              <input id="pos-search-input" type="text" oninput="renderPOSItems()" placeholder="بحث بالاسم أو الكود..." class="flex-1 sm:w-56 px-3.5 py-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs sm:text-sm focus:outline-none focus:border-[#9c7822]">
-              <select id="pos-karat-filter" onchange="renderPOSItems()" class="px-3 py-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-bold">
+              <input id="pos-search-input" type="text" oninput="renderPOSItems()" placeholder="بحث بالاسم أو الكود..." class="flex-1 sm:w-56 px-3.5 py-2 rounded-xl border border-slate-700 bg-darkbg text-white text-xs sm:text-sm focus:outline-none focus:border-gold">
+              <select id="pos-karat-filter" onchange="renderPOSItems()" class="px-3 py-2 rounded-xl border border-slate-700 bg-darkbg text-gold text-xs font-bold">
                 <option value="ALL">كل العيارات</option>
                 <option value="24">عيار 24</option>
                 <option value="22">عيار 22</option>
@@ -285,15 +331,14 @@
             </div>
           </div>
 
-          <!-- إضافة قطعة سريعة مخصصة داخل الفاتورة -->
-          <div class="p-3.5 rounded-2xl bg-[#faf8f3] border border-[#ece6d8] grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+          <div class="p-3.5 rounded-2xl bg-darkbg border border-gold/25 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
             <div class="col-span-2 sm:col-span-2">
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">قطعة سريعة (غير مخزنة)</label>
-              <input id="custom-item-name" type="text" placeholder="مثال: قلادة ذهب" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] bg-white text-xs">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">قطعة سريعة (غير مخزنة)</label>
+              <input id="custom-item-name" type="text" placeholder="مثال: قلادة ذهب" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-cardbg text-white text-xs">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">العيار</label>
-              <select id="custom-item-karat" class="w-full px-2.5 py-2 rounded-xl border border-[#dcd6c8] bg-white text-xs font-bold">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">العيار</label>
+              <select id="custom-item-karat" class="w-full px-2.5 py-2 rounded-xl border border-slate-700 bg-cardbg text-gold text-xs font-bold">
                 <option value="21">21</option>
                 <option value="24">24</option>
                 <option value="22">22</option>
@@ -302,79 +347,73 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">الوزن (غم)</label>
-              <input id="custom-item-weight" type="number" step="0.01" placeholder="0.00" class="w-full px-2.5 py-2 rounded-xl border border-[#dcd6c8] bg-white text-xs font-mono-num">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">الوزن (غم)</label>
+              <input id="custom-item-weight" type="number" step="0.01" placeholder="0.00" class="w-full px-2.5 py-2 rounded-xl border border-slate-700 bg-cardbg text-white text-xs font-mono-num">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">أجرة / غرام</label>
-              <input id="custom-item-wage" type="number" step="100" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-[#dcd6c8] bg-white text-xs font-mono-num">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">أجرة / غرام</label>
+              <input id="custom-item-wage" type="number" step="100" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-700 bg-cardbg text-amber-300 text-xs font-mono-num">
             </div>
-            <button type="button" onclick="addCustomItemToCart()" class="col-span-2 sm:col-span-5 py-2 rounded-xl bg-[#1a1714] hover:bg-[#2f2a24] text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <button type="button" onclick="addCustomItemToCart()" class="col-span-2 sm:col-span-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-gold/40 text-gold text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span class="material-symbols-outlined text-base">add_circle</span>
               <span>إضافة القطعة السريعة إلى الفاتورة</span>
             </button>
           </div>
 
-          <!-- شبكة القطع -->
           <div id="pos-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- سلة الفاتورة والحساب -->
-        <div class="lg:col-span-5 bg-white rounded-3xl border border-[#e6e1d6] p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-[#f0ece3] pb-3">
-            <h2 class="text-lg font-extrabold text-[#1a1714]">فاتورة البيع الحالية</h2>
-            <button type="button" onclick="clearCart()" class="text-xs font-bold text-red-600 hover:underline">تفريغ السلة</button>
+        <div class="lg:col-span-5 system-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-lg font-extrabold text-gold">فاتورة البيع الحالية</h2>
+            <button type="button" onclick="clearCart()" class="text-xs font-bold text-rose-400 hover:underline cursor-pointer">تفريغ السلة</button>
           </div>
 
-          <!-- بيانات الزبون -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">اسم الزبون</label>
-              <input id="pos-customer-name" type="text" placeholder="زبون نقدي" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الزبون</label>
+              <input id="pos-customer-name" type="text" placeholder="زبون نقدي" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-darkbg text-white text-xs">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[#5c554b] mb-1">رقم الهاتف</label>
-              <input id="pos-customer-phone" type="text" placeholder="077..." class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-mono-num">
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">رقم الهاتف</label>
+              <input id="pos-customer-phone" type="text" placeholder="077..." class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-darkbg text-emerald-400 text-xs font-mono-num">
             </div>
           </div>
 
-          <!-- عناصر السلة -->
           <div id="pos-cart-list" class="space-y-2 max-h-60 overflow-y-auto">
-            <div class="text-center py-8 text-xs text-[#8a8275]">السلة فارغة — اختر قطعة من القائمة</div>
+            <div class="text-center py-8 text-xs text-slate-400">السلة فارغة — اختر قطعة من القائمة</div>
           </div>
 
-          <!-- ملخص الحسابات -->
-          <div class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5] space-y-2.5 text-xs sm:text-sm">
+          <div class="p-4 rounded-2xl bg-darkbg border border-gold/25 space-y-2.5 text-xs sm:text-sm">
             <div class="flex justify-between">
-              <span class="text-[#6d665c]">إجمالي الوزن:</span>
-              <strong id="cart-total-weight" class="font-mono-num">0.00 غ</strong>
+              <span class="text-slate-400">إجمالي الوزن:</span>
+              <strong id="cart-total-weight" class="font-mono-num text-white">0.00 غ</strong>
             </div>
             <div class="flex justify-between">
-              <span class="text-[#6d665c]">إجمالي قيمة الذهب والأجور:</span>
-              <strong id="cart-subtotal-iqd" class="font-mono-num">0 د.ع</strong>
+              <span class="text-slate-400">إجمالي قيمة الذهب والأجور:</span>
+              <strong id="cart-subtotal-iqd" class="font-mono-num text-white">0 د.ع</strong>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#6d665c]">خصم (د.ع):</span>
-              <input id="pos-discount-input" type="number" min="0" step="250" value="0" oninput="renderCart()" class="w-32 px-2.5 py-1 rounded-lg border border-[#dcd6c8] bg-white text-left font-mono-num text-xs font-bold">
+              <span class="text-slate-400">خصم (د.ع):</span>
+              <input id="pos-discount-input" type="number" min="0" step="250" value="0" oninput="renderCart()" class="w-32 px-2.5 py-1 rounded-lg border border-slate-700 bg-cardbg text-left font-mono-num text-xs font-bold text-amber-300">
             </div>
-            <div class="flex justify-between pt-2 border-t border-[#e2dcd0] text-base font-extrabold text-[#1a1714]">
+            <div class="flex justify-between pt-2 border-t border-slate-800 text-base font-extrabold text-white">
               <span>الإجمالي النهائي:</span>
-              <span id="cart-grand-total-iqd" class="font-mono-num text-[#7c5b10]">0 د.ع</span>
+              <span id="cart-grand-total-iqd" class="font-mono-num text-gold">0 د.ع</span>
             </div>
 
-            <!-- تفصيل أوراق 100$ والباقي بالدينار -->
-            <div class="pt-2 border-t border-dashed border-[#dcd6c8] space-y-1.5 text-xs">
-              <div class="flex justify-between text-[#4f4941]">
+            <div class="pt-2 border-t border-dashed border-slate-700 space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-300">
                 <span>ما يعادل بأوراق 100$:</span>
-                <strong id="cart-usd-100-bills" class="font-mono-num text-[#1a1714]">0 ورقة (0$)</strong>
+                <strong id="cart-usd-100-bills" class="font-mono-num text-emerald-400">0 ورقة (0$)</strong>
               </div>
-              <div class="flex justify-between text-[#4f4941]">
+              <div class="flex justify-between text-slate-300">
                 <span>المتبقي أقل من 100$ بالدينار:</span>
-                <strong id="cart-remainder-iqd" class="font-mono-num text-[#7c5b10]">0 د.ع</strong>
+                <strong id="cart-remainder-iqd" class="font-mono-num text-gold">0 د.ع</strong>
               </div>
               <div class="flex items-center justify-between gap-2 pt-1">
-                <span class="text-[#6d665c]">طريقة دفع باقي أقل من 100$:</span>
-                <select id="pos-remainder-method" class="px-2.5 py-1 rounded-lg border border-[#dcd6c8] bg-white text-xs font-bold">
+                <span class="text-slate-400">طريقة دفع باقي أقل من 100$:</span>
+                <select id="pos-remainder-method" class="px-2.5 py-1 rounded-lg border border-slate-700 bg-cardbg text-white text-xs font-bold">
                   <option value="CASH">كاش (نقدي)</option>
                   <option value="ELECTRONIC">إلكتروني (ماستر / زين كاش)</option>
                 </select>
@@ -382,14 +421,13 @@
             </div>
           </div>
 
-          <!-- طريقة الدفع وتأكيد الفاتورة -->
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="setPaymentMode('CASH')" id="pay-mode-CASH" class="py-2 rounded-xl border border-[#9c7822] bg-[#9c7822] text-white text-xs font-bold transition">نقدي</button>
-            <button type="button" onclick="setPaymentMode('ELECTRONIC')" id="pay-mode-ELECTRONIC" class="py-2 rounded-xl border border-[#dcd6c8] bg-white text-[#4f4941] text-xs font-bold transition">إلكتروني</button>
-            <button type="button" onclick="setPaymentMode('DEBT')" id="pay-mode-DEBT" class="py-2 rounded-xl border border-[#dcd6c8] bg-white text-[#4f4941] text-xs font-bold transition">آجل (دين)</button>
+            <button type="button" onclick="setPaymentMode('CASH')" id="pay-mode-CASH" class="py-2 rounded-xl border border-gold bg-gold text-darkbg text-xs font-bold transition cursor-pointer">نقدي</button>
+            <button type="button" onclick="setPaymentMode('ELECTRONIC')" id="pay-mode-ELECTRONIC" class="py-2 rounded-xl border border-slate-700 bg-darkbg text-slate-300 text-xs font-bold transition cursor-pointer">إلكتروني</button>
+            <button type="button" onclick="setPaymentMode('DEBT')" id="pay-mode-DEBT" class="py-2 rounded-xl border border-slate-700 bg-darkbg text-slate-300 text-xs font-bold transition cursor-pointer">آجل (دين)</button>
           </div>
 
-          <button type="button" onclick="completeSaleInvoice()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7c5b10] to-[#a68027] hover:from-[#684b0c] hover:to-[#8f6c1e] text-white font-extrabold text-sm shadow-lg shadow-[#9c7822]/20 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="completeSaleInvoice()" class="w-full py-3.5 rounded-2xl gold-gradient hover:brightness-105 text-darkbg font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
             <span class="material-symbols-outlined">receipt_long</span>
             <span>إتمام الفاتورة وطباعة الوصل</span>
           </button>
@@ -400,22 +438,22 @@
     <!-- ==================== قسم 2: شراء الكسر ==================== -->
     <section id="view-scrap" class="view-section hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <form id="scrap-form" onsubmit="handleScrapSubmit(event)" class="lg:col-span-6 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4">
-          <h2 class="text-lg font-extrabold text-[#1a1714]">تسجيل عملية شراء ذهب كسر</h2>
+        <form id="scrap-form" onsubmit="handleScrapSubmit(event)" class="lg:col-span-6 system-card rounded-3xl p-5 space-y-4">
+          <h2 class="text-lg font-extrabold text-gold">تسجيل عملية شراء ذهب كسر</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">اسم البائع</label>
-              <input id="scrap-seller-name" type="text" required placeholder="اسم البائع" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+              <label class="block text-xs font-bold text-slate-300 mb-1">اسم البائع</label>
+              <input id="scrap-seller-name" type="text" required placeholder="اسم البائع" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">رقم الهاتف</label>
-              <input id="scrap-seller-phone" type="text" placeholder="077..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+              <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف</label>
+              <input id="scrap-seller-phone" type="text" placeholder="077..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-emerald-400 text-sm font-mono-num">
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">العيار</label>
-              <select id="scrap-karat" onchange="calculateScrapPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-bold">
+              <label class="block text-xs font-bold text-slate-300 mb-1">العيار</label>
+              <select id="scrap-karat" onchange="calculateScrapPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-sm font-bold">
                 <option value="21">عيار 21</option>
                 <option value="24">عيار 24</option>
                 <option value="22">عيار 22</option>
@@ -424,31 +462,31 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">الوزن (غرام)</label>
-              <input id="scrap-weight" type="number" step="0.01" min="0.01" required oninput="calculateScrapPreview()" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+              <label class="block text-xs font-bold text-slate-300 mb-1">الوزن (غرام)</label>
+              <input id="scrap-weight" type="number" step="0.01" min="0.01" required oninput="calculateScrapPreview()" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm font-mono-num">
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">ملاحظات / فحص القطعة</label>
-            <input id="scrap-notes" type="text" placeholder="مثال: سوار مكسور، تم الفحص" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">ملاحظات / فحص القطعة</label>
+            <input id="scrap-notes" type="text" placeholder="مثال: سوار مكسور، تم الفحص" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5] space-y-2 text-sm">
+          <div class="p-4 rounded-2xl bg-darkbg border border-gold/25 space-y-2 text-sm">
             <div class="flex justify-between">
-              <span class="text-[#6d665c]">قيمة الشراء التقديرية:</span>
-              <strong id="scrap-preview-iqd" class="font-mono-num text-[#7c5b10]">0 د.ع</strong>
+              <span class="text-slate-400">قيمة الشراء التقديرية:</span>
+              <strong id="scrap-preview-iqd" class="font-mono-num text-gold">0 د.ع</strong>
             </div>
-            <div class="flex justify-between text-xs text-[#5c554b]">
+            <div class="flex justify-between text-xs text-slate-300">
               <span>أوراق 100$ والباقي:</span>
-              <span id="scrap-preview-usd" class="font-mono-num">0 ورقة (0$) + 0 د.ع</span>
+              <span id="scrap-preview-usd" class="font-mono-num text-emerald-400">0 ورقة (0$) + 0 د.ع</span>
             </div>
           </div>
 
-          <button type="submit" class="w-full py-3 rounded-xl bg-[#1a1714] hover:bg-[#2f2a24] text-white font-bold text-sm transition">حفظ عملية شراء الكسر</button>
+          <button type="submit" class="w-full py-3 rounded-xl gold-gradient text-darkbg font-extrabold text-sm transition cursor-pointer">حفظ عملية شراء الكسر</button>
         </form>
 
-        <div class="lg:col-span-6 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-3">
-          <h3 class="text-base font-extrabold text-[#1a1714]">سجل مشتريات الكسر</h3>
+        <div class="lg:col-span-6 system-card rounded-3xl p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-gold">سجل مشتريات الكسر</h3>
           <div id="scrap-history-list" class="space-y-2.5 max-h-[430px] overflow-y-auto"></div>
         </div>
       </div>
@@ -456,13 +494,13 @@
 
     <!-- ==================== قسم 3: المخزن والباركود ==================== -->
     <section id="view-inventory" class="view-section hidden space-y-5">
-      <div class="bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4">
+      <div class="system-card rounded-3xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-extrabold text-[#1a1714]">إدارة المخزن والباركود</h2>
-            <p class="text-xs text-[#6d665c]">إضافة وتعديل وحذف قطع الذهب ومتابعة الأوزان والأجور</p>
+            <h2 class="text-lg font-extrabold text-gold">إدارة المخزن والباركود</h2>
+            <p class="text-xs text-slate-400">إضافة وتعديل وحذف قطع الذهب ومتابعة الأوزان والأجور</p>
           </div>
-          <button type="button" onclick="openInventoryModal()" class="px-4 py-2.5 rounded-xl bg-[#9c7822] hover:bg-[#826319] text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <button type="button" onclick="openInventoryModal()" class="px-4 py-2.5 rounded-xl gold-gradient text-darkbg text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
             <span class="material-symbols-outlined text-base">add</span>
             <span>إضافة قطعة جديدة</span>
           </button>
@@ -471,7 +509,7 @@
         <div class="overflow-x-auto">
           <table class="w-full text-right border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="border-b border-[#ece7dc] text-[#6d665c] bg-[#faf8f3]">
+              <tr class="border-b border-slate-800 text-slate-400 bg-darkbg">
                 <th class="py-3 px-3">الكود / باركود</th>
                 <th class="py-3 px-3">اسم القطعة</th>
                 <th class="py-3 px-3">العيار</th>
@@ -481,7 +519,7 @@
                 <th class="py-3 px-3">إجراءات</th>
               </tr>
             </thead>
-            <tbody id="inventory-table-body" class="divide-y divide-[#f2eee5]"></tbody>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
@@ -490,42 +528,42 @@
     <!-- ==================== قسم 4: الديون (مال / ذهب) ==================== -->
     <section id="view-debts" class="view-section hidden space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-4">
-          <div class="text-xs font-bold text-[#6d665c]">ديون مالية لنا (يطلبهم)</div>
-          <div id="debt-summary-cash-receivable" class="text-lg font-extrabold font-mono-num text-emerald-700 mt-1">0 د.ع</div>
+        <div class="system-card rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">ديون مالية لنا (يطلبهم)</div>
+          <div id="debt-summary-cash-receivable" class="text-lg font-extrabold font-mono-num text-emerald-400 mt-1">0 د.ع</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-4">
-          <div class="text-xs font-bold text-[#6d665c]">ديون مالية علينا (يطلبوك)</div>
-          <div id="debt-summary-cash-payable" class="text-lg font-extrabold font-mono-num text-red-700 mt-1">0 د.ع</div>
+        <div class="system-card rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">ديون مالية علينا (يطلبوك)</div>
+          <div id="debt-summary-cash-payable" class="text-lg font-extrabold font-mono-num text-rose-400 mt-1">0 د.ع</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-4">
-          <div class="text-xs font-bold text-[#6d665c]">أرصدة ذهب لنا (يطلبهم)</div>
-          <div id="debt-summary-gold-receivable" class="text-lg font-extrabold font-mono-num text-[#7c5b10] mt-1">0.00 غ</div>
+        <div class="system-card rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">أرصدة ذهب لنا (يطلبهم)</div>
+          <div id="debt-summary-gold-receivable" class="text-lg font-extrabold font-mono-num text-gold mt-1">0.00 غ</div>
         </div>
-        <div class="bg-white rounded-2xl border border-[#e6e1d6] p-4">
-          <div class="text-xs font-bold text-[#6d665c]">أرصدة ذهب علينا (يطلبوك)</div>
-          <div id="debt-summary-gold-payable" class="text-lg font-extrabold font-mono-num text-amber-800 mt-1">0.00 غ</div>
+        <div class="system-card rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">أرصدة ذهب علينا (يطلبوك)</div>
+          <div id="debt-summary-gold-payable" class="text-lg font-extrabold font-mono-num text-amber-300 mt-1">0.00 غ</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <form id="debt-form" onsubmit="handleDebtSubmit(event)" class="lg:col-span-5 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-3.5">
-          <h2 class="text-lg font-extrabold text-[#1a1714]">إضافة سجل دين جديد</h2>
+        <form id="debt-form" onsubmit="handleDebtSubmit(event)" class="lg:col-span-5 system-card rounded-3xl p-5 space-y-3.5">
+          <h2 class="text-lg font-extrabold text-gold">إضافة سجل دين جديد</h2>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">اسم الطرف (زبون / صائغ / مورد)</label>
-            <input id="debt-party-name" type="text" required placeholder="مثال: أبو علي / صياغة الرافدين" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم الطرف (زبون / صائغ / مورد)</label>
+            <input id="debt-party-name" type="text" required placeholder="مثال: أبو علي / صياغة الرافدين" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">نوع الدين</label>
-              <select id="debt-type" onchange="toggleDebtInputs()" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-bold">
+              <label class="block text-xs font-bold text-slate-300 mb-1">نوع الدين</label>
+              <select id="debt-type" onchange="toggleDebtInputs()" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-xs font-bold">
                 <option value="CASH">مالي (دينار عراقي)</option>
                 <option value="GOLD">ذهب (غرام / مثقال)</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">الاتجاه</label>
-              <select id="debt-direction" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-bold">
+              <label class="block text-xs font-bold text-slate-300 mb-1">الاتجاه</label>
+              <select id="debt-direction" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-xs font-bold">
                 <option value="RECEIVABLE">يطلبهم (+ لنا)</option>
                 <option value="PAYABLE">يطلبوك (- علينا)</option>
               </select>
@@ -533,18 +571,18 @@
           </div>
 
           <div id="debt-cash-fields">
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">المبلغ (د.ع)</label>
-            <input id="debt-amount-iqd" type="number" step="250" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+            <label class="block text-xs font-bold text-slate-300 mb-1">المبلغ (د.ع)</label>
+            <input id="debt-amount-iqd" type="number" step="250" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-emerald-400 text-sm font-mono-num">
           </div>
 
           <div id="debt-gold-fields" class="hidden grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">الوزن (غرام)</label>
-              <input id="debt-gold-grams" type="number" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+              <label class="block text-xs font-bold text-slate-300 mb-1">الوزن (غرام)</label>
+              <input id="debt-gold-grams" type="number" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-sm font-mono-num">
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#4f4941] mb-1">العيار</label>
-              <select id="debt-gold-karat" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-xs font-bold">
+              <label class="block text-xs font-bold text-slate-300 mb-1">العيار</label>
+              <select id="debt-gold-karat" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-xs font-bold">
                 <option value="21">عيار 21</option>
                 <option value="24">عيار 24</option>
                 <option value="18">عيار 18</option>
@@ -553,15 +591,15 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">ملاحظات</label>
-            <input id="debt-notes" type="text" placeholder="تفاصيل إضافية..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">ملاحظات</label>
+            <input id="debt-notes" type="text" placeholder="تفاصيل إضافية..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
 
-          <button type="submit" class="w-full py-3 rounded-xl bg-[#9c7822] hover:bg-[#826319] text-white font-bold text-sm transition">إضافة إلى دفتر الديون</button>
+          <button type="submit" class="w-full py-3 rounded-xl gold-gradient text-darkbg font-extrabold text-sm transition cursor-pointer">إضافة إلى دفتر الديون</button>
         </form>
 
-        <div class="lg:col-span-7 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-3">
-          <h3 class="text-base font-extrabold text-[#1a1714]">سجل الديون والأرصدة</h3>
+        <div class="lg:col-span-7 system-card rounded-3xl p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-gold">سجل الديون والأرصدة</h3>
           <div id="debts-list" class="space-y-2.5 max-h-[480px] overflow-y-auto"></div>
         </div>
       </div>
@@ -569,13 +607,13 @@
 
     <!-- ==================== قسم 5: جرد المثقال ==================== -->
     <section id="view-stocktake" class="view-section hidden space-y-5">
-      <div class="bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4">
+      <div class="system-card rounded-3xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-extrabold text-[#1a1714]">جرد المثقال والأوزان</h2>
-            <p class="text-xs text-[#6d665c]">مقارنة الأوزان المسجلة في المخزن بالوزن الفعلي الموزون</p>
+            <h2 class="text-lg font-extrabold text-gold">جرد المثقال والأوزان</h2>
+            <p class="text-xs text-slate-400">مقارنة الأوزان المسجلة في المخزن بالوزن الفعلي الموزون</p>
           </div>
-          <button type="button" onclick="saveStocktakeSnapshot()" class="px-4 py-2.5 rounded-xl bg-[#1a1714] hover:bg-[#2f2a24] text-white text-xs font-bold transition">اعتماد محضر الجرد</button>
+          <button type="button" onclick="saveStocktakeSnapshot()" class="px-4 py-2.5 rounded-xl gold-gradient text-darkbg text-xs font-extrabold transition cursor-pointer">اعتماد محضر الجرد</button>
         </div>
         <div id="stocktake-summary-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
         <div id="stocktake-history" class="space-y-2 pt-2"></div>
@@ -584,26 +622,26 @@
 
     <!-- ==================== قسم 6: التقارير والسجلات ==================== -->
     <section id="view-reports" class="view-section hidden space-y-5">
-      <div class="bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4">
+      <div class="system-card rounded-3xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-lg font-extrabold text-[#1a1714]">التقارير وسجل الفواتير</h2>
-          <button type="button" onclick="exportInvoicesCSV()" class="px-4 py-2 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] hover:bg-[#f1ede3] text-xs font-bold text-[#1a1714] flex items-center gap-1.5 transition">
+          <h2 class="text-lg font-extrabold text-gold">التقارير وسجل الفواتير</h2>
+          <button type="button" onclick="exportInvoicesCSV()" class="px-4 py-2 rounded-xl border border-gold/40 bg-darkbg hover:border-gold text-xs font-bold text-gold flex items-center gap-1.5 transition cursor-pointer">
             <span class="material-symbols-outlined text-base">download</span>
             <span>تصدير CSV</span>
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5]">
-            <div class="text-xs text-[#6d665c]">إجمالي المبيعات المسجلة</div>
-            <div id="report-total-sales" class="text-lg font-extrabold font-mono-num text-[#7c5b10] mt-1">0 د.ع</div>
+          <div class="p-4 rounded-2xl bg-darkbg border border-gold/25">
+            <div class="text-xs text-slate-400">إجمالي المبيعات المسجلة</div>
+            <div id="report-total-sales" class="text-lg font-extrabold font-mono-num text-gold mt-1">0 د.ع</div>
           </div>
-          <div class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5]">
-            <div class="text-xs text-[#6d665c]">عدد الفواتير</div>
-            <div id="report-invoices-count" class="text-lg font-extrabold font-mono-num text-[#1a1714] mt-1">0</div>
+          <div class="p-4 rounded-2xl bg-darkbg border border-slate-800">
+            <div class="text-xs text-slate-400">عدد الفواتير</div>
+            <div id="report-invoices-count" class="text-lg font-extrabold font-mono-num text-white mt-1">0</div>
           </div>
-          <div class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5]">
-            <div class="text-xs text-[#6d665c]">إجمالي وزن المبيعات</div>
-            <div id="report-total-weight" class="text-lg font-extrabold font-mono-num text-[#1a1714] mt-1">0.00 غ</div>
+          <div class="p-4 rounded-2xl bg-darkbg border border-slate-800">
+            <div class="text-xs text-slate-400">إجمالي وزن المبيعات</div>
+            <div id="report-total-weight" class="text-lg font-extrabold font-mono-num text-emerald-400 mt-1">0.00 غ</div>
           </div>
         </div>
         <div id="reports-invoices-list" class="space-y-2.5 max-h-[440px] overflow-y-auto"></div>
@@ -612,53 +650,53 @@
 
     <!-- ==================== قسم 7: المعرض والإعدادات ==================== -->
     <section id="view-storefront" class="view-section hidden space-y-5">
-      <form id="storefront-settings-form" onsubmit="saveStorefrontSettings(event)" class="bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4 max-w-3xl">
-        <h2 class="text-lg font-extrabold text-[#1a1714]">إعدادات المتجر والمعرض الرقمي</h2>
+      <form id="storefront-settings-form" onsubmit="saveStorefrontSettings(event)" class="system-card rounded-3xl p-5 space-y-4 max-w-3xl">
+        <h2 class="text-lg font-extrabold text-gold">إعدادات المتجر والمعرض الرقمي</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">اسم المحل / المعرض</label>
-            <input id="setting-shop-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم المحل / المعرض</label>
+            <input id="setting-shop-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">العنوان / الفرع</label>
-            <input id="setting-shop-address" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">العنوان / الفرع</label>
+            <input id="setting-shop-address" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">رقم الهاتف للتواصل</label>
-            <input id="setting-shop-phone" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+            <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف للتواصل</label>
+            <input id="setting-shop-phone" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-emerald-400 text-sm font-mono-num">
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">سعر صرف 100$ (د.ع)</label>
-            <input id="setting-usd-rate" type="number" step="100" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+            <label class="block text-xs font-bold text-slate-300 mb-1">سعر صرف 100$ (د.ع)</label>
+            <input id="setting-usd-rate" type="number" step="100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-sm font-mono-num">
           </div>
         </div>
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#9c7822] hover:bg-[#826319] text-white text-xs font-bold transition">حفظ الإعدادات</button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl gold-gradient text-darkbg text-xs font-extrabold transition cursor-pointer">حفظ الإعدادات</button>
       </form>
     </section>
 
     <!-- ==================== قسم 8: الاشتراك والدعم ==================== -->
     <section id="view-subscription" class="view-section hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-6 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-4">
-          <h2 class="text-lg font-extrabold text-[#1a1714]">حالة الاشتراك والباقة</h2>
-          <div id="subscription-status-card" class="p-4 rounded-2xl bg-[#faf8f3] border border-[#e8e2d5] space-y-2 text-sm"></div>
+        <div class="lg:col-span-6 system-card rounded-3xl p-5 space-y-4">
+          <h2 class="text-lg font-extrabold text-gold">حالة الاشتراك والباقة</h2>
+          <div id="subscription-status-card" class="p-4 rounded-2xl bg-darkbg border border-gold/25 space-y-2 text-sm"></div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="activatePlan('Mark')" class="py-2.5 px-3 rounded-xl border border-[#dcd6c8] bg-white hover:bg-[#faf8f3] text-xs font-bold">تفعيل باقة Mark</button>
-            <button type="button" onclick="activatePlan('Studio')" class="py-2.5 px-3 rounded-xl bg-[#1a1714] hover:bg-[#2f2a24] text-white text-xs font-bold">تفعيل باقة Studio</button>
+            <button type="button" onclick="activatePlan('Mark')" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-darkbg hover:border-gold text-xs font-bold text-white cursor-pointer">تفعيل باقة Mark</button>
+            <button type="button" onclick="activatePlan('Studio')" class="py-2.5 px-3 rounded-xl gold-gradient text-darkbg text-xs font-extrabold cursor-pointer">تفعيل باقة Studio</button>
           </div>
         </div>
 
-        <form id="support-ticket-form" onsubmit="handleSupportSubmit(event)" class="lg:col-span-6 bg-white rounded-3xl border border-[#e6e1d6] p-5 space-y-3.5">
-          <h3 class="text-base font-extrabold text-[#1a1714]">إرسال طلب دعم فني</h3>
+        <form id="support-ticket-form" onsubmit="handleSupportSubmit(event)" class="lg:col-span-6 system-card rounded-3xl p-5 space-y-3.5">
+          <h3 class="text-base font-extrabold text-gold">إرسال طلب دعم فني</h3>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">الموضوع</label>
-            <input id="support-subject" type="text" required placeholder="مثال: مساعدة في الطباعة أو المزامنة" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+            <label class="block text-xs font-bold text-slate-300 mb-1">الموضوع</label>
+            <input id="support-subject" type="text" required placeholder="مثال: مساعدة في الطباعة أو المزامنة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4f4941] mb-1">تفاصيل الطلب</label>
-            <textarea id="support-message" rows="3" required placeholder="اكتب تفاصيل المشكلة أو الاستفسار..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm"></textarea>
+            <label class="block text-xs font-bold text-slate-300 mb-1">تفاصيل الطلب</label>
+            <textarea id="support-message" rows="3" required placeholder="اكتب تفاصيل المشكلة أو الاستفسار..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm"></textarea>
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#9c7822] hover:bg-[#826319] text-white text-xs font-bold transition">إرسال التذكرة</button>
+          <button type="submit" class="w-full py-2.5 rounded-xl gold-gradient text-darkbg text-xs font-extrabold transition cursor-pointer">إرسال التذكرة</button>
           <div id="support-tickets-list" class="space-y-2 pt-2 max-h-40 overflow-y-auto"></div>
         </form>
       </div>
@@ -667,28 +705,28 @@
   </main>
 </div>
 
-<!-- ==================== مودال إضافة / تعديل قطعة في المخزن ==================== -->
-<div id="inventory-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-  <form id="inventory-item-form" onsubmit="handleInventorySave(event)" class="w-full max-w-md bg-white rounded-3xl border border-[#e6e1d6] p-6 space-y-4 shadow-2xl">
+<!-- مودال إضافة / تعديل قطعة في المخزن -->
+<div id="inventory-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <form id="inventory-item-form" onsubmit="handleInventorySave(event)" class="w-full max-w-md system-card rounded-3xl p-6 space-y-4 shadow-2xl">
     <div class="flex items-center justify-between">
-      <h3 id="inventory-modal-title" class="text-lg font-extrabold text-[#1a1714]">إضافة قطعة ذهب</h3>
-      <button type="button" onclick="closeInventoryModal()" class="text-[#6d665c] hover:text-[#1a1714]">
+      <h3 id="inventory-modal-title" class="text-lg font-extrabold text-gold">إضافة قطعة ذهب</h3>
+      <button type="button" onclick="closeInventoryModal()" class="text-slate-400 hover:text-white cursor-pointer">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
     <input type="hidden" id="inv-edit-id">
     <div>
-      <label class="block text-xs font-bold text-[#4f4941] mb-1">اسم القطعة</label>
-      <input id="inv-name" type="text" required placeholder="مثال: طقم عراقي ملكي" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm">
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم القطعة</label>
+      <input id="inv-name" type="text" required placeholder="مثال: طقم عراقي ملكي" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm">
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">الكود / باركود</label>
-        <input id="inv-code" type="text" required placeholder="GLD-101" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+        <label class="block text-xs font-bold text-slate-300 mb-1">الكود / باركود</label>
+        <input id="inv-code" type="text" required placeholder="GLD-101" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-sm font-mono-num">
       </div>
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">العيار</label>
-        <select id="inv-karat" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-bold">
+        <label class="block text-xs font-bold text-slate-300 mb-1">العيار</label>
+        <select id="inv-karat" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-gold text-sm font-bold">
           <option value="21">عيار 21</option>
           <option value="24">عيار 24</option>
           <option value="22">عيار 22</option>
@@ -699,31 +737,56 @@
     </div>
     <div class="grid grid-cols-3 gap-3">
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">الوزن (غم)</label>
-        <input id="inv-weight" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+        <label class="block text-xs font-bold text-slate-300 mb-1">الوزن (غم)</label>
+        <input id="inv-weight" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-white text-sm font-mono-num">
       </div>
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">العدد</label>
-        <input id="inv-qty" type="number" min="1" required value="1" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+        <label class="block text-xs font-bold text-slate-300 mb-1">العدد</label>
+        <input id="inv-qty" type="number" min="1" required value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-emerald-400 text-sm font-mono-num">
       </div>
       <div>
-        <label class="block text-xs font-bold text-[#4f4941] mb-1">أجرة / غرام</label>
-        <input id="inv-wage" type="number" min="0" step="100" required value="0" class="w-full px-3 py-2.5 rounded-xl border border-[#dcd6c8] bg-[#faf9f6] text-sm font-mono-num">
+        <label class="block text-xs font-bold text-slate-300 mb-1">أجرة / غرام</label>
+        <input id="inv-wage" type="number" min="0" step="100" required value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 bg-darkbg text-amber-300 text-sm font-mono-num">
       </div>
     </div>
     <div class="flex justify-end gap-2 pt-2">
-      <button type="button" onclick="closeInventoryModal()" class="px-4 py-2 rounded-xl border border-[#dcd6c8] text-xs font-bold">إلغاء</button>
-      <button type="submit" class="px-5 py-2 rounded-xl bg-[#9c7822] hover:bg-[#826319] text-white text-xs font-bold">حفظ القطعة</button>
+      <button type="button" onclick="closeInventoryModal()" class="px-4 py-2 rounded-xl border border-slate-700 bg-darkbg text-slate-300 text-xs font-bold cursor-pointer">إلغاء</button>
+      <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-darkbg text-xs font-extrabold cursor-pointer">حفظ القطعة</button>
     </div>
   </form>
 </div>
 
-<!-- ==================== منطقة طباعة الوصل ==================== -->
 <div id="print-receipt-area" class="hidden"></div>
-
-<!-- ==================== إشعار منبثق (Toast) ==================== -->
 <div id="toast-container" class="fixed bottom-5 left-5 z-50 space-y-2 pointer-events-none"></div>
 
-<script src="app.js"></script>
+<script src="./app.js"></script>
+<script>
+let splashDismissed = false;
+function handleSplashLogoFallback(img) {
+  if (!img) return;
+  const nextSrc = img.getAttribute('data-next-src') || './icon.png';
+  img.removeAttribute('data-next-src');
+  img.onerror = function () {
+    this.onerror = null;
+    this.src = './icon.png';
+  };
+  img.alt = 'ARAMKY';
+  img.src = nextSrc;
+}
+function dismissSplashScreen() {
+  if (splashDismissed) return;
+  splashDismissed = true;
+  const splash = document.getElementById('aramky-splash-screen');
+  if (!splash) return;
+  splash.style.opacity = '0';
+  setTimeout(() => {
+    splash.classList.add('hidden');
+    splash.style.display = 'none';
+  }, 260);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => dismissSplashScreen(), 1600);
+});
+</script>
 </body>
 </html>
