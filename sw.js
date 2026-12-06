@@ -1,8 +1,9 @@
-const CACHE_NAME = "aramky-gold-os-v29-8";
+const CACHE_NAME = "aramky-gold-os-v29-9";
 const ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
+  "./app.js",
   "./manifest.json",
   "./aramky-i18n.js",
   "./aramky-core.js",
@@ -53,7 +54,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/health" || url.pathname === "/healthz") return;
 
   if (event.request.mode === "navigate") {
     const fallbackTarget = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
