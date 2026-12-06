@@ -1,3 +1,6 @@
+
+--- START OF FILE app.js ---
+```javascript
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
 const STUDIO = window.ARAMKY_STUDIO || {};
@@ -9,8 +12,6 @@ const KEEP_ALIVE_STORAGE_KEY = 'aramky_render_keepalive_url_v1';
 
 const MITHQAL_GRAMS = 5;
 const KARAT_FACTOR = { '24': 1, '22': 22 / 24, '21': 21 / 24, '18': 18 / 24, '9': 9 / 24 };
-const SUPPORT_MASTER_DEFAULT = CORE.DEFAULT_SUPPORT_CARD_NUMBER || CORE.DEFAULT_MASTER_CARD_NUMBER || '910400201646';
-const SUPPORT_WHATSAPP_DEFAULT = CORE.DEFAULT_SUPPORT_PHONE || '07766083622';
 
 const DEFAULT_PRICES = { usd: 147000, m24: 1050000, m22: 962500, m21: 918750, m18: 787500, m9: 393750 };
 const DEFAULT_STORE_SETTINGS = {
@@ -27,6 +28,8 @@ const DEFAULT_STORE_SETTINGS = {
 
 let currentTenant = '';
 let isAuthenticatedUser = false;
+let publicStorefrontMode = false;
+let publicStorefrontView = 'mark';
 let tenantDb = createEmptyTenantDb();
 let cart = [];
 let tempImages = [];
@@ -46,9 +49,6 @@ let deferredPwaPrompt = null;
 let splashDismissed = false;
 let aramkySyncChannel = null;
 let lastInvoiceModel = null;
-let cameraStream = null;
-let cameraScanRafId = null;
-let cameraScannerTarget = 'pos';
 let keepAliveIntervalId = null;
 
 function createEmptyTenantDb() {
@@ -112,9 +112,11 @@ function formatUSD100Breakdown(totalIqd, usdRate) {
   const absAmt = Math.abs(amt);
   const bills = Math.floor(absAmt / rate);
   const remainderIqd = absAmt % rate;
+  const usdExact = Number(((amt / rate) * 100).toFixed(2));
   return {
     bills,
     remainderIqd,
+    usdExact,
     shortText: `${sign}${bills} ورقة (${sign}$${(bills * 100).toLocaleString('en-US')}) + ${sign}${remainderIqd.toLocaleString('en-US')} د.ع`,
     fullText: `${sign}${bills} ورقة (${sign}$${(bills * 100).toLocaleString('en-US')}) + ${sign}${remainderIqd.toLocaleString('en-US')} د.ع باقي`
   };
@@ -179,23 +181,6 @@ function readSubscribersMasterList() {
   }
 }
 
-function writeSubscribersMasterList(list) {
-  const safeList = Array.isArray(list) ? list : [];
-  try {
-    if (typeof CORE.saveSubscribersMaster === 'function') {
-      CORE.saveSubscribersMaster(safeList);
-      return;
-    }
-    if (CORE.writeSecureStorage && CORE.KEYS?.subscribersMaster) {
-      CORE.writeSecureStorage(CORE.KEYS.subscribersMaster, safeList, 'SUBSCRIBERS');
-      return;
-    }
-  } catch (_) {}
-  try {
-    localStorage.setItem('aramky_subscribers_master_v28_3', JSON.stringify(safeList));
-  } catch (_) {}
-}
-
 function readGlobalSupportTickets() {
   try {
     if (typeof CORE.getAdminSupportTickets === 'function') {
@@ -224,6 +209,34 @@ function writeGlobalSupportTickets(tickets) {
   } catch (_) {}
 }
 
+function updateLiveSyncIndicator(customState = '') {
+  const el = document.getElementById('live-sync-indicator');
+  if (!el) return;
+  if (!navigator.onLine) {
+    el.textContent = '● أوفلاين (محفوظ محلياً)';
+    el.className = 'text-[10px] text-amber-300 font-mono';
+    return;
+  }
+  if (customState === 'syncing') {
+    el.textContent = '● جاري المزامنة...';
+    el.className = 'text-[10px] text-cyan-300 font-mono';
+    return;
+  }
+  let pendingCount = 0;
+  try {
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    pendingCount = Array.isArray(arr) ? arr.length : 0;
+  } catch (_) {}
+  if (pendingCount > 0) {
+    el.textContent = `● متصل (${pendingCount} بانتظار الرفع)`;
+    el.className = 'text-[10px] text-amber-300 font-mono';
+  } else {
+    el.textContent = '● متصل ومزامن';
+    el.className = 'text-[10px] text-emerald-300 font-mono';
+  }
+}
+
 function pushOfflineQueueItem(task) {
   try {
     const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
@@ -232,19 +245,24 @@ function pushOfflineQueueItem(task) {
     arr.push(Object.assign({ id: `Q-${Date.now()}-${Math.floor(Math.random() * 1000)}`, queuedAt: new Date().toISOString() }, task));
     localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
   } catch (_) {}
+  updateLiveSyncIndicator();
 }
 
 async function flushLocalOfflineQueue() {
   try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(list) || !list.length) return;
-    if (!navigator.onLine) return;
+    if (!navigator.onLine) {
+      updateLiveSyncIndicator();
+      return;
+    }
+    updateLiveSyncIndicator('syncing');
     if (typeof CORE.flushOfflineSyncQueue === 'function') {
       await CORE.flushOfflineSyncQueue();
     }
     localStorage.removeItem(OFFLINE_QUEUE_KEY);
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    updateLiveSyncIndicator();
+  }
 }
 
 function broadcastBridgeEvent(payload = {}) {
@@ -262,32 +280,25 @@ function broadcastBridgeEvent(payload = {}) {
 
 function isCurrentUserAdminPrivileged() {
   try {
-    if (typeof CORE.isMasterAdminAccountActive === 'function' && CORE.isMasterAdminAccountActive()) {
-      return true;
-    }
-    if (typeof CORE.hasAdminSession === 'function' && CORE.hasAdminSession()) {
-      return true;
-    }
-    if (typeof CORE.isMasterCode === 'function' && currentTenant && CORE.isMasterCode(currentTenant)) {
-      return true;
-    }
-  } catch (_) {}
-  return false;
+    return Boolean(
+      typeof CORE.hasAdminSession === 'function' &&
+      CORE.hasAdminSession() &&
+      typeof CORE.isMasterAdminAccountActive === 'function' &&
+      CORE.isMasterAdminAccountActive()
+    );
+  } catch (_) {
+    return false;
+  }
 }
 
 function syncAdminAccessElements() {
   const privileged = isCurrentUserAdminPrivileged();
   const headerAdmin = document.getElementById('header-admin-link');
-  const loginAdmin = document.getElementById('login-admin-link');
   const supportAdminCard = document.getElementById('support-admin-info-card');
 
   if (headerAdmin) {
     headerAdmin.classList.toggle('hidden', !privileged);
     headerAdmin.style.display = privileged ? 'inline-flex' : 'none';
-  }
-  if (loginAdmin) {
-    loginAdmin.classList.toggle('hidden', !privileged);
-    loginAdmin.style.display = privileged ? 'flex' : 'none';
   }
   if (supportAdminCard) {
     supportAdminCard.classList.toggle('hidden', !privileged);
@@ -304,14 +315,14 @@ function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
 
   if (matchedSub) {
     const planVal = (matchedSub.active_plan || matchedSub.activePlan || matchedSub.plan || db.meta.plan || 'mark').toLowerCase() === 'studio' ? 'studio' : 'mark';
-    const canSw = matchedSub.can_switch !== undefined ? Boolean(matchedSub.can_switch) : (matchedSub.canSwitch !== undefined ? Boolean(matchedSub.canSwitch) : true);
+    const canSw = matchedSub.can_switch !== undefined ? Boolean(matchedSub.can_switch) : (matchedSub.canSwitch !== undefined ? Boolean(matchedSub.canSwitch) : false);
     const expMs = parseExpiryTimestamp(matchedSub.expiresAt || matchedSub.expiryDate || matchedSub.expiry || db.meta.expiresAt);
     const isExpired = expMs !== null && Date.now() > expMs;
     const isDisabled = Boolean(matchedSub.disabled) || String(matchedSub.status || '').toLowerCase() === 'suspended' || String(matchedSub.status || '') === 'متوقف';
 
     db.meta.name = matchedSub.name || db.meta.name || cleanCode;
     db.meta.phone = matchedSub.phone || db.meta.phone || '';
-    db.meta.whatsapp_number = matchedSub.whatsapp_number || matchedSub.whatsapp || db.meta.whatsapp_number || '';
+    db.meta.whatsapp_number = matchedSub.whatsapp_number !== undefined ? matchedSub.whatsapp_number : (db.meta.whatsapp_number || '');
     if (matchedSub.pass) db.meta.pass = matchedSub.pass;
     db.meta.plan = planVal;
     db.meta.canSwitch = canSw;
@@ -336,7 +347,7 @@ function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
     if (matchedSub.name && (!db.storeSettings.name || db.storeSettings.name === 'ARAMKY' || db.storeSettings.name === cleanCode)) {
       db.storeSettings.name = matchedSub.name;
     }
-    if (matchedSub.phone) db.storeSettings.phone = matchedSub.phone;
+    if (matchedSub.phone && !db.storeSettings.phone) db.storeSettings.phone = matchedSub.phone;
   } else {
     const expMs = parseExpiryTimestamp(db.meta.expiresAt);
     if (expMs !== null && Date.now() > expMs && db.meta.status === 'active') {
@@ -398,12 +409,19 @@ function normalizeTenantDb(raw) {
   }
   if (raw.active_plan && !raw.meta?.plan) merged.meta.plan = raw.active_plan;
   if (raw.can_switch !== undefined && raw.meta?.canSwitch === undefined) merged.meta.canSwitch = Boolean(raw.can_switch);
+  if (raw.pass && !merged.meta.pass) merged.meta.pass = raw.pass;
+  if (raw.phone && !merged.meta.phone) merged.meta.phone = raw.phone;
+  if (raw.whatsapp_number && !merged.meta.whatsapp_number) merged.meta.whatsapp_number = raw.whatsapp_number;
   if (raw.status && !raw.meta?.status) {
     merged.meta.status = (raw.status === 'متوقف' || raw.status === 'suspended') ? 'suspended' : 'active';
   }
   if (raw.store && typeof raw.store === 'object') {
     merged.storeSettings = { ...merged.storeSettings, ...raw.store };
   }
+  if (raw.cash !== undefined && !raw.vault?.cash) merged.vault.cash = Number(raw.cash) || 0;
+  if (raw.usd !== undefined && !raw.vault?.usd) merged.vault.usd = Number(raw.usd) || 0;
+  if (raw.zain !== undefined && !raw.vault?.zain) merged.vault.zain = Number(raw.zain) || 0;
+  if (raw.makingProfit !== undefined && !raw.vault?.making_profit) merged.vault.making_profit = Number(raw.makingProfit) || 0;
   if (Array.isArray(raw.supportTickets) && !merged.tickets.length) {
     merged.tickets = raw.supportTickets.map((t, idx) => ({
       id: t.id || `SUP-${idx}`,
@@ -416,6 +434,14 @@ function normalizeTenantDb(raw) {
     }));
   }
   return merged;
+}
+
+function syncStudioGlobalRefs() {
+  window.activeTenantCode = currentTenant;
+  window.tenantData = Object.assign({}, tenantDb, {
+    active_plan: getEffectivePlanMode(),
+    store: tenantDb.storeSettings
+  });
 }
 
 function loadTenantDb(code) {
@@ -441,13 +467,15 @@ function loadTenantDb(code) {
 
   tenantDb = reconcileTenantWithSubscriberAndTickets(cleanCode, loaded || { meta: { code: cleanCode, name: cleanCode } });
   if (!tenantDb.meta.activeMode) tenantDb.meta.activeMode = tenantDb.meta.plan || 'mark';
+  syncStudioGlobalRefs();
   return tenantDb;
 }
 
 function saveTenantDb(syncCloud = true) {
-  if (!currentTenant) return;
+  if (!currentTenant || publicStorefrontMode) return;
   tenantDb.meta.code = currentTenant;
   tenantDb = reconcileTenantWithSubscriberAndTickets(currentTenant, tenantDb);
+  syncStudioGlobalRefs();
 
   if (typeof CORE.saveTenantData === 'function') {
     try { CORE.saveTenantData(currentTenant, tenantDb); } catch (_) {}
@@ -461,10 +489,18 @@ function saveTenantDb(syncCloud = true) {
       const payload = typeof CORE.normalizeTenantPayload === 'function'
         ? CORE.normalizeTenantPayload(Object.assign({}, tenantDb, {
             code: currentTenant,
+            pass: tenantDb.meta.pass || '',
+            phone: tenantDb.meta.phone || '',
+            whatsapp_number: tenantDb.meta.whatsapp_number || '',
             active_plan: tenantDb.meta.plan,
             can_switch: Boolean(tenantDb.meta.canSwitch),
             status: tenantDb.meta.status === 'active' ? 'نشط' : 'متوقف',
-            expiryDate: tenantDb.meta.expiresAt ? new Date(tenantDb.meta.expiresAt).toISOString().slice(0, 10) : ''
+            expiryDate: tenantDb.meta.expiresAt ? new Date(tenantDb.meta.expiresAt).toISOString().slice(0, 10) : '',
+            cash: tenantDb.vault.cash,
+            usd: tenantDb.vault.usd,
+            zain: tenantDb.vault.zain,
+            makingProfit: tenantDb.vault.making_profit,
+            store: tenantDb.storeSettings
           }), currentTenant)
         : tenantDb;
       CORE.writeSecureStorage(CORE.getTenantDataKey(currentTenant), payload, `TENANT_${currentTenant}`);
@@ -477,7 +513,10 @@ function saveTenantDb(syncCloud = true) {
       try { CORE.queueOrSyncTenant(currentTenant, tenantDb); } catch (_) {}
     }
     if (navigator.onLine && typeof CORE.isSupabaseReady === 'function' && CORE.isSupabaseReady() && typeof CORE.syncTenantToSupabase === 'function') {
-      CORE.syncTenantToSupabase(currentTenant, tenantDb).catch(() => {});
+      CORE.syncTenantToSupabase(currentTenant, tenantDb)
+        .then((r) => { if (r && r.ok) localStorage.removeItem(OFFLINE_QUEUE_KEY); })
+        .catch(() => {})
+        .finally(() => updateLiveSyncIndicator());
     }
   }
 
@@ -510,6 +549,19 @@ function restoreAuthSessionIfValid() {
     try { savedCode = String(CORE.getActiveSubscriberSession() || '').trim().toUpperCase(); } catch (_) {}
   }
   if (!savedCode) return false;
+
+  const isMaster = typeof CORE.isMasterCode === 'function' && CORE.isMasterCode(savedCode);
+  if (isMaster) {
+    if (!(typeof CORE.isMasterAdminAccountActive === 'function' && CORE.isMasterAdminAccountActive())) {
+      return false;
+    }
+  } else {
+    const subs = readSubscribersMasterList();
+    const subExists = subs.some((s) => String(s?.code || '').trim().toUpperCase() === savedCode);
+    const localExists = Boolean(CORE.loadTenantData && CORE.loadTenantData(savedCode)) || Boolean(localStorage.getItem(`aramky_tenant_${savedCode}`));
+    if (!subExists && !localExists) return false;
+  }
+
   loadTenantDb(savedCode);
   isAuthenticatedUser = true;
   return true;
@@ -517,6 +569,7 @@ function restoreAuthSessionIfValid() {
 
 function showLoginScreen() {
   setAuthSessionState('', false);
+  if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
   syncAdminAccessElements();
   const loginEl = document.getElementById('tenant-login-screen');
   if (loginEl) loginEl.classList.remove('hidden');
@@ -532,8 +585,8 @@ async function loginTenant() {
   const phone = String(document.getElementById('login-tenant-phone')?.value || '').trim();
   const pass = String(document.getElementById('login-tenant-pass')?.value || '').trim();
 
-  if (!code) {
-    showToast('يرجى إدخال معرف الحساب / الكود', 'warning');
+  if (!code || !phone || !pass) {
+    showToast('يرجى إدخال معرف الحساب ورقم الهاتف وكلمة المرور كاملة', 'warning');
     return;
   }
 
@@ -551,12 +604,37 @@ async function loginTenant() {
     } catch (_) {}
   }
 
+  if (typeof CORE.isMasterCode === 'function' && CORE.isMasterCode(code)) {
+    const validMaster = typeof CORE.verifyMasterAdminCredentials === 'function' && CORE.verifyMasterAdminCredentials(code, phone, pass);
+    if (!validMaster) {
+      showToast('خطأ في بيانات الدخول للحساب المعتمد', 'error');
+      return;
+    }
+    loadTenantDb(code);
+    tenantDb.meta.phone = typeof CORE.normalizePhoneNumber === 'function' ? CORE.normalizePhoneNumber(phone) : phone;
+    tenantDb.meta.pass = pass;
+    tenantDb.meta.plan = 'studio';
+    tenantDb.meta.activeMode = 'studio';
+    tenantDb.meta.canSwitch = true;
+    tenantDb.meta.status = 'active';
+    setAuthSessionState(code, true);
+    if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(true);
+    saveTenantDb(false);
+    hideLoginScreen();
+    syncAdminAccessElements();
+    renderAll();
+    updateSubscriptionLockUI();
+    startRenderKeepAlive();
+    showToast(`مرحباً بك في ${tenantDb.meta.name || code}`, 'success');
+    return;
+  }
+
   const subs = readSubscribersMasterList();
   const subRecord = subs.find((s) => String(s?.code || '').trim().toUpperCase() === code);
 
   let localRaw = null;
-  if (typeof CORE.loadTenantData === 'function') {
-    try { localRaw = CORE.loadTenantData(code); } catch (_) {}
+  if (CORE.readSecureStorage && typeof CORE.getTenantDataKey === 'function') {
+    try { localRaw = CORE.readSecureStorage(CORE.getTenantDataKey(code), `TENANT_${code}`, null); } catch (_) {}
   }
   if (!localRaw) {
     try {
@@ -565,30 +643,31 @@ async function loginTenant() {
     } catch (_) {}
   }
 
-  if (!subRecord && !localRaw) {
-    showToast('الحساب غير موجود في السجلات المحلية أو السحابية', 'error');
+  if (!subRecord && (!localRaw || !(localRaw.pass || localRaw.meta?.pass))) {
+    showToast('الحساب غير مسجل أو وهمي؛ تأكد من الكود المعتمد', 'error');
     return;
   }
 
-  const expectedPass = String((subRecord && subRecord.pass) || (localRaw && localRaw.meta && localRaw.meta.pass) || '').trim();
-  const expectedPhone = String((subRecord && subRecord.phone) || (localRaw && localRaw.meta && localRaw.meta.phone) || '').trim();
+  const expectedPass = String((subRecord && subRecord.pass) || (localRaw && (localRaw.pass || localRaw.meta?.pass)) || '').trim();
+  const expectedPhone = String((subRecord && subRecord.phone) || (localRaw && (localRaw.phone || localRaw.meta?.phone)) || '').trim();
 
-  if (expectedPass && pass !== expectedPass) {
+  if (!expectedPass || pass !== expectedPass) {
     showToast('كلمة المرور غير صحيحة', 'error');
     return;
   }
 
   const normInputPhone = typeof CORE.normalizePhoneNumber === 'function' ? CORE.normalizePhoneNumber(phone) : phone.replace(/\D/g, '');
   const normExpectedPhone = typeof CORE.normalizePhoneNumber === 'function' ? CORE.normalizePhoneNumber(expectedPhone) : expectedPhone.replace(/\D/g, '');
-  if (expectedPhone && normInputPhone && normExpectedPhone && normInputPhone !== normExpectedPhone) {
+  if (!normExpectedPhone || normInputPhone !== normExpectedPhone) {
     showToast('رقم الهاتف غير مطابق للحساب', 'error');
     return;
   }
 
   loadTenantDb(code);
-  if (phone) tenantDb.meta.phone = phone;
-  if (pass) tenantDb.meta.pass = pass;
+  tenantDb.meta.phone = normExpectedPhone;
+  tenantDb.meta.pass = expectedPass;
   setAuthSessionState(code, true);
+  if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
   saveTenantDb(false);
   hideLoginScreen();
   syncAdminAccessElements();
@@ -600,6 +679,7 @@ async function loginTenant() {
 
 function switchTenantPrompt() {
   setAuthSessionState('', false);
+  if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
   const lockScreen = document.getElementById('subscription-lock-screen');
   if (lockScreen) lockScreen.classList.add('hidden');
   const codeInp = document.getElementById('login-tenant-code');
@@ -617,7 +697,7 @@ function updateSubscriptionLockUI() {
   const infoEl = document.getElementById('locked-tenant-info');
   const headerStatus = document.getElementById('header-sub-status');
 
-  const isBlocked = tenantDb.meta.status === 'suspended' || tenantDb.meta.status === 'expired';
+  const isBlocked = !publicStorefrontMode && (tenantDb.meta.status === 'suspended' || tenantDb.meta.status === 'expired');
   document.body.classList.toggle('aramky-expired-locked', Boolean(isBlocked && isAuthenticatedUser));
 
   if (infoEl) infoEl.textContent = `رقم المعرض: ${currentTenant || '--'}`;
@@ -700,7 +780,6 @@ function switchTab(tabName) {
     }
   });
   if (tabName === 'pos') {
-    populateMarkInventoryDropdown();
     renderCart();
     updatePosPreview();
   } else if (tabName === 'inventory') {
@@ -725,6 +804,7 @@ function switchWorkspacePlanMode(mode) {
     return;
   }
   tenantDb.meta.activeMode = targetMode;
+  syncStudioGlobalRefs();
   if (typeof STUDIO.setPlanMode === 'function') {
     STUDIO.setPlanMode(targetMode);
   }
@@ -734,7 +814,33 @@ function switchWorkspacePlanMode(mode) {
 }
 
 function getEffectivePlanMode() {
-  return tenantDb.meta.activeMode === 'studio' ? 'studio' : 'mark';
+  return tenantDb?.meta?.activeMode === 'studio' ? 'studio' : 'mark';
+}
+
+function setPosCustomerInfoMode(mode) {
+  const clean = mode === 'piece_only' ? 'piece_only' : 'with_customer';
+  const inp = document.getElementById('pos-customer-mode');
+  const box = document.getElementById('pos-customer-fields-box');
+  const debtBtn = document.getElementById('btn-pos-debt-sale');
+  const bWith = document.getElementById('btn-pos-cust-with');
+  const bPiece = document.getElementById('btn-pos-cust-piece');
+  if (inp) inp.value = clean;
+  if (box) box.classList.toggle('hidden', clean === 'piece_only');
+  if (debtBtn) debtBtn.classList.toggle('hidden', clean === 'piece_only');
+  if (bWith) bWith.className = clean === 'with_customer' ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
+  if (bPiece) bPiece.className = clean === 'piece_only' ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
+}
+
+function setScrapCustomerInfoMode(mode) {
+  const clean = mode === 'piece_only' ? 'piece_only' : 'with_customer';
+  const inp = document.getElementById('scrap-customer-mode');
+  const box = document.getElementById('scrap-customer-fields-box');
+  const bWith = document.getElementById('btn-scrap-cust-with');
+  const bPiece = document.getElementById('btn-scrap-cust-piece');
+  if (inp) inp.value = clean;
+  if (box) box.classList.toggle('hidden', clean === 'piece_only');
+  if (bWith) bWith.className = clean === 'with_customer' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
+  if (bPiece) bPiece.className = clean === 'piece_only' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
 }
 
 function setPrintCopiesPreference(copies) {
@@ -936,39 +1042,70 @@ function addQuickSelectedToCart() {
   addToCart(idx);
 }
 
-function populateMarkInventoryDropdown() {
-  const sel = document.getElementById('mark-inventory-barcode-select');
-  if (!sel) return;
-  const currentVal = sel.value;
-  const options = ['<option value="">-- اختر قطعة من المخزن --</option>'];
-  (tenantDb.inventory || []).forEach((item, idx) => {
-    const qty = Number(item.qty) || 0;
-    if (qty > 0) {
-      const code = item.barcode_id || item.code || `#${idx + 1}`;
-      options.push(`<option value="${idx}">${escapeHtml(item.name || 'قطعة')} | عيار ${escapeHtml(item.karat || '21')} | ${escapeHtml(code)} (${qty})</option>`);
-    }
-  });
-  sel.innerHTML = options.join('');
-  if (currentVal && tenantDb.inventory[Number(currentVal)]) sel.value = currentVal;
+function openMarkBarcodePickerModal() {
+  renderMarkBarcodePickerList();
+  document.getElementById('mark-barcode-picker-modal')?.classList.remove('hidden');
 }
 
-function selectPieceFromInventoryBarcodeDropdown(val) {
-  const idx = Number(val);
-  if (!Number.isInteger(idx) || idx < 0 || !tenantDb.inventory[idx]) return;
+function closeMarkBarcodePickerModal() {
+  document.getElementById('mark-barcode-picker-modal')?.classList.add('hidden');
+}
+
+function renderMarkBarcodePickerList() {
+  const listEl = document.getElementById('mark-barcode-picker-list');
+  if (!listEl) return;
+  const q = String(document.getElementById('mark-barcode-picker-search')?.value || '').trim().toLowerCase();
+  const rows = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    if ((Number(item.qty) || 0) <= 0) return false;
+    if (!q) return true;
+    return String(item.name || '').toLowerCase().includes(q) ||
+      String(item.karat || '').toLowerCase().includes(q) ||
+      String(item.barcode_id || '').toLowerCase().includes(q);
+  });
+
+  listEl.innerHTML = rows.length
+    ? rows.map(({ item, idx }) => {
+        const code = item.barcode_id || item.code || `#${idx + 1}`;
+        const p = computePiecePricing(item);
+        return `
+          <div class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <strong class="text-gold block truncate">${escapeHtml(item.name || 'قطعة')}</strong>
+              <span class="text-[11px] text-slate-300">عيار ${escapeHtml(item.karat || '21')} • ${item.weight} غ • باركود: <span class="font-mono text-amber-200">${escapeHtml(code)}</span> • المتوفر: ${item.qty}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-black text-emerald-400">${formatIQD(p.totalIqd)}</span>
+              <button type="button" onclick="selectMarkBarcodeItem(${idx})" class="gold-gradient text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">اختيار</button>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : '<p class="text-center text-slate-500 p-4">لا توجد قطع متوفرة في المخزن.</p>';
+}
+
+function selectMarkBarcodeItem(idx) {
   const item = tenantDb.inventory[idx];
+  if (!item) return;
   const code = item.barcode_id || item.code || '';
   const manualInp = document.getElementById('mark-manual-barcode-input');
-  if (manualInp && code) manualInp.value = code;
+  const idxInp = document.getElementById('mark-inventory-selected-idx');
+  const lbl = document.getElementById('mark-inventory-picker-label');
   const prevIdx = document.getElementById('selected-preview-index');
   const prevLbl = document.getElementById('selected-preview-label');
+
+  if (manualInp && code) manualInp.value = code;
+  if (idxInp) idxInp.value = String(idx);
+  if (lbl) lbl.textContent = `${item.name} (${code || item.karat + 'K'})`;
   if (prevIdx) prevIdx.value = String(idx);
   if (prevLbl) prevLbl.innerHTML = `<i class="fa-solid fa-gem text-gold"></i> ${escapeHtml(item.name)} (${escapeHtml(code || 'عيار ' + item.karat)})`;
+
+  closeMarkBarcodePickerModal();
   updatePosPreview();
 }
 
 function lookupMarkBarcodeAndAdd() {
   const manualInp = document.getElementById('mark-manual-barcode-input');
-  const sel = document.getElementById('mark-inventory-barcode-select');
+  const idxInp = document.getElementById('mark-inventory-selected-idx');
   const rawCode = String(manualInp?.value || '').trim().toUpperCase();
 
   if (rawCode) {
@@ -980,14 +1117,15 @@ function lookupMarkBarcodeAndAdd() {
     if (foundIdx >= 0) {
       addToCart(foundIdx);
       if (manualInp) manualInp.value = '';
+      if (idxInp) idxInp.value = '';
       return;
     }
     showToast('لم يتم العثور على قطعة بهذا الباركود في المخزن', 'warning');
     return;
   }
 
-  if (sel && sel.value !== '') {
-    addToCart(Number(sel.value));
+  if (idxInp && idxInp.value !== '') {
+    addToCart(Number(idxInp.value));
   } else {
     showToast('أدخل باركود القطعة أو اختر قطعة من المخزن', 'warning');
   }
@@ -1014,13 +1152,20 @@ function lookupAndAddBarcodeToCart(overrideCode) {
 }
 
 function scanBarcodeForPosCart() {
+  if (getEffectivePlanMode() !== 'studio') {
+    showToast('الكاميرا والماسح متاحان حصراً في وضع Studio', 'warning');
+    return;
+  }
   if (typeof STUDIO.scanBarcodeForPosCart === 'function') {
     STUDIO.scanBarcodeForPosCart();
   }
 }
 
 function openCameraBarcodeScanner(target = 'inventory') {
-  cameraScannerTarget = target;
+  if (getEffectivePlanMode() !== 'studio') {
+    showToast('الكاميرا والماسح متاحان حصراً في وضع Studio', 'warning');
+    return;
+  }
   if (target === 'pos' && typeof STUDIO.scanBarcodeForPosCart === 'function') {
     STUDIO.scanBarcodeForPosCart();
   } else if (typeof STUDIO.scanBarcodeIntoInventory === 'function') {
@@ -1145,15 +1290,24 @@ function removeCartItem(cartIdx) {
   cart.splice(cartIdx, 1);
   renderCart();
 }
+
 function completeSale(mode = 'cash') {
   if (!cart.length) {
     showToast('السلة فارغة', 'warning');
     return;
   }
+  const custMode = document.getElementById('pos-customer-mode')?.value === 'piece_only' ? 'piece_only' : 'with_customer';
+  if (mode === 'debt' && custMode === 'piece_only') {
+    showToast('يرجى تفعيل خيار (معلومات الزبون) لتسجيل بيع آجل', 'warning');
+    return;
+  }
+
   const { totalIqd, totalMaking, totalWeight, usdRate } = getCartTotals();
-  const customer = String(document.getElementById('pos-customer')?.value || '').trim() || 'زبون نقدي';
-  const phone = String(document.getElementById('pos-phone')?.value || '').trim();
-  const notes = String(document.getElementById('pos-notes')?.value || '').trim();
+  const customer = custMode === 'piece_only'
+    ? 'بيع قطعة مباشر'
+    : (String(document.getElementById('pos-customer')?.value || '').trim() || 'زبون نقدي');
+  const phone = custMode === 'piece_only' ? '' : String(document.getElementById('pos-phone')?.value || '').trim();
+  const notes = custMode === 'piece_only' ? 'قطعة فقط بدون معلومات الزبون' : String(document.getElementById('pos-notes')?.value || '').trim();
   const payIqd = Math.max(0, Number(document.getElementById('pay-iqd')?.value) || 0);
   const rawPayUsd = Math.max(0, Number(document.getElementById('pay-usd')?.value) || 0);
   const payCard = Math.max(0, Number(document.getElementById('pay-card')?.value) || 0);
@@ -1215,7 +1369,7 @@ function completeSale(mode = 'cash') {
     items: soldItems
   };
   tenantDb.logs.unshift(logEntry);
-  lastInvoiceModel = Object.assign({}, logEntry, { copies });
+  lastInvoiceModel = Object.assign({}, logEntry, { copies, pieceOnly: custMode === 'piece_only' });
 
   cart = [];
   if (document.getElementById('pay-iqd')) document.getElementById('pay-iqd').value = '';
@@ -1241,6 +1395,9 @@ function openInvoiceModalWithData(model) {
       <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-weight:bold;">${formatIQD(it.totalIqd)}</td>
     </tr>
   `).join('');
+  const customerLine = model.pieceOnly
+    ? `<div style="font-size:12px;margin-bottom:8px;">نوع الفاتورة: <strong>قطعة فقط</strong></div>`
+    : `<div style="font-size:12px;margin-bottom:8px;">العميل: <strong>${escapeHtml(model.customer || '-')}</strong> ${model.phone ? `| هاتف: <span dir="ltr">${escapeHtml(model.phone)}</span>` : ''}</div>`;
   const copiesCount = Math.max(1, Number(model.copies) || 1);
   const singleCopyHtml = `
     <div style="padding:8px 0;${copiesCount > 1 ? 'border-bottom:2px dashed #94a3b8;margin-bottom:14px;padding-bottom:14px;' : ''}">
@@ -1254,7 +1411,7 @@ function openInvoiceModalWithData(model) {
           <div>${new Date(model.date || Date.now()).toLocaleString('ar-IQ')}</div>
         </div>
       </div>
-      <div style="font-size:12px;margin-bottom:8px;">العميل: <strong>${escapeHtml(model.customer || '-')}</strong> ${model.phone ? `| هاتف: <span dir="ltr">${escapeHtml(model.phone)}</span>` : ''}</div>
+      ${customerLine}
       <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <thead><tr style="background:#f1f5f9;"><th style="padding:6px;text-align:right;">الصنف</th><th style="padding:6px;text-align:right;">العيار</th><th style="padding:6px;text-align:right;">الوزن</th><th style="padding:6px;text-align:right;">المبلغ</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
@@ -1349,8 +1506,11 @@ function payFullScrapAction(method) {
 }
 
 function buyScrapGold() {
-  const seller = String(document.getElementById('scrap-customer')?.value || '').trim() || 'بائع ذهب كسر';
-  const phone = String(document.getElementById('scrap-phone')?.value || '').trim();
+  const custMode = document.getElementById('scrap-customer-mode')?.value === 'piece_only' ? 'piece_only' : 'with_customer';
+  const seller = custMode === 'piece_only'
+    ? 'شراء قطعة كسر مباشر'
+    : (String(document.getElementById('scrap-customer')?.value || '').trim() || 'بائع ذهب كسر');
+  const phone = custMode === 'piece_only' ? '' : String(document.getElementById('scrap-phone')?.value || '').trim();
   const karat = String(document.getElementById('scrap-karat')?.value || '21');
   const mqPrice = Math.max(0, Number(document.getElementById('scrap-mithqal-price')?.value) || getMithqalPriceByKarat(karat));
   const weight = Math.max(0, Number(document.getElementById('scrap-weight')?.value) || 0);
@@ -1401,6 +1561,7 @@ function buyScrapGold() {
       date: entry.date,
       customer: seller,
       phone,
+      pieceOnly: custMode === 'piece_only',
       totalIqd,
       copies: Number(invCopies) || 1,
       items: [{ name: `ذهب كسر (${notes || seller})`, karat, weight, totalIqd }]
@@ -1619,12 +1780,13 @@ function renderInventoryTable() {
 }
 
 function buildCustomerStorefrontUrl() {
+  const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
   if (typeof STUDIO.buildStorefrontLinkWithAramky === 'function') {
-    return STUDIO.buildStorefrontLinkWithAramky(currentTenant || 'ARAMKY');
+    return STUDIO.buildStorefrontLinkWithAramky(currentTenant || '', variant);
   }
-  const code = String(currentTenant || 'ARAMKY').trim().toUpperCase();
-  const base = /^https?:/i.test(window.location.protocol) ? window.location.origin + window.location.pathname : 'https://aramky.com/index.html';
-  return `${base}?aramky=${encodeURIComponent(code)}`;
+  const code = String(currentTenant || '').trim().toUpperCase();
+  const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
+  return `https://aramky.com/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
 }
 
 function populateStoreSettingsForm() {
@@ -1700,16 +1862,18 @@ function saveStoreSettings() {
 
 function copyStoreLink() {
   const inp = document.getElementById('store-share-link');
-  const val = inp?.value || buildCustomerStorefrontUrl();
+  const val = buildCustomerStorefrontUrl();
   if (inp) inp.value = val;
   navigator.clipboard?.writeText(val).catch(() => {});
-  showToast('تم نسخ رابط المعرض', 'success');
+  showToast('تم نسخ رابط المعرض المشفر', 'success');
 }
 
 function openStorefrontView() {
   const modal = document.getElementById('storefront-modal');
   if (!modal) return;
   const s = tenantDb.storeSettings || DEFAULT_STORE_SETTINGS;
+  const variant = publicStorefrontMode ? publicStorefrontView : (getEffectivePlanMode() === 'studio' ? '3d' : 'mark');
+
   if (document.getElementById('sf-cover-img')) document.getElementById('sf-cover-img').src = s.cover || './icon.png';
   if (document.getElementById('sf-logo-img')) document.getElementById('sf-logo-img').src = s.logo || './icon.png';
   if (document.getElementById('sf-store-name')) document.getElementById('sf-store-name').textContent = s.name || 'ARAMKY';
@@ -1717,6 +1881,20 @@ function openStorefrontView() {
   if (document.getElementById('sf-store-address')) document.getElementById('sf-store-address').textContent = s.address || '--';
   if (document.getElementById('sf-store-phone')) document.getElementById('sf-store-phone').textContent = s.phone || '--';
   if (document.getElementById('sf-store-hours')) document.getElementById('sf-store-hours').textContent = `${s.openTime || '09:00'} - ${s.closeTime || '22:00'}`;
+
+  const badge = document.getElementById('sf-view-mode-badge');
+  if (badge) {
+    badge.textContent = variant === '3d' ? '3D STUDIO' : 'MARK';
+    badge.className = variant === '3d'
+      ? 'text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/50 px-2.5 py-0.5 rounded-full font-black'
+      : 'text-[10px] bg-gold/20 text-gold border border-gold/40 px-2.5 py-0.5 rounded-full font-black';
+  }
+
+  const closeBtn = document.getElementById('sf-close-btn');
+  const shareBox = document.getElementById('sf-share-box');
+  if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode);
+  if (shareBox) shareBox.classList.toggle('hidden', publicStorefrontMode);
+
   const shareUrl = buildCustomerStorefrontUrl();
   if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareUrl;
   renderStorefrontItems();
@@ -1724,12 +1902,14 @@ function openStorefrontView() {
 }
 
 function closeStorefrontView() {
+  if (publicStorefrontMode) return;
   document.getElementById('storefront-modal')?.classList.add('hidden');
 }
 
 function copyStorefrontShareUrl() {
   const inp = document.getElementById('sf-share-url-input');
-  const val = inp?.value || buildCustomerStorefrontUrl();
+  const val = buildCustomerStorefrontUrl();
+  if (inp) inp.value = val;
   navigator.clipboard?.writeText(val).catch(() => {});
   showToast('تم نسخ رابط المعرض', 'success');
 }
@@ -1793,10 +1973,11 @@ function openStorefrontItemDetails(idx) {
     const imgs = Array.isArray(item.images) && item.images.length ? item.images : ['./icon.png'];
     gallery.innerHTML = imgs.map((src) => `<img src="${escapeHtml(src)}" onerror="handleBrandImageError(this)" class="w-full h-28 object-cover rounded-xl border border-gold/30">`).join('');
   }
+  const allow3d = publicStorefrontMode ? (publicStorefrontView === '3d') : (getEffectivePlanMode() === 'studio');
   const slot3d = document.getElementById('sf-modal-3d-slot');
   if (slot3d) {
-    slot3d.innerHTML = item.model_3d_url
-      ? `<button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(item.model_3d_url)}', '${escapeHtml(item.name)}')" class="w-full bg-blue-600/20 border border-blue-400/50 text-blue-200 py-2.5 rounded-xl font-bold">عرض المجسم ثلاثي الأبعاد (.GLB)</button>`
+    slot3d.innerHTML = (allow3d && item.model_3d_url)
+      ? `<button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(item.model_3d_url)}', '${escapeHtml(item.name)}')" class="w-full bg-blue-600/20 border border-blue-400/50 text-blue-200 py-2.5 rounded-xl font-bold cursor-pointer">عرض المجسم ثلاثي الأبعاد (.GLB)</button>`
       : '';
   }
   const specs = document.getElementById('sf-modal-specs');
@@ -1811,15 +1992,24 @@ function openStorefrontItemDetails(idx) {
 
   const waLinkEl = document.getElementById('sf-modal-whatsapp');
   if (waLinkEl) {
-    const rawPhone = String(tenantDb.storeSettings.phone || tenantDb.meta.whatsapp_number || tenantDb.meta.phone || '').trim();
-    const digitsOnly = rawPhone.replace(/\D/g, '');
+    const explicitStoreNumber = String(
+      tenantDb.storeSettings.phone ||
+      tenantDb.meta.whatsapp_number ||
+      tenantDb.meta.phone ||
+      ''
+    ).trim();
+    const digitsOnly = explicitStoreNumber.replace(/\D/g, '');
     if (digitsOnly) {
-      const normalizedWa = typeof CORE.normalizeWhatsappNumber === 'function' ? CORE.normalizeWhatsappNumber(rawPhone) : digitsOnly;
-      const txt = encodeURIComponent(`مرحباً، أود الاستفسار عن قطعة: ${item.name} (${item.karat || '21'}K - ${item.weight} غ)`);
+      const normalizedWa = typeof CORE.normalizeWhatsappNumber === 'function'
+        ? CORE.normalizeWhatsappNumber(explicitStoreNumber)
+        : digitsOnly;
+      const itemUrl = buildCustomerStorefrontUrl();
+      const txt = encodeURIComponent(`مرحباً، أود الاستفسار عن قطعة: ${item.name} (${item.karat || '21'}K - ${item.weight} غ)\n${itemUrl}`);
       waLinkEl.href = `https://wa.me/${normalizedWa}?text=${txt}`;
       waLinkEl.classList.remove('hidden');
     } else {
       waLinkEl.removeAttribute('href');
+      waLinkEl.classList.add('hidden');
     }
   }
   modal.classList.remove('hidden');
@@ -2285,20 +2475,26 @@ function renderSupportSection() {
   const badge = document.getElementById('sup-tenant-badge');
   if (badge) badge.textContent = currentTenant || '--';
 
-  const masterEl = document.getElementById('support-master-number');
-  const waNumEl = document.getElementById('support-whatsapp-number');
-  if (masterEl) masterEl.textContent = SUPPORT_MASTER_DEFAULT;
-  if (waNumEl) waNumEl.textContent = SUPPORT_WHATSAPP_DEFAULT;
+  const contactInfo = typeof CORE.getContactInfo === 'function' ? CORE.getContactInfo() : null;
+  const privileged = isCurrentUserAdminPrivileged();
+  const adminCard = document.getElementById('support-admin-info-card');
+  if (adminCard) adminCard.classList.toggle('hidden', !privileged);
+
+  if (privileged && contactInfo) {
+    const masterEl = document.getElementById('support-master-number');
+    const waNumEl = document.getElementById('support-whatsapp-number');
+    if (masterEl) masterEl.textContent = contactInfo.masterCardNumber || '--';
+    if (waNumEl) waNumEl.textContent = contactInfo.supportPhone || '--';
+  }
 
   const waBtn = document.getElementById('sup-whatsapp-btn');
   if (waBtn) {
-    const rawWa = String(tenantDb.meta.whatsapp_number || SUPPORT_WHATSAPP_DEFAULT || '').trim();
-    const digits = rawWa.replace(/\D/g, '');
-    if (digits) {
-      const normalized = typeof CORE.normalizeWhatsappNumber === 'function' ? CORE.normalizeWhatsappNumber(rawWa) : digits;
-      waBtn.href = `https://wa.me/${normalized}?text=${encodeURIComponent(`مرحباً، حسابي: ${currentTenant || 'ARAMKY'}`)}`;
+    const supportWa = (contactInfo && contactInfo.whatsappNumber) || '';
+    if (supportWa) {
+      waBtn.href = `https://wa.me/${encodeURIComponent(supportWa)}?text=${encodeURIComponent(`مرحباً، طلب دعم لحساب: ${currentTenant || 'ARAMKY'}`)}`;
+      waBtn.classList.remove('hidden');
     } else {
-      waBtn.removeAttribute('href');
+      waBtn.classList.add('hidden');
     }
   }
 
@@ -2306,7 +2502,7 @@ function renderSupportSection() {
   if (listEl) {
     const tickets = tenantDb.tickets || [];
     listEl.innerHTML = tickets.length
-      ? tickets.map((t) => `<div class="bg-darkbg p-3 rounded-2xl border border-slate-800 text-xs flex justify-between gap-2"><div><strong class="text-gold">${escapeHtml(t.method || 'رسالة')}</strong><p class="text-slate-300 mt-0.5">${escapeHtml(t.message || t.msg || '')}</p></div><span class="text-[11px] font-bold text-amber-300">${escapeHtml(t.status || 'pending')}</span></div>`).join('')
+      ? tickets.map((t) => `<div class="bg-darkbg p-3 rounded-2xl border border-slate-800 text-xs flex justify-between gap-2"><div><strong class="text-gold">${escapeHtml(t.method || 'رسالة')}</strong><p class="text-slate-300 mt-0.5">${escapeHtml(t.message || t.msg || '')}</p>${t.adminReason ? `<p class="text-[11px] text-amber-300 mt-1">رد الإدارة: ${escapeHtml(t.adminReason)}</p>` : ''}</div><span class="text-[11px] font-bold text-amber-300">${escapeHtml(t.status || 'pending')}</span></div>`).join('')
       : '<p class="text-xs text-slate-500">لا توجد رسائل سابقة.</p>';
   }
 }
@@ -2515,6 +2711,11 @@ function syncTestMithqalDefault() {
   if (pInp) pInp.value = String(getMithqalPriceByKarat(k));
 }
 
+function syncAndCalcTestMithqal() {
+  syncTestMithqalDefault();
+  calculateLuxuryMithqalTest();
+}
+
 function calculateLuxuryMithqalTest() {
   const mqPrice = Math.max(0, Number(document.getElementById('test-mq-price')?.value) || 0);
   const weight = Math.max(0, Number(document.getElementById('test-mq-weight')?.value) || 0);
@@ -2668,6 +2869,10 @@ function handleGlobalZeroKey(ev) {
 }
 
 function cycleSystemLanguage() {
+  if (typeof I18N.cycleLanguage === 'function') {
+    I18N.cycleLanguage();
+    return;
+  }
   const html = document.documentElement;
   const isAr = (html.getAttribute('lang') || 'ar') === 'ar';
   const nextLang = isAr ? 'en' : 'ar';
@@ -2701,17 +2906,40 @@ function startRenderKeepAlive() {
     clearInterval(keepAliveIntervalId);
     keepAliveIntervalId = null;
   }
-  const targetUrl = String(tenantDb?.storeSettings?.renderUrl || localStorage.getItem(KEEP_ALIVE_STORAGE_KEY) || '').trim();
+  const configuredUrl = String(tenantDb?.storeSettings?.renderUrl || localStorage.getItem(KEEP_ALIVE_STORAGE_KEY) || '').trim();
+  const originUrl = /^https?:$/i.test(window.location.protocol) ? window.location.origin : '';
+  const targetUrl = configuredUrl || originUrl;
   if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return;
 
+  const base = targetUrl.replace(/\/+$/, '');
   const ping = () => {
     if (!navigator.onLine || document.hidden) return;
-    const base = targetUrl.replace(/\/+$/, '');
-    fetch(`${base}/health`, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    fetch(`${base}/api/health?_keepalive=${Date.now()}`, { method: 'GET', cache: 'no-store' }).catch(() => {
+      fetch(`${base}/healthz?_keepalive=${Date.now()}`, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    });
   };
 
   ping();
   keepAliveIntervalId = setInterval(ping, 4 * 60 * 1000);
+}
+
+function parsePublicStorefrontRoute() {
+  const pathMatch = window.location.pathname.match(/^\/ARAMKY\/(?:(mark|3d)\/)?([A-Za-z0-9_-]{4,128})$/i);
+  if (pathMatch) {
+    return {
+      token: pathMatch[2],
+      view: (pathMatch[1] || 'mark').toLowerCase() === '3d' ? '3d' : 'mark'
+    };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const qToken = params.get('aramky');
+  if (qToken) {
+    return {
+      token: qToken,
+      view: (params.get('view') || 'mark').toLowerCase() === '3d' ? '3d' : 'mark'
+    };
+  }
+  return null;
 }
 
 function renderAll() {
@@ -2719,6 +2947,7 @@ function renderAll() {
   const isStudio = mode === 'studio';
 
   syncAdminAccessElements();
+  syncStudioGlobalRefs();
 
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
@@ -2735,7 +2964,6 @@ function renderAll() {
   if (markBar) markBar.classList.toggle('hidden', isStudio);
   if (studioBar) studioBar.classList.toggle('hidden', !isStudio);
 
-  if (!isStudio) populateMarkInventoryDropdown();
   if (typeof STUDIO.renderStudioToolbox === 'function') STUDIO.renderStudioToolbox();
 
   const cash = Number(tenantDb.vault.cash) || 0;
@@ -2745,14 +2973,17 @@ function renderAll() {
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBreak = formatUSD100Breakdown(usd * (usdRate / 100), usdRate);
 
+  const dashVaultSec = document.getElementById('dashboard-vault-section');
+  const studioVaultSec = document.getElementById('studio-vault-section');
+  if (dashVaultSec) dashVaultSec.classList.toggle('hidden', isStudio);
+  if (studioVaultSec) studioVaultSec.classList.toggle('hidden', !isStudio);
+
   if (document.getElementById('dash-cash')) document.getElementById('dash-cash').textContent = formatIQD(cash);
   if (document.getElementById('dash-usd')) document.getElementById('dash-usd').textContent = `$${usd.toLocaleString('en-US')}`;
   if (document.getElementById('dash-usd-100-breakdown')) document.getElementById('dash-usd-100-breakdown').textContent = usdBreak.fullText;
   if (document.getElementById('dash-zain')) document.getElementById('dash-zain').textContent = formatIQD(zain);
   if (document.getElementById('dash-making-profit')) document.getElementById('dash-making-profit').textContent = formatIQD(profit);
 
-  const studioVaultSec = document.getElementById('studio-vault-section');
-  if (studioVaultSec) studioVaultSec.classList.toggle('hidden', !isStudio);
   if (document.getElementById('studio-vault-cash')) document.getElementById('studio-vault-cash').textContent = formatIQD(cash);
   if (document.getElementById('studio-vault-usd')) document.getElementById('studio-vault-usd').textContent = `$${usd.toLocaleString('en-US')}`;
   if (document.getElementById('studio-vault-usd-100')) document.getElementById('studio-vault-usd-100').textContent = usdBreak.fullText;
@@ -2775,7 +3006,17 @@ function renderAll() {
   renderSupportSection();
   updateSubscriptionLockUI();
   updateCustomerDisplayScreen();
+  updateLiveSyncIndicator();
 }
+
+window.getCurrentActivePlan = getEffectivePlanMode;
+window.persistTenantData = () => saveTenantDb(true);
+window.renderAll = renderAll;
+window.showToast = showToast;
+window.lookupAndAddBarcodeToCart = lookupAndAddBarcodeToCart;
+window.calcSmartGold = calcSmartGold;
+window.updateScrapPreview = updateScrapPreview;
+window.updateCustomerDisplayScreen = updateCustomerDisplayScreen;
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -2786,7 +3027,13 @@ window.addEventListener('wheel', (e) => {
   if (e.ctrlKey || e.metaKey) e.preventDefault();
 }, { passive: false });
 
+window.addEventListener('touchmove', (e) => {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+
 window.addEventListener('gesturestart', (e) => e.preventDefault());
+window.addEventListener('gesturechange', (e) => e.preventDefault());
+window.addEventListener('gestureend', (e) => e.preventDefault());
 
 window.addEventListener('online', () => {
   flushLocalOfflineQueue();
@@ -2798,7 +3045,15 @@ window.addEventListener('online', () => {
   }
 });
 
+window.addEventListener('offline', () => {
+  updateLiveSyncIndicator();
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
+  if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
   const clockEl = document.getElementById('live-clock');
   if (clockEl) {
     setInterval(() => {
@@ -2808,6 +3063,28 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   if (navigator.onLine && typeof CORE.hydrateCloudConfigFromServer === 'function') {
     try { await CORE.hydrateCloudConfigFromServer(); } catch (_) {}
+  }
+
+  updateLiveSyncIndicator();
+
+  const showcaseRoute = parsePublicStorefrontRoute();
+  if (showcaseRoute && showcaseRoute.token) {
+    const decodedCode = typeof CORE.decodeCatalogRef === 'function'
+      ? CORE.decodeCatalogRef(showcaseRoute.token)
+      : String(showcaseRoute.token).toUpperCase();
+    publicStorefrontMode = true;
+    publicStorefrontView = showcaseRoute.view;
+    if (navigator.onLine && typeof CORE.pullTenantFromSupabase === 'function') {
+      try { await CORE.pullTenantFromSupabase(decodedCode); } catch (_) {}
+    }
+    loadTenantDb(decodedCode);
+    hideLoginScreen();
+    document.getElementById('app-header')?.classList.add('hidden');
+    document.getElementById('app-ticker')?.classList.add('hidden');
+    document.getElementById('app-main')?.classList.add('hidden');
+    openStorefrontView();
+    setTimeout(() => dismissSplashScreen(), 900);
+    return;
   }
 
   if (restoreAuthSessionIfValid()) {
@@ -2821,3 +3098,5 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   setTimeout(() => dismissSplashScreen(), 1800);
 });
+```
+--- END OF FILE app.js ---
