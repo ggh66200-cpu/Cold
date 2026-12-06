@@ -13,15 +13,19 @@ app = Flask(
 ALLOWED_STATIC_FILES = {
     "index.html",
     "admin.html",
+    "app.js",
     "aramky-core.js",
     "aramky-i18n.js",
+    "aramky-studio.js",
     "main.js",
     "sw.js",
     "icon.png",
+    "splash-aramky.png",
     "manifest.json",
 }
 
-SAFE_SHOWCASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,48}$")
+SAFE_SHOWCASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,128}$")
+SAFE_SHOWCASE_MODE_RE = re.compile(r"^(mark|3d)$", re.IGNORECASE)
 
 
 def _apply_security_headers(resp):
@@ -98,9 +102,20 @@ def admin_page():
 
 
 @app.route("/ARAMKY/<showcase_id>")
+@app.route("/aramky/<showcase_id>")
 def aramky_showcase_route(showcase_id):
     clean_id = (showcase_id or "").strip()
     if not SAFE_SHOWCASE_ID_RE.match(clean_id):
+        abort(404)
+    return _serve_html_file("index.html")
+
+
+@app.route("/ARAMKY/<mode>/<showcase_id>")
+@app.route("/aramky/<mode>/<showcase_id>")
+def aramky_showcase_mode_route(mode, showcase_id):
+    clean_mode = (mode or "").strip()
+    clean_id = (showcase_id or "").strip()
+    if not SAFE_SHOWCASE_MODE_RE.match(clean_mode) or not SAFE_SHOWCASE_ID_RE.match(clean_id):
         abort(404)
     return _serve_html_file("index.html")
 
@@ -150,6 +165,8 @@ def api_supabase_config():
 
 
 @app.route("/api/health", methods=["GET"])
+@app.route("/health", methods=["GET"])
+@app.route("/healthz", methods=["GET"])
 def api_health():
     env = _read_supabase_env()
     resp = make_response(jsonify({
