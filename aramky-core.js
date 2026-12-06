@@ -245,43 +245,72 @@
     return next;
   }
 
-  function getNextSequentialBarcode(prefix = 'QRK', tenantCode = '') {
+  function _scanMaxBarcodeSeq(cleanPrefix, cleanTenant, currentNum) {
+    let maxNum = Number(currentNum || 0);
+    const rx = new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`);
+    const checkCode = (raw) => {
+      const codeStr = String(raw || '').trim().toUpperCase();
+      const m = codeStr.match(rx);
+      if (m && m[1]) {
+        const parsed = parseInt(m[1], 10);
+        if (!Number.isNaN(parsed) && parsed > maxNum) maxNum = parsed;
+      }
+    };
+    const scanInventory = (inv) => {
+      if (!Array.isArray(inv)) return;
+      inv.forEach(item => {
+        if (!item) return;
+        checkCode(item.barcode_id || item.barcodeId || item.code);
+        if (Array.isArray(item.units)) {
+          item.units.forEach(u => u && checkCode(u.barcode || u.barcode_id));
+        }
+      });
+    };
+    try {
+      const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
+      if (tData && tData.inventory) scanInventory(tData.inventory);
+    } catch (_) {}
+    try {
+      if (global.localStorage) {
+        const rawApp = global.localStorage.getItem(`aramky_tenant_${cleanTenant}`);
+        if (rawApp) {
+          const parsedApp = JSON.parse(rawApp);
+          if (parsedApp && parsedApp.inventory) scanInventory(parsedApp.inventory);
+        }
+      }
+    } catch (_) {}
+    return maxNum;
+  }
+
+  function allocateSequentialBarcodes(count = 1, prefix = 'QRK', tenantCode = '') {
+    const qty = Math.max(1, Math.min(500, Math.floor(Number(count) || 1)));
     const cleanPrefix = String(prefix || 'QRK').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'QRK';
     const cleanTenant = String(tenantCode || getActiveSubscriberSession() || 'GLOBAL').trim().toUpperCase();
     const seqMap = readSecureStorage(KEYS.barcodeSequence, 'BARCODE_SEQ', {});
     const mapObj = (seqMap && typeof seqMap === 'object' && !Array.isArray(seqMap)) ? seqMap : {};
     const key = `${cleanTenant}::${cleanPrefix}`;
-    let currentNum = Number(mapObj[key] || 0);
+    const currentNum = _scanMaxBarcodeSeq(cleanPrefix, cleanTenant, Number(mapObj[key] || 0));
 
-    try {
-      const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
-      if (tData && Array.isArray(tData.inventory)) {
-        tData.inventory.forEach(item => {
-          const codeStr = String((item && (item.barcode_id || item.barcodeId || item.code)) || '').trim().toUpperCase();
-          const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
-          if (m && m[1]) {
-            const parsed = parseInt(m[1], 10);
-            if (!Number.isNaN(parsed) && parsed > currentNum) {
-              currentNum = parsed;
-            }
-          }
-        });
-      }
-    } catch (_) {}
-
-    const nextNum = currentNum + 1;
-    mapObj[key] = nextNum;
+    const codes = [];
+    for (let i = 1; i <= qty; i++) {
+      codes.push(`${cleanPrefix}-${String(currentNum + i).padStart(6, '0')}`);
+    }
+    const lastNum = currentNum + qty;
+    mapObj[key] = lastNum;
     writeSecureStorage(KEYS.barcodeSequence, mapObj, 'BARCODE_SEQ');
-    const formatted = `${cleanPrefix}-${String(nextNum).padStart(6, '0')}`;
     enqueueOfflineSyncTask({
       kind: 'barcode_seq',
       tenantCode: cleanTenant,
       prefix: cleanPrefix,
-      seq: nextNum,
-      barcode: formatted,
+      seq: lastNum,
+      barcode: codes[codes.length - 1],
       updatedAt: new Date().toISOString()
     });
-    return formatted;
+    return codes;
+  }
+
+  function getNextSequentialBarcode(prefix = 'QRK', tenantCode = '') {
+    return allocateSequentialBarcodes(1, prefix, tenantCode)[0];
   }
 
   function peekNextSequentialBarcode(prefix = 'QRK', tenantCode = '') {
@@ -1961,6 +1990,7 @@
     getContactConfig,
     saveContactConfig,
     getNextSequentialBarcode,
+    allocateSequentialBarcodes,
     peekNextSequentialBarcode,
     getOfflineSyncQueue,
     saveOfflineSyncQueue,
