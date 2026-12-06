@@ -1,5 +1,4 @@
 
---- START OF FILE app.js ---
 ```javascript
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
@@ -3098,5 +3097,4 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   setTimeout(() => dismissSplashScreen(), 1800);
 });
-```
---- END OF FILE app.js ---
+
