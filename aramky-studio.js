@@ -242,21 +242,43 @@
     const titleEl = global.document.getElementById('studio-glb-title');
     if (titleEl) titleEl.textContent = title || currentGlbModelUrl;
 
-    const hasModelViewer = Boolean(global.customElements && global.customElements.get('model-viewer'));
-    if (stage) {
-      if (hasModelViewer) {
-        stage.innerHTML = `
-          <model-viewer src="${currentGlbModelUrl}" alt="${String(title || '3D Gold Model').replace(/"/g, '&quot;')}" auto-rotate camera-controls style="width:100%;height:300px;background:#070a12;border-radius:16px;"></model-viewer>
+    const renderModelTag = () => {
+      if (!stage) return;
+      const safeAlt = String(title || '3D Gold Model').replace(/"/g, '&quot;');
+      stage.innerHTML = `
+        <model-viewer src="${currentGlbModelUrl}" alt="${safeAlt}" auto-rotate rotation-per-second="20deg" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.1" style="width:100%;height:340px;background:radial-gradient(circle at center,#161f32 0%,#070a12 100%);border-radius:16px;"></model-viewer>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <span class="text-[11px] text-slate-400">اسحب للتدوير أو قرّب باللمس / الماوس</span>
           <a href="${currentGlbModelUrl}" target="_blank" rel="noopener noreferrer" class="text-xs text-gold underline font-mono">فتح ملف .GLB مباشرة</a>
-        `;
-      } else {
-        stage.innerHTML = `
-          <div class="w-16 h-16 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-2xl text-gold"><i class="fa-solid fa-cube"></i></div>
-          <p class="text-xs text-slate-200 font-bold">ملف المجسم ثلاثي الأبعاد جاهز ومرتبط بـ studio-assets</p>
-          <p class="text-[11px] font-mono text-emerald-300 break-all max-w-full">${currentGlbModelUrl}</p>
-          <a href="${currentGlbModelUrl}" target="_blank" rel="noopener noreferrer" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl text-xs">تحميل / معاينة ملف .GLB</a>
-        `;
+        </div>
+      `;
+    };
+
+    const hasModelViewer = Boolean(global.customElements && global.customElements.get('model-viewer'));
+    if (hasModelViewer) {
+      renderModelTag();
+    } else if (global.customElements && typeof global.customElements.whenDefined === 'function') {
+      if (stage) {
+        stage.innerHTML = '<div class="text-xs text-gold py-10">جاري تحميل عارض المجسم ثلاثي الأبعاد...</div>';
       }
+      let settled = false;
+      global.customElements.whenDefined('model-viewer').then(() => {
+        if (!settled) { settled = true; renderModelTag(); }
+      }).catch(() => {});
+      setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          if (global.customElements.get('model-viewer')) {
+            renderModelTag();
+          } else if (stage) {
+            stage.innerHTML = `
+              <div class="w-16 h-16 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-2xl text-gold"><i class="fa-solid fa-cube"></i></div>
+              <p class="text-xs text-slate-200 font-bold">ملف المجسم ثلاثي الأبعاد جاهز</p>
+              <a href="${currentGlbModelUrl}" target="_blank" rel="noopener noreferrer" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl text-xs">تحميل / معاينة ملف .GLB</a>
+            `;
+          }
+        }
+      }, 2500);
     }
     if (modal) modal.classList.remove('hidden');
   }
