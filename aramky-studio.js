@@ -1,3 +1,4 @@
+/* === FILE: aramky-studio.js === */
 (function (global) {
   'use strict';
 
@@ -8,7 +9,7 @@
   let currentGlbModelUrl = '';
   let barcodeStream = null;
   let barcodeScanTimer = null;
-  let barcodeTargetMode = 'inventory'; // 'inventory' | 'pos'
+  let barcodeTargetMode = 'inventory';
 
   const sharedState = {
     weight: 0,
@@ -36,7 +37,7 @@
       return CORE.normalizePlanType(global.getCurrentActivePlan());
     }
     const td = global.tenantData || {};
-    return CORE.normalizePlanType(td.active_plan || 'mark');
+    return CORE.normalizePlanType(td.active_plan || (td.meta && td.meta.activeMode) || 'mark');
   }
 
   function isStudioEnabled() {
@@ -64,14 +65,15 @@
   }
 
   function getStoreWhatsappNumber() {
-    const fallbackWa = (CORE && typeof CORE.getContactConfig === 'function' && CORE.getContactConfig().supportWhatsapp) || '9647766083622';
-    if (!CORE) return fallbackWa;
+    if (!CORE) return '';
     const td = global.tenantData || {};
-    return (
+    const raw =
+      (td.storeSettings && td.storeSettings.phone) ||
+      (td.meta && (td.meta.whatsapp_number || td.meta.phone)) ||
       CORE.extractWhatsappNumber(td) ||
       CORE.extractWhatsappNumber(td.store) ||
-      fallbackWa
-    );
+      '';
+    return raw ? CORE.normalizeWhatsappNumber(raw) : '';
   }
 
   function encryptUserToken(rawCode) {
@@ -100,12 +102,17 @@
     return customDomain || 'aramky.com';
   }
 
+  function isRenderOrLocalHost(hostname) {
+    const h = String(hostname || '').trim().toLowerCase();
+    return !h || h.endsWith('.onrender.com') || h === 'localhost' || h === '127.0.0.1';
+  }
+
   function buildStorefrontLinkWithAramky(tenantCode, viewVariant) {
     const code = String(
       tenantCode ||
       global.activeTenantCode ||
       (CORE && CORE.getActiveSubscriberSession && CORE.getActiveSubscriberSession()) ||
-      'ARAMKY'
+      ''
     ).trim().toUpperCase();
     const encryptedUser = encryptUserToken(code);
     const domain = getAramkyBaseDomain();
@@ -113,24 +120,20 @@
       ? '3d'
       : 'mark';
 
-    if (global.location && /^https?:/i.test(global.location.protocol)) {
-      const url = new URL(global.location.href);
-      url.searchParams.set('aramky', encryptedUser);
-      url.searchParams.set('view', modeTag);
-      url.searchParams.delete('u');
-      url.searchParams.delete('store');
-      url.searchParams.delete('aramky_store');
-      url.searchParams.delete('brand_host');
-      return url.toString();
+    if (
+      global.location &&
+      /^https?:/i.test(global.location.protocol) &&
+      !isRenderOrLocalHost(global.location.hostname)
+    ) {
+      return `${global.location.origin}/ARAMKY/${modeTag}/${encodeURIComponent(encryptedUser)}`;
     }
 
-    return `https://${domain}/aramky/${modeTag}/${encodeURIComponent(encryptedUser)}`;
+    return `https://${domain}/ARAMKY/${modeTag}/${encodeURIComponent(encryptedUser)}`;
   }
 
   function buildItemWhatsappLink(item, priceIqd, priceUsd, viewVariant) {
-    const fallbackWa = (CORE && typeof CORE.getContactConfig === 'function' && CORE.getContactConfig().supportWhatsapp) || '9647766083622';
-    if (!CORE) return `https://wa.me/${fallbackWa}`;
     const waNumber = getStoreWhatsappNumber();
+    if (!CORE || !waNumber) return '';
     const safeItem = item || {};
     const iqdVal = Number(priceIqd || 0);
     const usdVal = Number(priceUsd || 0);
@@ -221,7 +224,7 @@
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-cube"></i> معاينة المجسم ثلاثي الأبعاد (.GLB)</h3>
             <p id="studio-glb-title" class="text-[11px] text-slate-400 font-mono">--</p>
           </div>
-          <button type="button" onclick="window.ARAMKY_STUDIO.close3dViewer()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+          <button type="button" onclick="window.ARAMKY_STUDIO.close3dViewer()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">إغلاق ✕</button>
         </div>
         <div id="studio-glb-stage" class="bg-slate-950 border border-gold/30 rounded-2xl p-4 min-h-[260px] flex flex-col items-center justify-center text-center space-y-3"></div>
       </div>
@@ -264,6 +267,12 @@
   }
 
   async function connectElectronicScale() {
+    if (!isStudioEnabled()) {
+      if (typeof global.showToast === 'function') {
+        global.showToast('الميزان الإلكتروني متاح حصراً في وضع Studio', 'warning');
+      }
+      return;
+    }
     if (!global.navigator || !global.navigator.serial) {
       const manualWeight = global.prompt ? global.prompt('أدخل وزن الميزان الإلكتروني بالغرام (مثال: 12.45):', String(scaleConnectedWeight || '')) : '';
       if (manualWeight !== null && manualWeight.trim() !== '') {
@@ -342,14 +351,14 @@
             <h3 class="text-base font-black text-gold"><i class="fa-solid fa-camera"></i> مسح الباركود بالكاميرا (Studio فقط)</h3>
             <p class="text-[11px] text-slate-400">متاح حصراً في وضع Studio</p>
           </div>
-          <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+          <button type="button" onclick="window.ARAMKY_STUDIO.stopCameraScanner()" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">إغلاق ✕</button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <label for="studio-camera-device-select" class="text-[11px] font-bold text-slate-300 shrink-0">الكاميرا:</label>
-          <select id="studio-camera-device-select" onchange="window.ARAMKY_STUDIO.switchCameraDevice(this.value)" class="flex-1 bg-slate-950 border border-gold/30 rounded-xl px-3 py-2 text-xs text-white outline-none">
-            <option value="">كاميرا الجهاز الافتراضية</option>
-          </select>
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-bold text-slate-300 block">اختيار الكاميرا:</span>
+          <div id="studio-camera-device-list" class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="window.ARAMKY_STUDIO.switchCameraDevice('')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">الكاميرا الافتراضية</button>
+          </div>
         </div>
 
         <div class="relative rounded-2xl overflow-hidden bg-black border border-gold/30 aspect-video flex items-center justify-center">
@@ -359,16 +368,16 @@
 
         <div class="flex items-center gap-2">
           <input id="studio-camera-manual-code" type="text" placeholder="أدخل أو امسح رمز الباركود (مثال: QRK-000001)..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-gold rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
-          <button type="button" onclick="window.ARAMKY_STUDIO.submitManualOrDetectedCode()" class="bg-emerald-500 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs shrink-0">
+          <button type="button" onclick="window.ARAMKY_STUDIO.submitManualOrDetectedCode()" class="bg-emerald-500 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs shrink-0 cursor-pointer">
             اعتماد الرمز
           </button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="window.ARAMKY_STUDIO.captureSnapshotToDoc()" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-3.5 py-2 rounded-xl text-xs">
+          <button type="button" onclick="window.ARAMKY_STUDIO.captureSnapshotToDoc()" class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
             <i class="fa-solid fa-image"></i> التقاط صورة توثيق
           </button>
-          <button type="button" onclick="window.ARAMKY_STUDIO.generateManualBarcode()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl text-xs">
+          <button type="button" onclick="window.ARAMKY_STUDIO.generateManualBarcode()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
             <i class="fa-solid fa-barcode"></i> توليد تسلسلي QRK
           </button>
         </div>
@@ -471,20 +480,15 @@
     if (modal) modal.classList.add('hidden');
   }
 
-  async function populateCameraDeviceList(activeDeviceId = '') {
-    if (!global.document || !global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.enumerateDevices) {
-      return;
-    }
-    const select = global.document.getElementById('studio-camera-device-select');
-    if (!select) return;
-    try {
-      const devices = await global.navigator.mediaDevices.enumerateDevices();
-      const cams = devices.filter(d => d && d.kind === 'videoinput');
-      if (!cams.length) return;
-      select.innerHTML = cams.map((cam, i) => {
-        const label = cam.label || (i === 0 ? 'كاميرا الجهاز' : `كاميرا مربوطة / خارجية #${i + 1}`);
-        const selected = activeDeviceId && cam.deviceId === activeDeviceId ? 'selected' : '';
-        return `<option value="${String(cam.deviceId || '').replace(/"/g, '&quot;')}" ${selected}>${label}</option>`;
+  async function populateCameraDeviceL
+    ;
+      listContainer.innerHTML = cams.map((cam, i) => {
+        const label = cam.label || (i === 0 ? 'كاميرا الجهاز' : `كاميرا #${i + 1}`);
+        const isActive = activeDeviceId && cam.deviceId === activeDeviceId;
+        const cls = isActive
+          ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] cursor-pointer'
+          : 'bg-slate-950 text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer';
+        return `<button type="button" onclick="window.ARAMKY_STUDIO.switchCameraDevice('${String(cam.deviceId || '').replace(/'/g, "\\'")}')" class="${cls}">${String(label).replace(/</g, '&lt;')}</button>`;
       }).join('');
     } catch (_) {}
   }
