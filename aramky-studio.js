@@ -1,4 +1,4 @@
-/* === FILE: aramky-studio.js === */
+
 (function (global) {
   'use strict';
 
