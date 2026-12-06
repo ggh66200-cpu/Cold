@@ -10,7 +10,7 @@ function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    title: 'ARAMKY Gold OS v30 | نظام إدارة صياغة الذهب',
+    title: 'ARAMKY Gold OS v31 | نظام إدارة صياغة الذهب',
     icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#070A12',
     autoHideMenuBar: true,
