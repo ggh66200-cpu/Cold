@@ -480,8 +480,16 @@
     if (modal) modal.classList.add('hidden');
   }
 
-  async function populateCameraDeviceL
-    ;
+  async function populateCameraDeviceList(activeDeviceId = '') {
+    if (!global.document || !global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.enumerateDevices) {
+      return;
+    }
+    const listContainer = global.document.getElementById('studio-camera-device-list');
+    if (!listContainer) return;
+    try {
+      const devices = await global.navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d && d.kind === 'videoinput');
+      if (!cams.length) return;
       listContainer.innerHTML = cams.map((cam, i) => {
         const label = cam.label || (i === 0 ? 'كاميرا الجهاز' : `كاميرا #${i + 1}`);
         const isActive = activeDeviceId && cam.deviceId === activeDeviceId;
