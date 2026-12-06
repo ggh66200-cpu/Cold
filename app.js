@@ -1,4 +1,4 @@
-```javascript
+
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
 const STUDIO = window.ARAMKY_STUDIO || {};
@@ -3481,4 +3481,3 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   setTimeout(() => dismissSplashScreen(), 1800);
 });
-```
