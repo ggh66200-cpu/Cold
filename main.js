@@ -1,4 +1,4 @@
-/* ARAMKY Gold OS v28.3 - Electron Desktop Entry (main.js) */
+
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 
@@ -10,7 +10,7 @@ function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    title: 'ARAMKY Gold OS v28.3 | نظام إدارة صياغة الذهب',
+    title: 'ARAMKY Gold OS v30 | نظام إدارة صياغة الذهب',
     icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#070A12',
     autoHideMenuBar: true,
