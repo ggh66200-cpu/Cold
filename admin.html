@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#070a12" />
   <title>لوحة إدارة المشتركين والربط السحابي — ARAMKY GOLD OS</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <script>
@@ -28,7 +29,7 @@
     };
   </script>
   <style>
-    html, body { max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
+    html, body { max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; overscroll-behavior: none; }
     body {
       background:
         radial-gradient(circle at 88% 4%, rgba(212, 175, 55, 0.16), transparent 36%),
@@ -105,7 +106,6 @@
 
   <div id="admin-toast-host"></div>
 
-  <!-- نافذة فحص ومعاينة بيانات الحساب و Payload -->
   <div id="subscriber-inspect-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
     <div class="glass-card w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-6 border border-gold/40 space-y-4">
       <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
@@ -141,13 +141,12 @@
     </div>
   </div>
 
-  <!-- بوابة تسجيل الدخول -->
   <div id="admin-login-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbg/95 backdrop-blur-lg">
     <div class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 border border-gold/40">
       <div class="text-center space-y-2">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-3xl text-gold shadow-inner">🛡️</div>
         <h1 class="text-2xl font-black gold-gradient-text">بوابة إدارة النظام المركزي</h1>
-        <p class="text-xs text-slate-400 leading-relaxed">ARAMKY | أرامكي للحلول الرقمية — فرع نواة الذهب</p>
+        <p class="text-xs text-slate-400 leading-relaxed">ARAMKY Gold OS — دخول الإدارة المعتمد</p>
       </div>
       <form id="admin-login-form" class="space-y-3.5 text-xs">
         <div>
@@ -172,14 +171,12 @@
     </div>
   </div>
 
-  <!-- مساحة العمل الرئيسية -->
   <div id="admin-workspace" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5">
 
-    <!-- الهيدر الفخم -->
     <header class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3.5 min-w-0">
-          <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-13 h-13 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain border border-gold/45 bg-darkbg shrink-0 p-1" />
+          <img id="admin-brand-logo" src="./icon.png" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" alt="ARAMKY" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain border border-gold/45 bg-darkbg shrink-0 p-1" />
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg sm:text-2xl font-black gold-gradient-text">لوحة إدارة المشتركين والربط السحابي</h1>
@@ -206,7 +203,6 @@
         </div>
       </div>
 
-      <!-- شريط التنقل السريع المرتب -->
       <nav aria-label="أقسام لوحة التحكم" class="flex items-center gap-2 overflow-x-auto pb-1 pt-1 border-t border-slate-800/80 text-xs">
         <button type="button" id="nav-tab-all" onclick="switchAdminSection('all')" class="nav-pill active px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
           ✦ عرض شامل
@@ -226,7 +222,6 @@
       </nav>
     </header>
 
-    <!-- الإحصائيات السريعة -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="glass-card rounded-2xl p-4 space-y-1">
         <span class="text-[11px] text-slate-400 font-bold">إجمالي المشتركين</span>
@@ -246,7 +241,6 @@
       </div>
     </section>
 
-    <!-- قسم إضافة/تعديل المشترك والربط السحابي -->
     <section id="restricted-admin-controls" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div id="section-manage-subscriber" class="lg:col-span-6 luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/80 pb-3">
@@ -293,8 +287,8 @@
               <input id="sub-phone" type="text" placeholder="07XXXXXXXXX" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2.5 font-mono outline-none text-white" />
             </div>
             <div>
-              <label class="block text-slate-300 font-bold mb-1">واتساب المحل (دولي)</label>
-              <input id="sub-whatsapp" type="text" placeholder="9647XXXXXXXXX" class="w-full bg-darkbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
+              <label class="block text-slate-300 font-bold mb-1">واتساب المحل (اختياري)</label>
+              <input id="sub-whatsapp" type="text" placeholder="اتركه فارغاً إن لم يُضف" class="w-full bg-darkbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
             </div>
             <div>
               <label class="block text-slate-300 font-bold mb-1">كلمة مرور الحساب</label>
@@ -373,16 +367,16 @@
         <form id="contact-config-form" class="bg-darkbg/95 border border-gold/30 rounded-2xl p-3.5 space-y-3 text-xs">
           <div class="flex items-center justify-between">
             <span class="font-black text-gold">تعديل رقم الدعم وحساب الماستر في النظام:</span>
-            <span class="text-[10px] font-mono text-slate-400">07766083622 • 910400201646</span>
+            <span id="admin-contact-hint" class="text-[10px] font-mono text-slate-400">--</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-emerald-300 font-bold mb-1">رقم الدعم الفني</label>
-              <input id="cfg-support-phone" type="tel" placeholder="07766083622" class="w-full bg-cardbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
+              <input id="cfg-support-phone" type="tel" placeholder="أدخل رقم الدعم" class="w-full bg-cardbg border border-emerald-500/40 focus:border-emerald-400 rounded-xl px-3 py-2.5 font-mono text-emerald-300 outline-none" />
             </div>
             <div>
               <label class="block text-amber-300 font-bold mb-1">رقم / حساب الماستر</label>
-              <input id="cfg-master-card" type="text" placeholder="910400201646" class="w-full bg-cardbg border border-gold/40 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-gold outline-none" />
+              <input id="cfg-master-card" type="text" placeholder="أدخل رقم حساب الماستر" class="w-full bg-cardbg border border-gold/40 focus:border-gold rounded-xl px-3 py-2.5 font-mono text-gold outline-none" />
             </div>
           </div>
           <div class="flex items-center justify-end gap-2">
@@ -440,7 +434,6 @@
       </div>
     </section>
 
-    <!-- قائمة حسابات المشتركين مع فلاتر عرض فخمة -->
     <section id="section-subscribers-list" class="luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
         <div>
@@ -478,7 +471,6 @@
       </div>
     </section>
 
-    <!-- رسائل الدعم وإيصالات التجديد -->
     <section id="section-tickets" class="luxury-panel rounded-3xl p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
         <div>
@@ -624,9 +616,11 @@
     }
 
     function normalizeWhatsappDigits(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return '';
       return CORE && typeof CORE.normalizeWhatsappNumber === 'function'
-        ? CORE.normalizeWhatsappNumber(val)
-        : String(val || '').replace(/\D+/g, '');
+        ? CORE.normalizeWhatsappNumber(clean)
+        : clean.replace(/\D+/g, '');
     }
 
     function cycleAdminLanguage() {
@@ -892,19 +886,21 @@
     function loadContactConfigForm() {
       const cfg = CORE && typeof CORE.getContactConfig === 'function'
         ? CORE.getContactConfig()
-        : { supportPhone: '07766083622', masterCardNumber: '910400201646' };
+        : { supportPhone: '', masterCardNumber: '' };
       const spInp = document.getElementById('cfg-support-phone');
       const mcInp = document.getElementById('cfg-master-card');
-      if (spInp) spInp.value = cfg.supportPhone || '07766083622';
-      if (mcInp) mcInp.value = cfg.masterCardNumber || '910400201646';
+      const hint = document.getElementById('admin-contact-hint');
+      if (spInp) spInp.value = cfg.supportPhone || '';
+      if (mcInp) mcInp.value = cfg.masterCardNumber || '';
+      if (hint) hint.textContent = cfg.supportPhone && cfg.masterCardNumber ? `${cfg.supportPhone} • ${cfg.masterCardNumber}` : '--';
     }
 
     function resetDefaultContactConfig() {
       if (!hasPrivilegedAdminAccess() || !CORE || typeof CORE.saveContactConfig !== 'function') return;
       const def = CORE.saveContactConfig({
-        supportPhone: '07766083622',
-        supportWhatsapp: '9647766083622',
-        masterCardNumber: '910400201646'
+        supportPhone: CORE.DEFAULT_SUPPORT_PHONE,
+        supportWhatsapp: CORE.DEFAULT_SUPPORT_WHATSAPP,
+        masterCardNumber: CORE.DEFAULT_MASTER_CARD_NUMBER
       });
       loadContactConfigForm();
       broadcastSyncEvent('contact_config_updated');
@@ -955,12 +951,15 @@
       const nextStore = Object.assign({}, base.store || {}, patchData.store || {});
       if (!patchData.store?.name && base.store?.name) nextStore.name = base.store.name;
       if (!patchData.store?.phone && base.store?.phone) nextStore.phone = base.store.phone;
-      if (!patchData.store?.whatsapp_number && base.store?.whatsapp_number) nextStore.whatsapp_number = base.store.whatsapp_number;
+      if (patchData.store?.whatsapp_number === undefined && base.store?.whatsapp_number) {
+        nextStore.whatsapp_number = base.store.whatsapp_number;
+      }
 
       const merged = Object.assign({}, base, patchData, {
         code,
         phone: patchData.phone || base.phone || '',
-        whatsapp_number: patchData.whatsapp_number || base.whatsapp_number || '',
+        whatsapp_number: patchData.whatsapp_number !== undefined ? patchData.whatsapp_number : (base.whatsapp_number || ''),
+        pass: patchData.pass || base.pass || '',
         expiryDate: patchData.expiryDate || base.expiryDate || patchData.expiry || base.expiry || '',
         expiry: patchData.expiry || patchData.expiryDate || base.expiry || base.expiryDate || '',
         store: nextStore
@@ -983,17 +982,21 @@
       const stamp = subscriber.updatedAt || new Date().toISOString();
       const activePlan = CORE.normalizePlanType(subscriber.active_plan || subscriber.activePlan || 'mark');
       const canSwitch = Boolean(subscriber.can_switch !== undefined ? subscriber.can_switch : subscriber.canSwitch);
-      const waNum = normalizeWhatsappDigits(subscriber.whatsapp_number || subscriber.phone || '');
-      const phoneNum = normalizePhoneDigits(subscriber.phone || waNum);
+      const waNum = subscriber.whatsapp_number ? normalizeWhatsappDigits(subscriber.whatsapp_number) : '';
+      const phoneNum = normalizePhoneDigits(subscriber.phone || '');
 
       const tenantKey = CORE.getTenantDataKey(code);
       const existingTenant = CORE.readSecureStorage(tenantKey, `TENANT_${code}`, {});
+      const subPass = String(subscriber.pass || existingTenant?.pass || '').trim();
+
       const updatedTenant = mergePreserveExistingTenant(existingTenant, {
         code,
         phone: phoneNum,
         whatsapp_number: waNum,
+        pass: subPass,
         active_plan: activePlan,
         can_switch: canSwitch,
+        disabled: Boolean(subscriber.disabled),
         status: nextStatus,
         planType: subscriber.planType || existingTenant?.planType || 'monthly',
         expiryDate: subscriber.expiresAt || existingTenant?.expiryDate || computeExpiryDateByPlan('monthly'),
@@ -1013,6 +1016,7 @@
           await CORE.syncSubscriberToSupabase(Object.assign({}, subscriber, {
             phone: phoneNum,
             whatsapp_number: waNum,
+            pass: subPass,
             active_plan: activePlan,
             can_switch: canSwitch,
             status: nextStatus
@@ -1046,7 +1050,7 @@
       const name = document.getElementById('sub-name').value.trim();
       const phone = normalizePhoneDigits(document.getElementById('sub-phone').value.trim());
       const rawWa = document.getElementById('sub-whatsapp').value.trim();
-      const whatsapp_number = normalizeWhatsappDigits(rawWa || phone);
+      const whatsapp_number = rawWa ? normalizeWhatsappDigits(rawWa) : '';
       const pass = document.getElementById('sub-pass').value.trim();
       const active_plan = CORE.normalizePlanType(document.getElementById('sub-active-plan').value || 'mark');
       const can_switch = Boolean(document.getElementById('sub-can-switch')?.checked);
@@ -1072,7 +1076,7 @@
         code,
         name: name || prevRecord.name || code,
         phone: phone || prevRecord.phone || '',
-        whatsapp_number: whatsapp_number || prevRecord.whatsapp_number || '',
+        whatsapp_number: rawWa ? whatsapp_number : (prevRecord.whatsapp_number || ''),
         active_plan,
         can_switch,
         pass: pass || prevRecord.pass || '1234',
@@ -1094,7 +1098,7 @@
       await pushSubscriberStateToCloud(record);
       renderSubscribersTable();
       resetSubscriberForm();
-      showAdminToast('تم حفظ بيانات المشترك والباقة والواتساب ودمجها بأمان', 'success');
+      showAdminToast('تم حفظ بيانات المشترك والباقة ومزامنتها بأمان', 'success');
     });
 
     function editSubscriberRow(idx) {
@@ -1403,7 +1407,7 @@
             ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">✕ مرفوض</span>'
             : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[10px]">بانتظار المراجعة</span>');
 
-        const safeImageUrl = escapeHtml(String(t.image || '').replace(/'/g, ''));
+        const safeImageUrl = escapeHtml(String(t.image || t.receipt || '').replace(/'/g, ''));
 
         return `
           <div class="bg-darkbg border border-slate-800 p-4 rounded-2xl space-y-2.5">
@@ -1419,7 +1423,7 @@
             </div>
             ${t.ref ? `<div class="text-emerald-400 font-mono">المرجع: ${escapeHtml(t.ref)}</div>` : ''}
             ${t.msg || t.message ? `<p class="text-slate-200">${escapeHtml(t.msg || t.message)}</p>` : ''}
-            ${t.image ? `<img src="${safeImageUrl}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${safeImageUrl}', 'مرفق تحويل الاشتراك')" class="w-28 h-28 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
+            ${safeImageUrl ? `<img src="${safeImageUrl}" onerror="window.ARAMKY_CORE && window.ARAMKY_CORE.applyImageFallback(this, 'logo')" onclick="window.ARAMKY_CORE && window.ARAMKY_CORE.openLightbox('${safeImageUrl}', 'مرفق تحويل الاشتراك')" class="w-28 h-28 rounded-xl object-contain border border-gold/40 cursor-pointer bg-slate-950">` : ''}
             ${t.adminReason ? `<div class="text-xs font-bold ${status === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">الرسالة المرسلة للمستخدم: ${escapeHtml(t.adminReason)}</div>` : ''}
             <div class="pt-2 border-t border-slate-800/80 space-y-2">
               <div class="flex items-center gap-2">
@@ -1537,6 +1541,9 @@
 
     (async function initAdminPage() {
       try {
+        if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
         ensureBridgeChannel();
         if (I18N && typeof I18N.applyLanguageToDom === 'function') {
           I18N.applyLanguageToDom(I18N.getLanguage());
