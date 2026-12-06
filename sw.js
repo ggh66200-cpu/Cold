@@ -13,6 +13,8 @@ const ASSETS = [
   "./icon.png"
 ];
 
+const ASSET_NAMES = new Set(ASSETS.map((p) => p.replace(/^\.\//, "")).filter(Boolean));
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -74,6 +76,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const baseName = url.pathname.split("/").pop() || "";
+
   event.respondWith(
     fetch(new Request(event.request, { cache: "no-store" }))
       .then((res) => {
@@ -86,6 +90,9 @@ self.addEventListener("fetch", (event) => {
       .catch(() =>
         caches.match(event.request).then((cached) => {
           if (cached) return cached;
+          if (baseName && ASSET_NAMES.has(baseName)) {
+            return caches.match(`./${baseName}`);
+          }
           if (url.pathname.endsWith("/splash-aramky.png")) {
             return caches.match("./splash-aramky.png").then((sp) => sp || caches.match("./icon.png"));
           }
