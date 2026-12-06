@@ -1,6 +1,5 @@
 /* ============================================================================
  * ARAMKY Gold OS — Unified Application Logic (app.js)
- * Integrated with aramky-core.js, aramky-i18n.js & aramky-studio.js
  * ============================================================================ */
 
 const CORE = window.ARAMKY_CORE || {};
@@ -21,9 +20,9 @@ const STORAGE_KEY_SESSION = "aramky_gold_os_session_v1";
 
 const DEFAULT_STATE = {
   lang: "ar",
-  edition: "mark", // "mark" | "studio"
-  authTab: "login", // "login" | "register"
-  paymentMode: "CASH", // "CASH" | "ELECTRONIC" | "DEBT"
+  edition: "mark",
+  authTab: "login",
+  paymentMode: "CASH",
   shop: {
     name: "صياغة الكاظمية للذهب",
     address: "بغداد — الكاظمية، قرب الصحن الشريف",
@@ -80,9 +79,6 @@ const DEFAULT_STATE = {
 };
 
 function cloneDefaultState() {
-  if (typeof structuredClone === "function") {
-    return structuredClone(DEFAULT_STATE);
-  }
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
 
@@ -123,13 +119,19 @@ function loadInitialState() {
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(appState));
+  } catch (err) {
+    console.error("Failed to save state:", err);
+    showToast("تعذر الحفظ المحلي — تحقق من مساحة التخزين", "error");
+  }
+
+  try {
     if (typeof CORE.syncState === "function") {
       CORE.syncState(appState);
     } else if (typeof CORE.saveTenantData === "function" && currentUser?.id) {
       CORE.saveTenantData(currentUser.id, appState);
     }
   } catch (err) {
-    console.error("Failed to save state:", err);
+    console.error("Failed to sync with CORE:", err);
   }
 }
 
@@ -144,10 +146,14 @@ function loadSession() {
 
 function saveSession(user) {
   currentUser = user;
-  if (user) {
-    localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
-  } else {
-    localStorage.removeItem(STORAGE_KEY_SESSION);
+  try {
+    if (user) {
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+    }
+  } catch (err) {
+    console.error("Failed to save session:", err);
   }
 }
 
@@ -726,8 +732,17 @@ function printInvoiceReceipt(invoice) {
     </div>
   `;
   area.classList.remove("hidden");
-  window.print();
-  setTimeout(() => area.classList.add("hidden"), 500);
+
+  const hideAfterPrint = () => {
+    area.classList.add("hidden");
+    window.removeEventListener("afterprint", hideAfterPrint);
+  };
+  window.addEventListener("afterprint", hideAfterPrint);
+
+  requestAnimationFrame(() => {
+    window.print();
+    setTimeout(hideAfterPrint, 1200);
+  });
 }
 
 function calculateScrapPreview() {
@@ -1124,7 +1139,7 @@ function exportInvoicesCSV() {
     [
       inv.id,
       inv.createdAt,
-      `"${inv.customerName}"`,
+      `"${String(inv.customerName || "").replace(/"/g, '""')}"`,
       inv.totalWeight,
       inv.grandTotalIqd,
       inv.bills100,
