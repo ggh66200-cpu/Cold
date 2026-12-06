@@ -1,4 +1,3 @@
-
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
 const STUDIO = window.ARAMKY_STUDIO || {};
@@ -25,6 +24,7 @@ const DEFAULT_STORE_SETTINGS = {
 };
 
 let currentTenant = '';
+let activeMainTab = 'dashboard';
 let isAuthenticatedUser = false;
 let publicStorefrontMode = false;
 let publicStorefrontView = 'mark';
@@ -767,6 +767,7 @@ function dismissSplashScreen() {
 }
 
 function switchTab(tabName) {
+  activeMainTab = tabName || 'dashboard';
   const tabs = ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
   tabs.forEach((t) => {
     const view = document.getElementById(`view-${t}`);
@@ -1960,7 +1961,7 @@ function renderInventoryTable() {
     return `
       <div class="bg-darkbg/95 border border-gold/30 rounded-2xl p-4 space-y-3 shadow-lg flex flex-col justify-between min-w-0">
         <div class="flex items-start gap-3">
-          <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" class="w-16 h-16 rounded-xl object-cover border border-gold/40 bg-cardbg shrink-0">
+          <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-16 h-16 rounded-xl object-cover border border-gold/40 bg-cardbg shrink-0">
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-1">
               <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
@@ -2156,9 +2157,10 @@ function handleStoreLogoUpload(ev) {
   const file = ev.target?.files?.[0];
   if (!file) return;
   const r = new FileReader();
-  r.onload = (e) => {
-    const url = String(e.target?.result || '');
-    if (!url) return;
+  r.onload = async (e) => {
+    const raw = String(e.target?.result || '');
+    if (!raw) return;
+    const url = await compressImageDataUrl(raw, 420, 0.8);
     tenantDb.storeSettings.logo = url;
     const prev = document.getElementById('settings-logo-preview');
     if (prev) prev.src = url;
@@ -2170,9 +2172,10 @@ function handleStoreCoverUpload(ev) {
   const file = ev.target?.files?.[0];
   if (!file) return;
   const r = new FileReader();
-  r.onload = (e) => {
-    const url = String(e.target?.result || '');
-    if (!url) return;
+  r.onload = async (e) => {
+    const raw = String(e.target?.result || '');
+    if (!raw) return;
+    const url = await compressImageDataUrl(raw, 1000, 0.78);
     tenantDb.storeSettings.cover = url;
     const prev = document.getElementById('settings-cover-preview');
     if (prev) prev.src = url;
@@ -2301,7 +2304,7 @@ function renderStorefrontItems() {
       : '';
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-3 cursor-pointer transition shadow-lg">
-        <div class="relative">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" class="w-full h-40 object-cover rounded-xl bg-cardbg"></div>
+        <div class="relative">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-40 object-cover rounded-xl bg-cardbg"></div>
         <div class="flex items-center justify-between gap-2">
           <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
           <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.karat || '21')}K</span>
@@ -3378,11 +3381,18 @@ function renderAll() {
   if (document.getElementById('ticker-g9')) document.getElementById('ticker-g9').textContent = Number(p.m9 || DEFAULT_PRICES.m9).toLocaleString('en-US');
   if (document.getElementById('current-usd-rate')) document.getElementById('current-usd-rate').textContent = Number(p.usd || DEFAULT_PRICES.usd).toLocaleString('en-US');
 
-  renderInventoryTable();
-  renderDebtsSection();
-  renderMithqalMakingAudit();
-  filterLogs();
-  renderSupportSection();
+  if (activeMainTab === 'inventory') {
+    renderInventoryTable();
+  } else if (activeMainTab === 'debts') {
+    renderDebtsSection();
+  } else if (activeMainTab === 'logs') {
+    renderMithqalMakingAudit();
+    filterLogs();
+  } else if (activeMainTab === 'support') {
+    renderSupportSection();
+  } else if (activeMainTab === 'store-settings') {
+    populateStoreSettingsForm();
+  }
   updateSubscriptionLockUI();
   updateCustomerDisplayScreen();
   updateLiveSyncIndicator();
