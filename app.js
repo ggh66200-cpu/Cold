@@ -2337,14 +2337,26 @@ function openStorefrontItemDetails(idx) {
   if (document.getElementById('sf-modal-title')) document.getElementById('sf-modal-title').textContent = item.name || '--';
   const gallery = document.getElementById('sf-modal-gallery');
   if (gallery) {
-    const imgs = Array.isArray(item.images) && item.images.length ? item.images : ['./icon.png'];
-    gallery.innerHTML = imgs.map((src) => `<img src="${escapeHtml(src)}" onerror="handleBrandImageError(this)" class="w-full h-28 object-cover rounded-xl border border-gold/30">`).join('');
+    const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.doc_image_url ? [item.doc_image_url] : ['./icon.png']);
+    const mainSrc = imgs[0];
+    const thumbsHtml = imgs.length > 1
+      ? `<div class="flex items-center gap-2 overflow-x-auto pb-1">${imgs.map((src, i) => `<button type="button" onclick="setStorefrontMainImg('${escapeHtml(src)}')" class="w-16 h-16 rounded-xl overflow-hidden border ${i === 0 ? 'border-gold' : 'border-slate-700'} bg-darkbg shrink-0 cursor-pointer"><img src="${escapeHtml(src)}" onerror="handleBrandImageError(this)" class="w-full h-full object-contain"></button>`).join('')}</div>`
+      : '';
+    gallery.innerHTML = `
+      <div class="relative w-full bg-[#04060c] rounded-2xl border border-gold/40 overflow-hidden flex items-center justify-center p-2">
+        <img id="sf-modal-main-img" src="${escapeHtml(mainSrc)}" onclick="openFullImageZoom(this.src)" onerror="handleBrandImageError(this)" class="w-full max-h-[58vh] object-contain rounded-xl cursor-zoom-in">
+        <button type="button" onclick="openFullImageZoom(document.getElementById('sf-modal-main-img')?.src)" class="absolute bottom-3 left-3 bg-black/75 border border-gold/50 text-gold text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+          <i class="fa-solid fa-expand"></i> تكبير كاملة
+        </button>
+      </div>
+      ${thumbsHtml}
+    `;
   }
-  const allow3d = Boolean(item.model_3d_url);
+  const allow3d = Boolean(item.model_3d_url) || getEffectivePlanMode() === 'studio';
   const slot3d = document.getElementById('sf-modal-3d-slot');
   if (slot3d) {
-    slot3d.innerHTML = (allow3d && item.model_3d_url)
-      ? `<button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(item.model_3d_url)}', '${escapeHtml(item.name)}')" class="w-full bg-blue-600/20 border border-blue-400/50 text-blue-200 py-2.5 rounded-xl font-bold cursor-pointer">عرض المجسم ثلاثي الأبعاد (.GLB)</button>`
+    slot3d.innerHTML = allow3d
+      ? `<button type="button" onclick="openItem3dShowcase(${idx})" class="w-full bg-blue-600/20 border border-blue-400/50 text-blue-200 py-2.5 rounded-xl font-bold cursor-pointer"><i class="fa-solid fa-cube"></i> معاينة ثلاثية الأبعاد (3D)</button>`
       : '';
   }
   const specs = document.getElementById('sf-modal-specs');
@@ -3631,3 +3643,143 @@ function openStudioLabelPrinter() {
   openItemLabelModal(0);
 }
 window.openStudioLabelPrinter = openStudioLabelPrinter;
+
+function setStorefrontMainImg(src) {
+  const el = document.getElementById('sf-modal-main-img');
+  if (el && src) el.src = src;
+}
+
+function openFullImageZoom(src) {
+  if (!src) return;
+  if (typeof CORE?.openLightbox === 'function') {
+    CORE.openLightbox(src, '');
+    return;
+  }
+  window.open(src, '_blank');
+}
+
+let __pubMarketCache = [];
+let __pubSelectedJeweler = 'ALL';
+
+async function openPublicMarketplace() {
+  const modal = document.getElementById('public-marketplace-modal');
+  const statusEl = document.getElementById('pub-mkt-status');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  if (statusEl) statusEl.textContent = 'جاري تحميل المعارض والقطع...';
+
+  try {
+    if (typeof CORE?.hydrateCloudConfigFromServer === 'function') {
+      await CORE.hydrateCloudConfigFromServer();
+    }
+    let subs = typeof CORE?.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
+    if (typeof CORE?.pullSubscribersFromSupabase === 'function' && navigator.onLine) {
+      const cloudSubs = await CORE.pullSubscribersFromSupabase().catch(() => null);
+      if (Array.isArray(cloudSubs) && cloudSubs.length) subs = cloudSubs;
+    }
+    const stores = [];
+    for (const sub of (subs || []).slice(0, 30)) {
+      const code = String(sub.code || sub.tenant_code || '').trim().toUpperCase();
+      if (!code) continue;
+      let data = null;
+      if (typeof CORE?.pullTenantFromSupabase === 'function' && navigator.onLine) {
+        try { data = await CORE.pullTenantFromSupabase(code); } catch (_) {}
+      }
+      if (!data) {
+        try {
+          const raw = localStorage.getItem('aramky_tenant_' + code);
+          if (raw) data = JSON.parse(raw);
+        } catch (_) {}
+      }
+      if (data && Array.isArray(data.inventory)) {
+        const storeName = data.storeSettings?.name || sub.storeName || code;
+        const published = data.inventory.filter((it) => it && it.publish !== false);
+        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', items: published });
+      }
+    }
+    __pubMarketCache = stores;
+    __pubSelectedJeweler = 'ALL';
+    renderPublicMarketplace();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'تعذر تحميل المعارض حالياً، تأكد من الاتصال بالإنترنت.';
+  }
+}
+
+function closePublicMarketplace() {
+  document.getElementById('public-marketplace-modal')?.classList.add('hidden');
+}
+
+function selectPublicJeweler(code) {
+  __pubSelectedJeweler = code || 'ALL';
+  renderPublicMarketplace();
+}
+
+function renderPublicMarketplace() {
+  const jQuery = String(document.getElementById('pub-mkt-search-jeweler')?.value || '').trim().toLowerCase();
+  const iQuery = String(document.getElementById('pub-mkt-search-item')?.value || '').trim().toLowerCase();
+  const bar = document.getElementById('pub-mkt-jewelers-bar');
+  const grid = document.getElementById('pub-mkt-items-grid');
+  const statusEl = document.getElementById('pub-mkt-status');
+
+  const matchingStores = __pubMarketCache.filter((s) =>
+    !jQuery || s.storeName.toLowerCase().includes(jQuery) || s.code.toLowerCase().includes(jQuery)
+  );
+
+  if (bar) {
+    bar.innerHTML = [
+      `<button type="button" onclick="selectPublicJeweler('ALL')" class="${__pubSelectedJeweler === 'ALL' ? 'bg-gold text-darkbg' : 'bg-cardbg text-gold border border-gold/40'} px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap shrink-0 cursor-pointer">كل الصاغة (${matchingStores.length})</button>`,
+      ...matchingStores.map((s) => `<button type="button" onclick="selectPublicJeweler('${escapeHtml(s.code)}')" class="${__pubSelectedJeweler === s.code ? 'bg-gold text-darkbg' : 'bg-cardbg text-slate-200 border border-slate-700'} px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">${escapeHtml(s.storeName)} (${s.items.length})</button>`)
+    ].join('');
+  }
+
+  const allCards = [];
+  matchingStores.forEach((s) => {
+    if (__pubSelectedJeweler !== 'ALL' && s.code !== __pubSelectedJeweler) return;
+    s.items.forEach((it) => {
+      const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''}`.toLowerCase();
+      if (iQuery && !hay.includes(iQuery)) return;
+      const thumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+      allCards.push(`
+        <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 space-y-3 flex flex-col justify-between">
+          <div class="bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-2 cursor-zoom-in" onclick="openFullImageZoom('${escapeHtml(thumb)}')">
+            <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" class="w-full h-56 object-contain">
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-gold text-sm truncate">${escapeHtml(it.name || 'قطعة ذهب')}</strong>
+              <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(it.karat || '21')}K</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-300">
+              <span>الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong></span>
+              <span>${Number(it.weight || 0)} غرام</span>
+            </div>
+          </div>
+        </div>
+      `);
+    });
+  });
+
+  if (statusEl) statusEl.textContent = `المتاح: ${allCards.length} قطعة`;
+  if (grid) {
+    grid.innerHTML = allCards.length
+      ? allCards.join('')
+      : '<div class="col-span-full text-center text-slate-400 text-xs py-10">لا توجد قطع مطابقة للبحث حالياً.</div>';
+  }
+}
+
+(function detectMobileDesktopModeMismatch() {
+  if (window.screen && window.screen.width <= 640 && window.innerWidth > window.screen.width + 120) {
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof showToast === 'function') {
+        setTimeout(() => showToast('ملاحظة: أوقف خيار (الموقع الإلكتروني المخصص للكمبيوتر) من قائمة المتصفح لعرض الهاتف الكامل', 'warning'), 1200);
+      }
+    });
+  }
+})();
+
+window.setStorefrontMainImg = setStorefrontMainImg;
+window.openFullImageZoom = openFullImageZoom;
+window.openPublicMarketplace = openPublicMarketplace;
+window.closePublicMarketplace = closePublicMarketplace;
+window.selectPublicJeweler = selectPublicJeweler;
+window.renderPublicMarketplace = renderPublicMarketplace;
