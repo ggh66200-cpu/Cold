@@ -1828,9 +1828,27 @@ async function addNewInventoryItem() {
     return;
   }
 
-  let studioAssets = { barcode_id: '', doc_image_url: '', model_3d_url: '' };
+  let studioAssets = { barcode_id: '', doc_image_url: '', model_3d_url: '', video_url: '' };
   if (getEffectivePlanMode() === 'studio' && typeof STUDIO.captureOrUploadStudioAssets === 'function') {
     studioAssets = await STUDIO.captureOrUploadStudioAssets(currentTenant);
+  }
+  const vidFile = document.getElementById('studio-video-file')?.files?.[0];
+  if (vidFile) {
+    try {
+      if (typeof CORE.uploadAssetToStudioBucket === 'function' && CORE.isSupabaseReady && CORE.isSupabaseReady()) {
+        const up = await CORE.uploadAssetToStudioBucket(vidFile, currentTenant, 'video');
+        if (up && up.url) studioAssets.video_url = up.url;
+      } else if (vidFile.size <= 4 * 1024 * 1024) {
+        studioAssets.video_url = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ''));
+          r.onerror = () => res('');
+          r.readAsDataURL(vidFile);
+        });
+      } else {
+        showToast('حجم الفيديو كبير جداً بدون سحابة؛ يُفضل أقل من 4MB', 'warning');
+      }
+    } catch (_) {}
   }
 
   let unitBarcodes = [];
@@ -1869,7 +1887,8 @@ async function addNewInventoryItem() {
     notes,
     images: tempImages.slice(),
     doc_image_url: studioAssets.doc_image_url || '',
-    model_3d_url: studioAssets.model_3d_url || ''
+    model_3d_url: studioAssets.model_3d_url || '',
+    video_url: studioAssets.video_url || ''
   };
 
   itemObj.initialPriceIqd = computePiecePricing({ ...itemObj, qty: 1 }).totalIqd;
@@ -1891,6 +1910,7 @@ async function addNewInventoryItem() {
   setInventoryPriceMode('variable');
   if (document.getElementById('inv-manual-barcode')) document.getElementById('inv-manual-barcode').value = '';
   if (document.getElementById('inv-notes')) document.getElementById('inv-notes').value = '';
+  if (document.getElementById('studio-video-file')) document.getElementById('studio-video-file').value = '';
   if (document.getElementById('inv-images')) document.getElementById('inv-images').value = '';
   if (document.getElementById('inv-images-preview')) document.getElementById('inv-images-preview').innerHTML = '';
   tempImages = [];
@@ -2137,14 +2157,18 @@ function printAllItemLabels() {
   setTimeout(() => document.body.removeAttribute('data-print-mode'), 500);
 }
 
-function buildCustomerStorefrontUrl() {
+function buildCustomerStorefrontDisplayRef() {
   const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
-  if (typeof STUDIO.buildStorefrontLinkWithAramky === 'function') {
-    return STUDIO.buildStorefrontLinkWithAramky(currentTenant || '', variant);
-  }
   const code = String(currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
-  const baseOrigin = /^https?:/i.test(window.location.protocol) ? window.location.origin : '';
+  return `ARAMKY/${variant}/${enc}`;
+}
+
+function buildCustomerStorefrontUrl() {
+  const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
+  const code = String(currentTenant || '').trim().toUpperCase();
+  const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
+  const baseOrigin = /^https?:/.test(window.location.protocol) ? window.location.origin : '';
   return `${baseOrigin}/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
 }
 
@@ -2358,6 +2382,7 @@ function openStorefrontItemDetails(idx) {
         </button>
       </div>
       ${thumbsHtml}
+      ${item.video_url ? `<div class="pt-1"><video src="${escapeHtml(item.video_url)}" controls playsinline class="w-full max-h-[45vh] rounded-2xl border border-gold/40 bg-black"></video></div>` : ''}
     `;
   }
   const allow3d = Boolean(item.model_3d_url) || getEffectivePlanMode() === 'studio';
