@@ -1,4 +1,4 @@
-
+/* === FILE: aramky-studio.js === */
 (function (global) {
   'use strict';
 
@@ -123,7 +123,7 @@
     if (
       global.location &&
       /^https?:/i.test(global.location.protocol) &&
-      !isRenderOrLocalHost(global.location.hostname)
+      global.location.origin
     ) {
       return `${global.location.origin}/ARAMKY/${modeTag}/${encodeURIComponent(encryptedUser)}`;
     }
