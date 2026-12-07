@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v34";
+const CACHE_NAME = "aramky-gold-os-v35";
 const ASSETS = [
   "./",
   "./index.html",
@@ -61,31 +61,42 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") {
     const fallbackTarget = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
     event.respondWith(
-      caches.match(fallbackTarget).then((cached) => {
-        const net = fetch(event.request).then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
-          }
-          return res;
-        }).catch(() => cached);
-        return cached || net;
-      })
+      fetch(event.request, { cache: "no-cache" }).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
+        }
+        return res;
+      }).catch(() => caches.match(fallbackTarget))
     );
     return;
   }
 
   const baseName = url.pathname.split("/").pop() || "";
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const net = fetch(event.request).then((res) => {
+  const isCodeFile = /\.(html|js|json)$/i.test(baseName);
+  if (isCodeFile) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-cache" }).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return res;
-      }).catch(() => cached || (baseName && ASSET_NAMES.has(baseName) ? caches.match("./" + baseName) : undefined));
-      return cached || net;
+      }).catch(() => caches.match(event.request).then((c) => c || (ASSET_NAMES.has(baseName) ? caches.match("./" + baseName) : undefined)))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      });
     })
   );
 });
