@@ -3485,10 +3485,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     }, 1000);
   }
 
-  if (navigator.onLine && typeof CORE.hydrateCloudConfigFromServer === 'function') {
-    try { await CORE.hydrateCloudConfigFromServer(); } catch (_) {}
-  }
-
   updateLiveSyncIndicator();
 
   const showcaseRoute = parsePublicStorefrontRoute();
@@ -3498,22 +3494,28 @@ window.addEventListener('DOMContentLoaded', async () => {
       : String(showcaseRoute.token).toUpperCase();
     publicStorefrontMode = true;
     publicStorefrontView = showcaseRoute.view;
-    if (navigator.onLine && typeof CORE.pullTenantFromSupabase === 'function') {
-      try { await CORE.pullTenantFromSupabase(decodedCode); } catch (_) {}
-    }
     loadTenantDb(decodedCode);
     hideLoginScreen();
     document.getElementById('app-header')?.classList.add('hidden');
     document.getElementById('app-ticker')?.classList.add('hidden');
     document.getElementById('app-main')?.classList.add('hidden');
     openStorefrontView();
-    setTimeout(() => dismissSplashScreen(), 900);
+    if (navigator.onLine && typeof CORE.hydrateCloudConfigFromServer === 'function') {
+      CORE.hydrateCloudConfigFromServer().then(() => {
+        if (typeof CORE.pullTenantFromSupabase === 'function') {
+          return CORE.pullTenantFromSupabase(decodedCode).then(() => { loadTenantDb(decodedCode); renderStorefrontItems(); });
+        }
+      }).catch(() => {});
+    }
     return;
   }
 
   if (restoreAuthSessionIfValid()) {
     hideLoginScreen();
     renderAll();
+    if (navigator.onLine && typeof CORE.hydrateCloudConfigFromServer === 'function') {
+      CORE.hydrateCloudConfigFromServer().catch(() => {});
+    }
     updateSubscriptionLockUI();
     startRenderKeepAlive();
   } else {
