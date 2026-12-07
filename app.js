@@ -1864,6 +1864,7 @@ async function addNewInventoryItem() {
     making,
     priceMode,
     fixedPriceIqd: priceMode === 'fixed' ? fixedPriceIqd : 0,
+    initialPriceIqd: 0,
     publish,
     notes,
     images: tempImages.slice(),
@@ -1871,6 +1872,7 @@ async function addNewInventoryItem() {
     model_3d_url: studioAssets.model_3d_url || ''
   };
 
+  itemObj.initialPriceIqd = computePiecePricing({ ...itemObj, qty: 1 }).totalIqd;
   tenantDb.inventory.unshift(itemObj);
   tenantDb.logs.unshift({
     id: itemObj.id,
@@ -2309,20 +2311,25 @@ function renderStorefrontItems() {
 
   grid.innerHTML = items.map(({ item, idx }) => {
     const p = computePiecePricing({ ...item, qty: 1 });
+    const m = computeItemUsdAndDelta(item, p);
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
-    const badge3d = item.model_3d_url
+    const badge3d = (item.model_3d_url || getEffectivePlanMode() === 'studio')
       ? '<span class="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">3D</span>'
       : '';
     return `
-      <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-3 cursor-pointer transition shadow-lg">
-        <div class="relative">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-40 object-cover rounded-xl bg-cardbg"></div>
+      <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
+        <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
         <div class="flex items-center justify-between gap-2">
           <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
-          <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.karat || '21')}K</span>
+          <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
         </div>
         <div class="flex items-center justify-between text-xs">
           <span class="text-slate-300">${item.weight} غرام</span>
-          <span class="font-black text-emerald-400">${formatIQD(p.totalIqd)}</span>
+          <span class="font-black text-emerald-400">${formatIQD(m.totalIqd)}</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
+          <span class="font-mono font-bold text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</span>
+          <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span>
         </div>
       </div>
     `;
@@ -2362,10 +2369,13 @@ function openStorefrontItemDetails(idx) {
   }
   const specs = document.getElementById('sf-modal-specs');
   if (specs) {
+    const m = computeItemUsdAndDelta(item, p);
     specs.innerHTML = `
       <div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(item.karat || '21')}K</strong></div>
       <div><span class="text-slate-400 block text-[10px]">الوزن</span><strong class="text-white">${item.weight} غ</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">السعر</span><strong class="text-emerald-400">${formatIQD(p.totalIqd)}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">السعر بالدينار</span><strong class="text-emerald-400">${formatIQD(m.totalIqd)}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">السعر بالدولار</span><strong class="text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
+      <div class="col-span-full pt-1"><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
     `;
   }
   if (document.getElementById('sf-modal-notes')) document.getElementById('sf-modal-notes').textContent = item.notes || 'لا توجد ملاحظات إضافية.';
@@ -3794,3 +3804,26 @@ window.openPublicMarketplace = openPublicMarketplace;
 window.closePublicMarketplace = closePublicMarketplace;
 window.selectPublicJeweler = selectPublicJeweler;
 window.renderPublicMarketplace = renderPublicMarketplace;
+
+function computeItemUsdAndDelta(item, unitPricing) {
+  const totalIqd = Math.max(0, Number(unitPricing?.totalIqd || 0));
+  const usd100 = Math.max(1, Number(tenantDb?.prices?.usd) || 150000);
+  const perDollar = usd100 / 100;
+  const totalUsd = Number((totalIqd / perDollar).toFixed(2));
+  const baseIqd = Number(item?.initialPriceIqd || item?.basePriceIqd || 0);
+  const diff = baseIqd > 0 ? Math.round(totalIqd - baseIqd) : 0;
+  let statusText = '● ثابت';
+  let statusClass = 'bg-slate-800 text-slate-300 border-slate-600';
+  if (item?.priceMode === 'fixed') {
+    statusText = '● سعر ثابت';
+    statusClass = 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40';
+  } else if (diff > 500) {
+    statusText = `▲ زاد +${diff.toLocaleString('en-US')} د.ع`;
+    statusClass = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+  } else if (diff < -500) {
+    statusText = `▼ نقص ${diff.toLocaleString('en-US')} د.ع`;
+    statusClass = 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+  }
+  return { totalIqd, totalUsd, diff, statusText, statusClass };
+}
+window.computeItemUsdAndDelta = computeItemUsdAndDelta;
