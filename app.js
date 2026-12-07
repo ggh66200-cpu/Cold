@@ -1967,8 +1967,8 @@ function renderInventoryTable() {
     const priceBadge = item.priceMode === 'fixed'
       ? '<span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">ثابت</span>'
       : '<span class="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full font-bold">متغير</span>';
-    const glbBtn = item.model_3d_url
-      ? `<button type="button" onclick="window.ARAMKY_STUDIO && window.ARAMKY_STUDIO.open3dViewer('${escapeHtml(item.model_3d_url)}', '${escapeHtml(item.name)}')" class="bg-blue-600/20 border border-blue-400/50 text-blue-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold">3D</button>`
+    const glbBtn = (item.model_3d_url || (getEffectivePlanMode() === 'studio' && (item.images?.length || item.doc_image_url)))
+      ? `<button type="button" onclick="openItem3dShowcase(${idx})" class="bg-blue-600/20 border border-blue-400/50 text-blue-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-cube"></i> 3D</button>`
       : '';
     return `
       <div class="bg-darkbg/95 border border-gold/30 rounded-2xl p-4 space-y-3 shadow-lg flex flex-col justify-between min-w-0">
