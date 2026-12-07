@@ -232,6 +232,85 @@
     global.document.body.appendChild(modal);
   }
 
+
+  function openInteractive3dShowcase(imagesList, title, glbUrl) {
+    if (glbUrl) {
+      open3dViewer(glbUrl, title);
+      return;
+    }
+    const imgs = (Array.isArray(imagesList) ? imagesList : [imagesList]).filter(Boolean);
+    if (!imgs.length || !global.document) return;
+    ensureStudioViewerModal();
+    const modal = global.document.getElementById('studio-3d-viewer-modal');
+    const stage = global.document.getElementById('studio-glb-stage');
+    const titleEl = global.document.getElementById('studio-glb-title');
+    if (titleEl) titleEl.textContent = (title || 'عرض ثلاثي الأبعاد') + ' • 3D Studio';
+
+    if (stage) {
+      stage.innerHTML = `
+        <div id="studio-3d-touch-box" style="perspective:950px;touch-action:none;user-select:none;" class="w-full h-[320px] sm:h-[360px] rounded-2xl bg-[radial-gradient(circle_at_center,#1e293b_0%,#050811_100%)] border border-gold/40 flex items-center justify-center overflow-hidden relative cursor-grab active:cursor-grabbing">
+          <div id="studio-3d-card" style="transform-style:preserve-3d;transition:transform 0.08s ease-out;" class="relative flex items-center justify-center w-64 h-64 sm:w-72 sm:h-72">
+            <img id="studio-3d-img" src="${imgs[0]}" alt="3D Preview" class="w-full h-full object-contain rounded-2xl drop-shadow-[0_20px_35px_rgba(212,175,55,0.35)] pointer-events-none select-none">
+          </div>
+          <div class="absolute bottom-2.5 inset-x-3 flex items-center justify-between text-[11px] text-amber-200/90 bg-black/60 px-3 py-1.5 rounded-xl pointer-events-none">
+            <span><i class="fa-solid fa-hand-pointer text-gold"></i> اسحب بإصبعك لتدوير القطعة 3D</span>
+            <span id="studio-3d-angle-label" class="font-mono text-gold">0°</span>
+          </div>
+        </div>
+        ${imgs.length > 1 ? `<div class="flex items-center justify-center gap-2 pt-1">${imgs.map((src, i) => `<button type="button" data-3d-idx="${i}" class="studio-3d-thumb w-11 h-11 rounded-xl overflow-hidden border ${i === 0 ? 'border-gold' : 'border-slate-700'} bg-darkbg cursor-pointer"><img src="${src}" class="w-full h-full object-cover"></button>`).join('')}</div>` : ''}
+      `;
+
+      const box = stage.querySelector('#studio-3d-touch-box');
+      const card = stage.querySelector('#studio-3d-card');
+      const imgEl = stage.querySelector('#studio-3d-img');
+      const angleLbl = stage.querySelector('#studio-3d-angle-label');
+      let rotX = 0, rotY = 0, dragging = false, startX = 0, startY = 0, curIdx = 0;
+
+      const updateTransform = () => {
+        if (card) card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.03)`;
+        if (angleLbl) angleLbl.textContent = `${Math.round(rotY)}°`;
+        if (imgs.length > 1 && imgEl) {
+          const norm = ((Math.round(rotY / 35) % imgs.length) + imgs.length) % imgs.length;
+          if (norm !== curIdx) {
+            curIdx = norm;
+            imgEl.src = imgs[curIdx];
+          }
+        }
+      };
+
+      if (box) {
+        box.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          box.setPointerCapture(e.pointerId);
+        });
+        box.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          startX = e.clientX;
+          startY = e.clientY;
+          rotY += dx * 0.6;
+          rotX = Math.max(-28, Math.min(28, rotX - dy * 0.4));
+          updateTransform();
+        });
+        const stopDrag = () => { dragging = false; };
+        box.addEventListener('pointerup', stopDrag);
+        box.addEventListener('pointercancel', stopDrag);
+      }
+
+      stage.querySelectorAll('.studio-3d-thumb').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-3d-idx')) || 0;
+          curIdx = idx;
+          if (imgEl) imgEl.src = imgs[idx];
+        });
+      });
+    }
+    if (modal) modal.classList.remove('hidden');
+  }
+
   function open3dViewer(url, title) {
     if (!url || !global.document) return;
     currentGlbModelUrl = String(url).trim();
@@ -736,6 +815,7 @@
     syncSharedValues,
     getSharedValues,
     open3dViewer,
+    openInteractive3dShowcase,
     close3dViewer,
     connectElectronicScale,
     applyScaleWeight,
