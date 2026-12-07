@@ -1799,8 +1799,19 @@ async function addNewInventoryItem() {
   const name = String(document.getElementById('inv-name')?.value || '').trim();
   const karat = String(document.getElementById('inv-karat')?.value || '21');
   const condition = document.getElementById('inv-condition')?.value === 'used' ? 'used' : 'new';
-  const weight = Math.max(0, Number(document.getElementById('inv-weight')?.value) || 0);
+  const weightMode = document.getElementById('inv-weight-mode')?.value === 'per_unit' ? 'per_unit' : 'uniform';
+  let weight = Math.max(0, Number(document.getElementById('inv-weight')?.value) || 0);
   const qty = Math.max(1, Math.floor(Number(document.getElementById('inv-qty')?.value) || 1));
+  const perUnitInputs = weightMode === 'per_unit'
+    ? Array.from(document.querySelectorAll('.inv-unit-weight-input')).map((el) => Math.max(0, Number(el.value) || 0))
+    : [];
+  if (weightMode === 'per_unit' && perUnitInputs.length === qty) {
+    if (perUnitInputs.some((w) => w <= 0)) {
+      showToast('أدخل وزن كل قطعة على حدة بشكل صحيح', 'warning');
+      return;
+    }
+    weight = perUnitInputs[0] || weight;
+  }
   const making = Math.max(0, Number(document.getElementById('inv-making')?.value) || 0);
   const priceMode = document.getElementById('inv-price-mode')?.value === 'fixed' ? 'fixed' : 'variable';
   const fixedPriceIqd = Math.max(0, Number(document.getElementById('inv-fixed-price')?.value) || 0);
@@ -1835,9 +1846,9 @@ async function addNewInventoryItem() {
     unitBarcodes = [singleCode];
   }
 
-  const units = unitBarcodes.map((code) => ({
+  const units = unitBarcodes.map((code, uIdx) => ({
     barcode: code,
-    weight,
+    weight: (weightMode === 'per_unit' && perUnitInputs[uIdx] > 0) ? perUnitInputs[uIdx] : weight,
     status: 'available'
   }));
 
@@ -1871,6 +1882,7 @@ async function addNewInventoryItem() {
 
   if (document.getElementById('inv-name')) document.getElementById('inv-name').value = '';
   if (document.getElementById('inv-weight')) document.getElementById('inv-weight').value = '';
+  setInventoryWeightMode('uniform');
   if (document.getElementById('inv-qty')) document.getElementById('inv-qty').value = '';
   if (document.getElementById('inv-making')) document.getElementById('inv-making').value = '';
   if (document.getElementById('inv-fixed-price')) document.getElementById('inv-fixed-price').value = '';
@@ -2141,8 +2153,6 @@ function populateStoreSettingsForm() {
   if (document.getElementById('store-open-time')) document.getElementById('store-open-time').value = s.openTime || '09:00';
   if (document.getElementById('store-close-time')) document.getElementById('store-close-time').value = s.closeTime || '22:00';
   if (document.getElementById('store-bio')) document.getElementById('store-bio').value = s.bio || '';
-  const savedRenderUrl = s.renderUrl || localStorage.getItem(KEEP_ALIVE_STORAGE_KEY) || '';
-  if (document.getElementById('store-render-url')) document.getElementById('store-render-url').value = savedRenderUrl;
 
   const logoPrev = document.getElementById('settings-logo-preview');
   const coverPrev = document.getElementById('settings-cover-preview');
@@ -3288,9 +3298,7 @@ function startRenderKeepAlive() {
     clearInterval(keepAliveIntervalId);
     keepAliveIntervalId = null;
   }
-  const configuredUrl = String(tenantDb?.storeSettings?.renderUrl || localStorage.getItem(KEEP_ALIVE_STORAGE_KEY) || '').trim();
-  const originUrl = /^https?:$/i.test(window.location.protocol) ? window.location.origin : '';
-  const targetUrl = configuredUrl || originUrl;
+  const targetUrl = /^https?:$/i.test(window.location.protocol) ? window.location.origin : '';
   if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return;
 
   const base = targetUrl.replace(/\/+$/, '');
@@ -3491,3 +3499,126 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   setTimeout(() => dismissSplashScreen(), 1800);
 });
+
+const ARAMKY_WINDOWS_MODE_KEY = 'aramky_windows_smart_mode_v1';
+
+function toggleLoginPasswordVisibility() {
+  const inp = document.getElementById('login-tenant-pass');
+  const ico = document.getElementById('login-pass-eye-icon');
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (ico) ico.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+}
+
+function applyAramkyWindowsMode(enabled) {
+  const isWin = !!enabled;
+  document.body.classList.toggle('aramky-windows-mode', isWin);
+  const btn = document.getElementById('btn-aramky-windows-mode');
+  const lbl = document.getElementById('aramky-windows-mode-label');
+  if (btn) {
+    btn.className = isWin
+      ? 'gold-gradient text-darkbg text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
+      : 'bg-amber-500/15 border border-gold/50 text-amber-200 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer';
+  }
+  if (lbl) lbl.textContent = isWin ? 'أرامكي ويندوز ⚡ (ذكي)' : 'أرامكي ويندوز';
+}
+
+function toggleAramkyWindowsMode() {
+  const next = !document.body.classList.contains('aramky-windows-mode');
+  try { localStorage.setItem(ARAMKY_WINDOWS_MODE_KEY, next ? '1' : '0'); } catch (_) {}
+  applyAramkyWindowsMode(next);
+  if (next) {
+    if (tenantDb?.meta?.canSwitch && tenantDb?.meta?.plan === 'studio' && tenantDb?.meta?.activeMode !== 'studio') {
+      switchWorkspacePlanMode('studio');
+    }
+    showToast('تم تفعيل وضع أرامكي ويندوز والنظام الذكي ⚡', 'success');
+  } else {
+    showToast('تم التبديل إلى الوضع السلس المتأقلم 📱', 'info');
+  }
+}
+
+document.addEventListener('keydown', function(e) {
+  if (!document.body.classList.contains('aramky-windows-mode')) return;
+  const loginEl = document.getElementById('tenant-login-screen');
+  if (loginEl && !loginEl.classList.contains('hidden')) return;
+  if (e.key === 'F1') { e.preventDefault(); switchTab('dashboard'); }
+  else if (e.key === 'F2') { e.preventDefault(); switchTab('pos'); }
+  else if (e.key === 'F3') { e.preventDefault(); switchTab('inventory'); }
+  else if (e.key === 'F4') { e.preventDefault(); toggleCalcModal(); }
+});
+
+(function initAramkyWindowsMode() {
+  let saved = null;
+  try { saved = localStorage.getItem(ARAMKY_WINDOWS_MODE_KEY); } catch (_) {}
+  const isWinDevice = /Windows NT|Electron/i.test(navigator.userAgent || '') && window.innerWidth >= 1024;
+  const enable = saved !== null ? saved === '1' : isWinDevice;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => applyAramkyWindowsMode(enable));
+  } else {
+    applyAramkyWindowsMode(enable);
+  }
+})();
+
+window.toggleLoginPasswordVisibility = toggleLoginPasswordVisibility;
+window.toggleAramkyWindowsMode = toggleAramkyWindowsMode;
+
+function setInventoryWeightMode(mode) {
+  const m = mode === 'per_unit' ? 'per_unit' : 'uniform';
+  const inp = document.getElementById('inv-weight-mode');
+  const wrap = document.getElementById('inv-per-unit-weights-wrap');
+  const bUni = document.getElementById('btn-inv-weight-uniform');
+  const bPer = document.getElementById('btn-inv-weight-per-unit');
+  if (inp) inp.value = m;
+  if (wrap) wrap.classList.toggle('hidden', m !== 'per_unit');
+  if (bUni) bUni.className = m === 'uniform' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-xs' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl text-xs';
+  if (bPer) bPer.className = m === 'per_unit' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-xs' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl text-xs';
+  if (m === 'per_unit') renderInvPerUnitWeightsInputs();
+}
+
+function renderInvPerUnitWeightsInputs() {
+  const mode = document.getElementById('inv-weight-mode')?.value || 'uniform';
+  const grid = document.getElementById('inv-per-unit-weights-grid');
+  if (mode !== 'per_unit' || !grid) return;
+  const qty = Math.min(200, Math.max(1, Math.floor(Number(document.getElementById('inv-qty')?.value) || 1)));
+  const baseWeight = Number(document.getElementById('inv-weight')?.value) || 0;
+  const existing = Array.from(grid.querySelectorAll('.inv-unit-weight-input')).map((el) => el.value);
+  const rows = [];
+  for (let i = 0; i < qty; i++) {
+    const val = existing[i] !== undefined && existing[i] !== '' ? existing[i] : (baseWeight > 0 ? String(baseWeight) : '');
+    rows.push(`
+      <div class="bg-cardbg border border-slate-700 rounded-xl p-2 flex items-center gap-1.5">
+        <span class="text-[10px] font-mono text-gold font-bold shrink-0">#${i + 1}</span>
+        <input type="number" step="0.001" min="0" value="${val}" oninput="updateInvPerUnitTotalLabel()" placeholder="غ" class="inv-unit-weight-input w-full bg-darkbg border border-slate-700 focus:border-gold rounded-lg px-2 py-1 text-xs text-white font-bold outline-none">
+      </div>
+    `);
+  }
+  grid.innerHTML = rows.join('');
+  updateInvPerUnitTotalLabel();
+}
+
+function syncPerUnitWeightsFromBase() {
+  const mode = document.getElementById('inv-weight-mode')?.value || 'uniform';
+  if (mode !== 'per_unit') return;
+  const baseWeight = Number(document.getElementById('inv-weight')?.value) || 0;
+  if (baseWeight <= 0) return;
+  document.querySelectorAll('.inv-unit-weight-input').forEach((el) => {
+    if (!el.value) el.value = String(baseWeight);
+  });
+  updateInvPerUnitTotalLabel();
+}
+
+function updateInvPerUnitTotalLabel() {
+  const lbl = document.getElementById('inv-per-unit-total-label');
+  if (!lbl) return;
+  let total = 0;
+  document.querySelectorAll('.inv-unit-weight-input').forEach((el) => {
+    total += Math.max(0, Number(el.value) || 0);
+  });
+  lbl.textContent = `الإجمالي: ${total.toFixed(3)} غ`;
+}
+
+window.setInventoryWeightMode = setInventoryWeightMode;
+window.renderInvPerUnitWeightsInputs = renderInvPerUnitWeightsInputs;
+window.syncPerUnitWeightsFromBase = syncPerUnitWeightsFromBase;
+window.updateInvPerUnitTotalLabel = updateInvPerUnitTotalLabel;
