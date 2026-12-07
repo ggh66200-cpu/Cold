@@ -3622,3 +3622,12 @@ window.setInventoryWeightMode = setInventoryWeightMode;
 window.renderInvPerUnitWeightsInputs = renderInvPerUnitWeightsInputs;
 window.syncPerUnitWeightsFromBase = syncPerUnitWeightsFromBase;
 window.updateInvPerUnitTotalLabel = updateInvPerUnitTotalLabel;
+
+function openStudioLabelPrinter() {
+  if (!tenantDb?.inventory?.length) {
+    showToast('أضف قطعة للمخزن أولاً لطباعة الليبل', 'warning');
+    return;
+  }
+  openItemLabelModal(0);
+}
+window.openStudioLabelPrinter = openStudioLabelPrinter;
