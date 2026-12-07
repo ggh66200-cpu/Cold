@@ -2142,7 +2142,8 @@ function buildCustomerStorefrontUrl() {
   }
   const code = String(currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
-  return `https://aramky.com/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
+  const baseOrigin = /^https?:/i.test(window.location.protocol) ? window.location.origin : '';
+  return `${baseOrigin}/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
 }
 
 function populateStoreSettingsForm() {
@@ -3750,7 +3751,7 @@ function renderPublicMarketplace() {
               <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(it.karat || '21')}K</span>
             </div>
             <div class="flex items-center justify-between text-xs text-slate-300">
-              <span>الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong></span>
+              <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="text-right hover:underline cursor-pointer">الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong> <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gold"></i></button>
               <span>${Number(it.weight || 0)} غرام</span>
             </div>
           </div>
@@ -3779,6 +3780,16 @@ function renderPublicMarketplace() {
 
 window.setStorefrontMainImg = setStorefrontMainImg;
 window.openFullImageZoom = openFullImageZoom;
+async function openPublicJewelerStorefront(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return;
+  const store = __pubMarketCache.find((s) => s.code === clean);
+  if (!store) return;
+  __pubSelectedJeweler = clean;
+  renderPublicMarketplace();
+  document.getElementById('pub-mkt-items-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.openPublicJewelerStorefront = openPublicJewelerStorefront;
 window.openPublicMarketplace = openPublicMarketplace;
 window.closePublicMarketplace = closePublicMarketplace;
 window.selectPublicJeweler = selectPublicJeweler;
