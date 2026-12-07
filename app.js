@@ -2187,7 +2187,7 @@ function populateStoreSettingsForm() {
   if (coverPrev) coverPrev.src = s.cover || './icon.png';
 
   const linkInput = document.getElementById('store-share-link');
-  if (linkInput) linkInput.value = buildCustomerStorefrontUrl();
+  if (linkInput) linkInput.value = buildCustomerStorefrontDisplayRef();
 }
 
 function handleStoreLogoUpload(ev) {
@@ -3854,3 +3854,44 @@ function computeItemUsdAndDelta(item, unitPricing) {
   return { totalIqd, totalUsd, diff, statusText, statusClass };
 }
 window.computeItemUsdAndDelta = computeItemUsdAndDelta;
+
+const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v1';
+
+function applyFixedScaleMode(enabled) {
+  const isFixed = !!enabled;
+  const vp = document.querySelector('meta[name="viewport"]');
+  const lbl = document.getElementById('fixed-scale-label');
+  const btn = document.getElementById('btn-fixed-scale-mode');
+  if (vp) {
+    if (isFixed) {
+      const sw = Math.max(320, (window.screen && window.screen.width) || 390);
+      const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
+      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=0.3, maximum-scale=2.0, viewport-fit=cover`);
+    } else {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    }
+  }
+  if (lbl) lbl.textContent = isFixed ? 'قالب الهاتف' : 'قالب ثابت';
+  if (btn) {
+    btn.className = isFixed
+      ? 'gold-gradient text-darkbg text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
+      : 'bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer';
+  }
+}
+
+function toggleFixedScaleMode() {
+  let cur = false;
+  try { cur = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+  const next = !cur;
+  try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, next ? '1' : '0'); } catch (_) {}
+  applyFixedScaleMode(next);
+  showToast(next ? 'تم تفعيل القالب الثابت المتناسق 📐' : 'تم التبديل لقالب الهاتف المريح 📱', 'success');
+}
+
+(function initFixedScaleMode() {
+  let saved = false;
+  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+  if (saved) applyFixedScaleMode(true);
+})();
+
+window.toggleFixedScaleMode = toggleFixedScaleMode;
