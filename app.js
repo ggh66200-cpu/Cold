@@ -626,6 +626,7 @@ async function loginTenant() {
     syncAdminAccessElements();
     renderAll();
     updateSubscriptionLockUI();
+    try { const today = new Date().toISOString().slice(0,10); if (localStorage.getItem('aramky_last_backup_date') !== today) runFullCloudBackupNow(true); } catch(_) {}
     startRenderKeepAlive();
     showToast(`مرحباً بك في ${tenantDb.meta.name || code}`, 'success');
     return;
@@ -768,7 +769,7 @@ function dismissSplashScreen() {
 
 function switchTab(tabName) {
   activeMainTab = tabName || 'dashboard';
-  const tabs = ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
+  const tabs = ['dashboard', 'pos', 'scrap', 'studio3d', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
   tabs.forEach((t) => {
     const view = document.getElementById(`view-${t}`);
     const btn = document.getElementById(`btn-tab-${t}`);
@@ -795,25 +796,28 @@ function switchTab(tabName) {
   } else if (tabName === 'logs') {
     renderMithqalMakingAudit();
     filterLogs();
+    renderAuditAndWaxSections();
   } else if (tabName === 'support') {
     renderSupportSection();
   }
 }
 
 function switchWorkspacePlanMode(mode) {
-  const targetMode = mode === 'studio' ? 'studio' : 'mark';
-  if (!tenantDb.meta.canSwitch && targetMode !== tenantDb.meta.plan) {
+  const targetMode = mode === 'studio' ? 'studio' : (mode === 'aidel' ? 'aidel' : 'mark');
+  const effPlan = targetMode === 'studio' ? 'studio' : 'mark';
+  if (!tenantDb.meta.canSwitch && effPlan !== tenantDb.meta.plan && targetMode !== 'aidel') {
     showToast('تبديل الباقة مقفل لهذا الحساب من الإدارة', 'warning');
     return;
   }
   tenantDb.meta.activeMode = targetMode;
   syncStudioGlobalRefs();
   if (typeof STUDIO.setPlanMode === 'function') {
-    STUDIO.setPlanMode(targetMode);
+    STUDIO.setPlanMode(effPlan);
   }
   saveTenantDb(true);
   renderAll();
-  showToast(`تم التبديل إلى وضع ${targetMode === 'studio' ? 'Studio' : 'Mark'}`, 'success');
+  const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل (آيباد)' : 'Mark');
+  showToast(`تم التبديل إلى باقة ${label}`, 'success');
 }
 
 function getEffectivePlanMode() {
@@ -941,7 +945,19 @@ function getCartTotals() {
 }
 
 function updateMixedUsd100Preview() {
-  const { totalIqd, usdRate } = getCartTotals();
+  const { totalIqd: grossIqd, usdRate: baseUsdRate } = getCartTotals();
+  const fxInp = document.getElementById('pos-fx-rate-input');
+  const usdRate = Math.max(1, Number(fxInp?.value) || baseUsdRate);
+  if (fxInp && !fxInp.value) fxInp.value = String(baseUsdRate);
+  const ex = getPosScrapExchangeTotals();
+  const totalIqd = Math.max(0, grossIqd - ex.valueIqd);
+  const exValEl = document.getElementById('pos-ex-scrap-value');
+  const exNetEl = document.getElementById('pos-ex-net-label');
+  if (exValEl) exValEl.textContent = formatIQD(ex.valueIqd);
+  if (exNetEl) {
+    const diffRaw = grossIqd - ex.valueIqd;
+    exNetEl.textContent = diffRaw >= 0 ? `صافي المطلوب من الزبون: ${formatIQD(diffRaw)}` : `المتبقي للزبون (يردّ له): ${formatIQD(Math.abs(diffRaw))}`;
+  }
   const payIqd = Math.max(0, Number(document.getElementById('pay-iqd')?.value) || 0);
   const rawPayUsd = Math.max(0, Number(document.getElementById('pay-usd')?.value) || 0);
   const payCard = Math.max(0, Number(document.getElementById('pay-card')?.value) || 0);
@@ -1334,7 +1350,10 @@ function completeSale(mode = 'cash') {
     return;
   }
 
-  const { totalIqd, totalMaking, totalWeight, usdRate } = getCartTotals();
+  const { totalIqd: grossTotalIqd, totalMaking, totalWeight, usdRate: baseUsdRate } = getCartTotals();
+  const usdRate = Math.max(1, Number(document.getElementById('pos-fx-rate-input')?.value) || baseUsdRate);
+  const ex = getPosScrapExchangeTotals();
+  const totalIqd = Math.max(0, grossTotalIqd - ex.valueIqd);
   const customer = custMode === 'piece_only'
     ? 'بيع قطعة مباشر'
     : (String(document.getElementById('pos-customer')?.value || '').trim() || 'زبون نقدي');
@@ -1413,7 +1432,10 @@ function completeSale(mode = 'cash') {
     notes,
     items: soldItems
   };
+  if (ex.valueIqd > 0) logEntry.notes = `${logEntry.notes ? logEntry.notes + ' | ' : ''}تبديل كسر ${ex.weight}غ عيار ${ex.karat} (${formatIQD(ex.valueIqd)})`;
   tenantDb.logs.unshift(logEntry);
+  recordAuditLog('إتمام فاتورة', `${invCode} - ${customer} - ${formatIQD(totalIqd)}`);
+  clearPosScrapExchange();
   lastInvoiceModel = Object.assign({}, logEntry, { copies, pieceOnly: custMode === 'piece_only' });
 
   cart = [];
@@ -2188,6 +2210,9 @@ function populateStoreSettingsForm() {
 
   const linkInput = document.getElementById('store-share-link');
   if (linkInput) linkInput.value = buildCustomerStorefrontDisplayRef();
+  if (document.getElementById('active-staff-name')) document.getElementById('active-staff-name').value = tenantDb.security?.staffName || 'الإدارة';
+  if (document.getElementById('backup-tg-token')) document.getElementById('backup-tg-token').value = tenantDb.security?.tgToken || '';
+  if (document.getElementById('backup-tg-chat')) document.getElementById('backup-tg-chat').value = tenantDb.security?.tgChatId || '';
 }
 
 function handleStoreLogoUpload(ev) {
@@ -3381,8 +3406,11 @@ function parsePublicStorefrontRoute() {
 }
 
 function renderAll() {
+  const rawMode = tenantDb?.meta?.activeMode || 'mark';
   const mode = getEffectivePlanMode();
   const isStudio = mode === 'studio';
+  const isAidel = rawMode === 'aidel';
+  document.body.classList.toggle('aramky-aidel-ipad', isAidel);
 
   syncAdminAccessElements();
   syncStudioGlobalRefs();
@@ -3390,11 +3418,13 @@ function renderAll() {
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
-  if (document.getElementById('active-plan-mode-label')) document.getElementById('active-plan-mode-label').textContent = isStudio ? 'باقة Studio' : 'باقة Mark';
+  if (document.getElementById('active-plan-mode-label')) document.getElementById('active-plan-mode-label').textContent = isStudio ? 'باقة Studio' : (isAidel ? 'باقة ايدل (آيباد)' : 'باقة Mark');
 
   const bMark = document.getElementById('btn-mode-mark');
   const bStudio = document.getElementById('btn-mode-studio');
-  if (bMark) bMark.className = !isStudio ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+  if (bMark) bMark.className = (!isStudio && !isAidel) ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+  const bAidel = document.getElementById('btn-mode-aidel');
+  if (bAidel) bAidel.className = isAidel ? 'bg-cyan-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   if (bStudio) bStudio.className = isStudio ? 'bg-amber-400 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
 
   const markBar = document.getElementById('pos-mark-barcode-bar');
@@ -3444,6 +3474,7 @@ function renderAll() {
   } else if (activeMainTab === 'logs') {
     renderMithqalMakingAudit();
     filterLogs();
+    renderAuditAndWaxSections();
   } else if (activeMainTab === 'support') {
     renderSupportSection();
   } else if (activeMainTab === 'store-settings') {
@@ -3895,3 +3926,187 @@ function toggleFixedScaleMode() {
 })();
 
 window.toggleFixedScaleMode = toggleFixedScaleMode;
+
+function autoFillPosScrapGramPrice() {
+  const karat = String(document.getElementById('pos-ex-scrap-karat')?.value || '21');
+  const inp = document.getElementById('pos-ex-scrap-gram-price');
+  if (!inp || inp.dataset.manual === '1') return;
+  const mq = Number(tenantDb?.prices?.['m' + karat]) || 0;
+  inp.value = mq > 0 ? Math.round(mq / 5) : 0;
+}
+
+function clearPosScrapExchange() {
+  const w = document.getElementById('pos-ex-scrap-weight');
+  const p = document.getElementById('pos-ex-scrap-gram-price');
+  if (w) w.value = '';
+  if (p) { delete p.dataset.manual; p.value = ''; }
+  updateMixedUsd100Preview();
+}
+
+function getPosScrapExchangeTotals() {
+  const weight = Math.max(0, Number(document.getElementById('pos-ex-scrap-weight')?.value) || 0);
+  const karat = String(document.getElementById('pos-ex-scrap-karat')?.value || '21');
+  const gramPrice = Math.max(0, Number(document.getElementById('pos-ex-scrap-gram-price')?.value) || 0);
+  const valueIqd = Math.round(weight * gramPrice);
+  return { weight, karat, gramPrice, valueIqd };
+}
+
+function recordAuditLog(action, details) {
+  if (!tenantDb) return;
+  if (!Array.isArray(tenantDb.auditLogs)) tenantDb.auditLogs = [];
+  const staff = String(document.getElementById('active-staff-name')?.value || tenantDb.security?.staffName || 'الإدارة').trim();
+  tenantDb.auditLogs.unshift({
+    id: `AUD-${Date.now().toString().slice(-6)}`,
+    staff,
+    action: String(action || ''),
+    details: String(details || ''),
+    at: new Date().toLocaleString('ar-IQ')
+  });
+  if (tenantDb.auditLogs.length > 200) tenantDb.auditLogs.length = 200;
+}
+
+function renderAuditAndWaxSections() {
+  const waxEl = document.getElementById('wax-tree-orders-list');
+  if (waxEl) {
+    const orders = Array.isArray(tenantDb?.waxOrders) ? tenantDb.waxOrders : [];
+    waxEl.innerHTML = orders.length
+      ? orders.map((o, idx) => {
+          const diff = o.actualWeight > 0 ? (o.actualWeight - o.expectedWeight).toFixed(2) : '--';
+          return `
+            <div class="bg-darkbg border border-gold/25 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong class="text-gold">${escapeHtml(o.title)}</strong> (${escapeHtml(o.karat)}K) — الصائغ: <strong class="text-amber-200">${escapeHtml(o.goldsmith)}</strong>
+                <div class="text-[11px] text-slate-400">المتوقع: <strong class="text-white">${Number(o.expectedWeight).toFixed(2)} غ</strong> • الشمع: ${Number(o.waxMl).toFixed(2)} ml • الفرق: <strong class="${Number(diff) > 0.5 ? 'text-rose-400' : 'text-emerald-400'}">${diff} غ</strong></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="number" step="0.01" value="${o.actualWeight || ''}" onchange="updateWaxActualWeight(${idx}, this.value)" placeholder="الوزن الفعلي غ" class="w-28 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-1.5 text-white font-bold outline-none">
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-slate-500">لا توجد أوامر شجرة شمع مسجلة بعد.</p>';
+  }
+  const audEl = document.getElementById('audit-logs-list');
+  if (audEl) {
+    const logs = Array.isArray(tenantDb?.auditLogs) ? tenantDb.auditLogs : [];
+    audEl.innerHTML = logs.length
+      ? logs.map((l) => `<div class="bg-darkbg border border-slate-800 rounded-xl p-2.5 flex flex-wrap justify-between gap-2"><span><strong class="text-rose-300">[${escapeHtml(l.staff)}]</strong> <strong class="text-gold">${escapeHtml(l.action)}</strong>: ${escapeHtml(l.details)}</span><span class="font-mono text-[10px] text-slate-400">${escapeHtml(l.at)}</span></div>`).join('')
+      : '<p class="text-slate-500">لا توجد حركات مسجلة في سجل المراقبة بعد.</p>';
+  }
+}
+
+function updateWaxActualWeight(idx, val) {
+  if (!tenantDb?.waxOrders?.[idx]) return;
+  const w = Math.max(0, Number(val) || 0);
+  tenantDb.waxOrders[idx].actualWeight = w;
+  recordAuditLog('تحديث ذمة صائغ', `${tenantDb.waxOrders[idx].goldsmith}: الوزن الفعلي ${w} غ`);
+  saveTenantDb(true);
+  renderAuditAndWaxSections();
+}
+
+function send3dDesignToWaxTree() {
+  if (!window.ARAMKY_3D_STUDIO) return;
+  const calc = window.ARAMKY_3D_STUDIO.getLastCalculation();
+  if (!calc || calc.goldGrams <= 0) {
+    showToast('ولّد المجسم أولاً لحساب الوزن', 'warning');
+    return;
+  }
+  const goldsmith = String(document.getElementById('s3d-goldsmith-name')?.value || '').trim() || 'ورشة الصياغة';
+  if (!Array.isArray(tenantDb.waxOrders)) tenantDb.waxOrders = [];
+  tenantDb.waxOrders.unshift({
+    id: `WAX-${Date.now().toString().slice(-6)}`,
+    title: calc.title || 'تصميم 3D',
+    karat: calc.karat || '21',
+    goldsmith,
+    expectedWeight: Number(calc.goldGrams.toFixed(2)),
+    waxMl: Number(calc.waxMl.toFixed(2)),
+    actualWeight: 0,
+    createdAt: new Date().toISOString()
+  });
+  recordAuditLog('أمر شجرة شمع', `إرسال ${calc.title} (${calc.goldGrams.toFixed(2)}غ) إلى ${goldsmith}`);
+  saveTenantDb(true);
+  showToast('تم إرسال التصميم لشجرة الشمع وذمة الصائغ ✅', 'success');
+}
+
+function saveBackupSecuritySettings() {
+  if (!tenantDb.security) tenantDb.security = {};
+  tenantDb.security.staffName = String(document.getElementById('active-staff-name')?.value || 'الإدارة').trim();
+  tenantDb.security.tgToken = String(document.getElementById('backup-tg-token')?.value || '').trim();
+  tenantDb.security.tgChatId = String(document.getElementById('backup-tg-chat')?.value || '').trim();
+  saveTenantDb(true);
+  showToast('تم حفظ إعدادات الأمان والنسخ الاحتياطي ✅', 'success');
+}
+
+async function runFullCloudBackupNow(isAuto = false) {
+  if (!tenantDb) return;
+  const payload = JSON.stringify({
+    tenant: currentTenant,
+    exportedAt: new Date().toISOString(),
+    data: tenantDb
+  }, null, 2);
+  const tgToken = tenantDb.security?.tgToken || '';
+  const tgChat = tenantDb.security?.tgChatId || '';
+  if (tgToken && tgChat && navigator.onLine) {
+    try {
+      const form = new FormData();
+      form.append('chat_id', tgChat);
+      form.append('caption', `نسخة احتياطية يومية ARAMKY (${currentTenant}) - ${new Date().toLocaleString('ar-IQ')}`);
+      form.append('document', new Blob([payload], { type: 'application/json' }), `ARAMKY_${currentTenant}_backup.json`);
+      const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendDocument`, { method: 'POST', body: form });
+      if (res.ok) {
+        try { localStorage.setItem('aramky_last_backup_date', new Date().toISOString().slice(0, 10)); } catch (_) {}
+        if (!isAuto) showToast('تم إرسال النسخة الاحتياطية إلى تيليجرام بنجاح ✅', 'success');
+        return;
+      }
+    } catch (_) {}
+  }
+  if (!isAuto) {
+    const blob = new Blob([payload], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ARAMKY_${currentTenant || 'BACKUP'}_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    try { localStorage.setItem('aramky_last_backup_date', new Date().toISOString().slice(0, 10)); } catch (_) {}
+    showToast('تم تنزيل ملف النسخة الاحتياطية الكاملة على جهازك ✅', 'success');
+  }
+}
+
+window.autoFillPosScrapGramPrice = autoFillPosScrapGramPrice;
+window.clearPosScrapExchange = clearPosScrapExchange;
+window.updateWaxActualWeight = updateWaxActualWeight;
+window.send3dDesignToWaxTree = send3dDesignToWaxTree;
+window.saveBackupSecuritySettings = saveBackupSecuritySettings;
+window.runFullCloudBackupNow = runFullCloudBackupNow;
+
+function sendCurrentInvoiceWhatsapp() {
+  const inv = lastInvoiceModel;
+  if (!inv) {
+    showToast('لا توجد فاتورة حالية للإرسال', 'warning');
+    return;
+  }
+  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const itemsLines = (Array.isArray(inv.items) ? inv.items : []).map((it, i) =>
+    `${i + 1}. ${it.name} (${it.karat}K | ${Number(it.weight || 0).toFixed(2)}غ) — ${formatIQD(it.totalIqd)}`
+  ).join('\n');
+  const msg = [
+    `⚜️ *${storeName}*`,
+    `فاتورة رقم: ${inv.id || '--'}`,
+    `الزبون: ${inv.customer || 'زبون نقدي'}`,
+    itemsLines ? `\n*التفاصيل:*\n${itemsLines}` : '',
+    inv.notes ? `\nملاحظة: ${inv.notes}` : '',
+    `\n*الإجمالي:* ${formatIQD(inv.totalIqd || 0)}`,
+    `التاريخ: ${new Date(inv.date || Date.now()).toLocaleString('ar-IQ')}`
+  ].filter(Boolean).join('\n');
+
+  const rawPhone = String(inv.phone || '').trim();
+  const waNum = rawPhone && typeof CORE?.normalizeWhatsappNumber === 'function'
+    ? CORE.normalizeWhatsappNumber(rawPhone)
+    : rawPhone.replace(/\D/g, '');
+  const url = waNum
+    ? `https://wa.me/${encodeURIComponent(waNum)}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+window.sendCurrentInvoiceWhatsapp = sendCurrentInvoiceWhatsapp;
