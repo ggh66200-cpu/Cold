@@ -4099,3 +4099,13 @@ function sendCurrentInvoiceWhatsapp() {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 window.sendCurrentInvoiceWhatsapp = sendCurrentInvoiceWhatsapp;
+
+function togglePosScrapExchangePanel() {
+  const box = document.getElementById('pos-scrap-exchange-box');
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden') && typeof autoFillPosScrapGramPrice === 'function') {
+    autoFillPosScrapGramPrice();
+  }
+}
+window.togglePosScrapExchangePanel = togglePosScrapExchangePanel;
