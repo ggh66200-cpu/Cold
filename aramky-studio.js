@@ -832,3 +832,403 @@
     renderStudioToolbox
   };
 })(window);
+
+/* === FILE: aramky-3d-studio.js === */
+(function (global) {
+  'use strict';
+
+  const DENSITIES = {
+    '24': 19.32,
+    '22': 17.85,
+    '21': 17.15,
+    '18': 15.50,
+    '9': 11.40
+  };
+
+  let threeLoaded = false;
+  let threePromise = null;
+  let scene = null;
+  let camera = null;
+  let renderer = null;
+  let controls = null;
+  let activeGroup = null;
+  let animId = null;
+  let uploadedLogoImg = null;
+  let lastCalc = {
+    volumeCm3: 0,
+    goldGrams: 0,
+    waxMl: 0,
+    makingTotal: 0,
+    karat: '21',
+    thicknessMm: 1.5,
+    title: 'ARAMKY-3D'
+  };
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureThreeJs() {
+    if (threeLoaded && global.THREE) return true;
+    if (threePromise) return threePromise;
+    threePromise = (async () => {
+      await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');
+      await Promise.all([
+        loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'),
+        loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js'),
+        loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js'),
+        loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js')
+      ]);
+      threeLoaded = Boolean(global.THREE);
+      return threeLoaded;
+    })();
+    return threePromise;
+  }
+
+  function initViewport() {
+    const container = document.getElementById('s3d-canvas-host');
+    if (!container || !global.THREE) return;
+    const THREE = global.THREE;
+    if (!renderer) {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050811);
+      const w = container.clientWidth || 360;
+      const h = container.clientHeight || 340;
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 1000);
+      camera.position.set(0, 18, 48);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.6;
+
+      const amb = new THREE.AmbientLight(0xffffff, 0.75);
+      const key = new THREE.DirectionalLight(0xffe599, 1.35);
+      key.position.set(25, 40, 35);
+      const rim = new THREE.DirectionalLight(0xd4af37, 0.85);
+      rim.position.set(-25, -15, -25);
+      scene.add(amb, key, rim);
+
+      const animate = () => {
+        animId = requestAnimationFrame(animate);
+        if (controls) controls.update();
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      };
+      animate();
+    }
+  }
+
+  function clearActiveGroup() {
+    if (!scene || !activeGroup) return;
+    scene.remove(activeGroup);
+    activeGroup.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+    activeGroup = null;
+  }
+
+  function getGoldMaterial() {
+    const THREE = global.THREE;
+    return new THREE.MeshStandardMaterial({
+      color: 0xD4AF37,
+      metalness: 0.88,
+      roughness: 0.22
+    });
+  }
+
+  function computeMeshVolumeCm3(group) {
+    if (!group || !global.THREE) return 0;
+    const THREE = global.THREE;
+    let totalMm3 = 0;
+    const pA = new THREE.Vector3();
+    const pB = new THREE.Vector3();
+    const pC = new THREE.Vector3();
+
+    group.updateMatrixWorld(true);
+    group.traverse((child) => {
+      if (!child.isMesh || !child.geometry) return;
+      const geom = child.geometry;
+      const pos = geom.attributes.position;
+      if (!pos) return;
+      const idx = geom.index;
+      if (idx) {
+        for (let i = 0; i < idx.count; i += 3) {
+          pA.fromBufferAttribute(pos, idx.getX(i)).applyMatrix4(child.matrixWorld);
+          pB.fromBufferAttribute(pos, idx.getX(i + 1)).applyMatrix4(child.matrixWorld);
+          pC.fromBufferAttribute(pos, idx.getX(i + 2)).applyMatrix4(child.matrixWorld);
+          totalMm3 += pA.dot(pB.clone().cross(pC)) / 6.0;
+        }
+      } else {
+        for (let i = 0; i < pos.count; i += 3) {
+          pA.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+          pB.fromBufferAttribute(pos, i + 1).applyMatrix4(child.matrixWorld);
+          pC.fromBufferAttribute(pos, i + 2).applyMatrix4(child.matrixWorld);
+          totalMm3 += pA.dot(pB.clone().cross(pC)) / 6.0;
+        }
+      }
+    });
+    return Math.abs(totalMm3) / 1000.0;
+  }
+
+  function updateMetricsUI(volumeCm3) {
+    const karat = String(document.getElementById('s3d-karat')?.value || '21');
+    const thicknessMm = Math.max(0.2, Number(document.getElementById('s3d-thickness')?.value) || 1.5);
+    const wastePct = Math.max(0, Number(document.getElementById('s3d-waste')?.value) || 5);
+    const makingPerG = Math.max(0, Number(document.getElementById('s3d-making')?.value) || 0);
+    const title = String(document.getElementById('s3d-text')?.value || 'ARAMKY').trim() || 'ARAMKY';
+
+    const density = DENSITIES[karat] || 17.15;
+    const baseGrams = volumeCm3 * density;
+    const goldGrams = baseGrams * (1 + wastePct / 100);
+    const waxMl = volumeCm3 * 1.0; // 1 cm3 = 1 ml
+    const makingTotal = Math.round(goldGrams * makingPerG);
+
+    lastCalc = { volumeCm3, goldGrams, waxMl, makingTotal, karat, thicknessMm, title };
+
+    const warnEl = document.getElementById('s3d-thickness-warning');
+    if (warnEl) warnEl.classList.toggle('hidden', thicknessMm >= 1.0);
+
+    const wEl = document.getElementById('s3d-out-weight');
+    const waxEl = document.getElementById('s3d-out-wax');
+    const mkEl = document.getElementById('s3d-out-making');
+    const densEl = document.getElementById('s3d-out-density');
+    if (wEl) wEl.textContent = `${goldGrams.toFixed(2)} غ`;
+    if (waxEl) waxEl.textContent = `${waxMl.toFixed(2)} ml`;
+    if (mkEl) mkEl.textContent = `${makingTotal.toLocaleString('en-US')} د.ع`;
+    if (densEl) densEl.textContent = `${density} g/cm³`;
+  }
+
+  function buildReliefFrom2DCanvas(canvas, widthMm, heightMm, reliefDepthMm) {
+    const THREE = global.THREE;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const cols = 72;
+    const rows = 44;
+    const cellW = widthMm / cols;
+    const cellH = heightMm / rows;
+    const group = new THREE.Group();
+    const mat = getGoldMaterial();
+
+    // Sample pixels and merge contiguous runs per row for clean fast geometry
+    const boxGeom = new THREE.BoxGeometry(1, 1, 1);
+    const matrices = [];
+    for (let r = 0; r < rows; r++) {
+      const py = Math.floor((r / rows) * canvas.height);
+      let runStart = -1;
+      for (let c = 0; c <= cols; c++) {
+        let on = false;
+        if (c < cols) {
+          const px = Math.floor((c / cols) * canvas.width);
+          const idx = (py * canvas.width + px) * 4;
+          const lum = (imgData[idx] + imgData[idx + 1] + imgData[idx + 2]) / 3;
+          const alpha = imgData[idx + 3];
+          on = alpha > 40 && lum > 110;
+        }
+        if (on && runStart < 0) {
+          runStart = c;
+        } else if (!on && runStart >= 0) {
+          const len = c - runStart;
+          const rw = len * cellW;
+          const cx = -widthMm / 2 + (runStart + len / 2) * cellW;
+          const cy = heightMm / 2 - (r + 0.5) * cellH;
+          const m = new THREE.Matrix4();
+          m.compose(
+            new THREE.Vector3(cx, cy, reliefDepthMm / 2),
+            new THREE.Quaternion(),
+            new THREE.Vector3(rw, cellH * 1.05, reliefDepthMm)
+          );
+          matrices.push(m);
+          runStart = -1;
+        }
+      }
+    }
+
+    // Build merged BufferGeometry from box runs for STL export compatibility
+    matrices.forEach((m) => {
+      const mesh = new THREE.Mesh(boxGeom, mat);
+      mesh.applyMatrix4(m);
+      group.add(mesh);
+    });
+    return group;
+  }
+
+  async function generateGold3D() {
+    const statusEl = document.getElementById('s3d-status');
+    if (statusEl) statusEl.textContent = 'جاري تجهيز المجسم ثلاثي الأبعاد...';
+    try {
+      await ensureThreeJs();
+      initViewport();
+      clearActiveGroup();
+
+      const THREE = global.THREE;
+      const text = String(document.getElementById('s3d-text')?.value || 'ARAMKY').trim() || 'ARAMKY';
+      const baseType = String(document.getElementById('s3d-base')?.value || 'circle');
+      const addBail = Boolean(document.getElementById('s3d-bail')?.checked);
+      const thicknessMm = Math.max(0.3, Number(document.getElementById('s3d-thickness')?.value) || 1.5);
+      const sizeMm = Math.max(12, Math.min(60, Number(document.getElementById('s3d-size')?.value) || 26));
+
+      const group = new THREE.Group();
+      const mat = getGoldMaterial();
+
+      // 1. Optional base plate
+      if (baseType === 'circle') {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(sizeMm * 0.55, sizeMm * 0.55, thicknessMm, 48), mat);
+        cyl.rotation.x = Math.PI / 2;
+        cyl.position.z = -thicknessMm / 2;
+        group.add(cyl);
+      } else if (baseType === 'rect') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(sizeMm * 1.3, sizeMm * 0.68, thicknessMm), mat);
+        box.position.z = -thicknessMm / 2;
+        group.add(box);
+      }
+
+      // 2. Optional hanging ring (bail)
+      if (addBail) {
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.75, 16, 32), mat);
+        torus.position.set(0, baseType === 'rect' ? sizeMm * 0.42 : sizeMm * 0.58, 0);
+        group.add(torus);
+      }
+
+      // 3. 2D Canvas -> 3D Raised Gold Relief (Logo or Text)
+      const c = document.createElement('canvas');
+      c.width = 360;
+      c.height = 220;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      if (uploadedLogoImg) {
+        const aspect = uploadedLogoImg.width / Math.max(1, uploadedLogoImg.height);
+        const drawH = 170;
+        const drawW = Math.min(320, drawH * aspect);
+        ctx.drawImage(uploadedLogoImg, (c.width - drawW) / 2, (c.height - drawH) / 2, drawW, drawH);
+      } else {
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 68px Cairo, Arial, sans-serif';
+        ctx.fillText(text, c.width / 2, c.height / 2);
+      }
+
+      const relief = buildReliefFrom2DCanvas(c, sizeMm * 1.1, sizeMm * 0.62, Math.max(0.6, thicknessMm * 0.75));
+      group.add(relief);
+
+      activeGroup = group;
+      scene.add(activeGroup);
+
+      const volCm3 = computeMeshVolumeCm3(activeGroup);
+      updateMetricsUI(volCm3);
+      if (statusEl) statusEl.textContent = 'جاهز — اسحب بالماوس أو الإصبع لتدوير المجسم 360°';
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'تعذر تحميل محرك Three.js، تأكد من الاتصال بالإنترنت';
+    }
+  }
+
+  function handleLogoUpload(ev) {
+    const file = ev.target?.files?.[0];
+    if (!file) { uploadedLogoImg = null; return; }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        uploadedLogoImg = img;
+        generateGold3D();
+      };
+      img.src = String(e.target?.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleModelUpload(ev) {
+    const file = ev.target?.files?.[0];
+    if (!file) return;
+    const statusEl = document.getElementById('s3d-status');
+    if (statusEl) statusEl.textContent = `جاري عرض ${file.name}...`;
+    try {
+      await ensureThreeJs();
+      initViewport();
+      clearActiveGroup();
+      const THREE = global.THREE;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const buf = await file.arrayBuffer();
+      const group = new THREE.Group();
+
+      if (ext === 'stl') {
+        const loader = new THREE.STLLoader();
+        const geom = loader.parse(buf);
+        geom.center();
+        const mesh = new THREE.Mesh(geom, getGoldMaterial());
+        group.add(mesh);
+      } else if (ext === 'glb' || ext === 'gltf') {
+        const loader = new THREE.GLTFLoader();
+        await new Promise((res, rej) => {
+          loader.parse(buf, '', (gltf) => {
+            group.add(gltf.scene);
+            res();
+          }, rej);
+        });
+      }
+
+      const box = new THREE.Box3().setFromObject(group);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 26 / maxDim;
+      group.scale.setScalar(scale);
+
+      activeGroup = group;
+      scene.add(activeGroup);
+      const volCm3 = computeMeshVolumeCm3(activeGroup);
+      updateMetricsUI(volCm3);
+      if (statusEl) statusEl.textContent = `تم عرض ${file.name} بنجاح (دوران 360°)`;
+    } catch (_) {
+      if (statusEl) statusEl.textContent = 'تعذر قراءة ملف المجسم (تأكد أنه STL أو GLB صالح)';
+    }
+  }
+
+  function exportStlMm() {
+    if (!activeGroup || !global.THREE || !global.THREE.STLExporter) {
+      if (typeof global.showToast === 'function') global.showToast('ولّد المجسم أولاً قبل التصدير', 'warning');
+      return;
+    }
+    const exporter = new global.THREE.STLExporter();
+    const stlStr = exporter.parse(activeGroup);
+    const blob = new Blob([stlStr], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(lastCalc.title || 'ARAMKY-3D').replace(/[^A-Za-z0-9_-]/g, '_')}.stl`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    if (typeof global.showToast === 'function') global.showToast('تم تصدير ملف STL بالمليمتر لطابعة الشمع ✅', 'success');
+  }
+
+  function getLastCalculation() {
+    return Object.assign({}, lastCalc);
+  }
+
+  global.ARAMKY_3D_STUDIO = {
+    generateGold3D,
+    handleLogoUpload,
+    handleModelUpload,
+    exportStlMm,
+    updateMetricsUI,
+    getLastCalculation,
+    DENSITIES
+  };
+})(window);
