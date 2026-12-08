@@ -1,6 +1,6 @@
 import os
 import re
-from flask import Flask, jsonify, send_from_directory, abort, make_response
+from flask import Flask, jsonify, send_from_directory, abort, make_response, request
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -20,6 +20,7 @@ ALLOWED_STATIC_FILES = {
     "main.js",
     "sw.js",
     "icon.png",
+    "favicon.ico",
     "splash-aramky.png",
     "manifest.json",
 }
@@ -96,9 +97,22 @@ def home():
     return "ARAMKY Gold OS Online", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
+@app.route("/admin")
+@app.route("/admin/")
 @app.route("/admin.html")
 def admin_page():
     return _serve_html_file("admin.html")
+
+
+@app.route("/favicon.ico")
+def favicon():
+    ico_path = os.path.join(BASE_DIR, "favicon.ico")
+    if os.path.isfile(ico_path):
+        return send_from_directory(BASE_DIR, "favicon.ico")
+    png_path = os.path.join(BASE_DIR, "icon.png")
+    if os.path.isfile(png_path):
+        return send_from_directory(BASE_DIR, "icon.png", mimetype="image/png")
+    abort(404)
 
 
 @app.route("/ARAMKY/<showcase_id>")
@@ -106,7 +120,7 @@ def admin_page():
 def aramky_showcase_route(showcase_id):
     clean_id = (showcase_id or "").strip()
     if not SAFE_SHOWCASE_ID_RE.match(clean_id):
-        abort(404)
+        return _serve_html_file("index.html")
     return _serve_html_file("index.html")
 
 
@@ -116,7 +130,7 @@ def aramky_showcase_mode_route(mode, showcase_id):
     clean_mode = (mode or "").strip()
     clean_id = (showcase_id or "").strip()
     if not SAFE_SHOWCASE_MODE_RE.match(clean_mode) or not SAFE_SHOWCASE_ID_RE.match(clean_id):
-        abort(404)
+        return _serve_html_file("index.html")
     return _serve_html_file("index.html")
 
 
@@ -181,15 +195,26 @@ def api_health():
 @app.route("/<path:filename>")
 def serve_static_asset(filename):
     clean_name = os.path.basename(filename)
-    if clean_name not in ALLOWED_STATIC_FILES:
-        abort(404)
-    filepath = os.path.join(BASE_DIR, clean_name)
-    if not os.path.isfile(filepath):
-        abort(404)
-    resp = make_response(send_from_directory(BASE_DIR, clean_name))
-    if clean_name.endswith(".js") or clean_name.endswith(".json"):
-        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
-    return resp
+    if clean_name in ALLOWED_STATIC_FILES:
+        filepath = os.path.join(BASE_DIR, clean_name)
+        if os.path.isfile(filepath):
+            resp = make_response(send_from_directory(BASE_DIR, clean_name))
+            if clean_name.endswith(".js") or clean_name.endswith(".json"):
+                resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+            return resp
+    if not filename.startswith("api/") and "." not in clean_name:
+        return _serve_html_file("index.html")
+    abort(404)
+
+
+@app.errorhandler(404)
+def spa_fallback(_err):
+    req_path = (request.path or "").strip()
+    if req_path.startswith("/api/"):
+        return jsonify({"ok": False, "error": "not_found"}), 404
+    if os.path.isfile(os.path.join(BASE_DIR, "index.html")):
+        return _serve_html_file("index.html")
+    return "Not Found", 404
 
 
 if __name__ == "__main__":
