@@ -1096,6 +1096,10 @@
         const box = new THREE.Mesh(new THREE.BoxGeometry(sizeMm * 1.3, sizeMm * 0.68, thicknessMm), mat);
         box.position.z = -thicknessMm / 2;
         group.add(box);
+      } else if (baseType === 'ring') {
+        const ringBand = new THREE.Mesh(new THREE.TorusGeometry(sizeMm * 0.42, Math.max(1.2, thicknessMm * 0.8), 20, 48), mat);
+        ringBand.rotation.x = Math.PI / 2;
+        group.add(ringBand);
       }
 
       // 2. Optional hanging ring (bail)
@@ -1201,6 +1205,42 @@
     }
   }
 
+
+  function applyPreset(kind) {
+    const tEl = document.getElementById('s3d-text');
+    const bEl = document.getElementById('s3d-base');
+    const bailEl = document.getElementById('s3d-bail');
+    const thEl = document.getElementById('s3d-thickness');
+    const szEl = document.getElementById('s3d-size');
+    uploadedLogoImg = null;
+    if (kind === 'ring') {
+      if (tEl) tEl.value = 'ARAMKY';
+      if (bEl) bEl.value = 'ring';
+      if (bailEl) bailEl.checked = false;
+      if (thEl) thEl.value = '2.0';
+      if (szEl) szEl.value = '22';
+    } else if (kind === 'pendant') {
+      if (tEl) tEl.value = 'ذهب أرامكي';
+      if (bEl) bEl.value = 'none';
+      if (bailEl) bailEl.checked = true;
+      if (thEl) thEl.value = '1.5';
+      if (szEl) szEl.value = '28';
+    } else if (kind === 'bullion') {
+      if (tEl) tEl.value = '999.9';
+      if (bEl) bEl.value = 'rect';
+      if (bailEl) bailEl.checked = false;
+      if (thEl) thEl.value = '2.2';
+      if (szEl) szEl.value = '30';
+    } else {
+      if (tEl) tEl.value = 'ARAMKY';
+      if (bEl) bEl.value = 'circle';
+      if (bailEl) bailEl.checked = true;
+      if (thEl) thEl.value = '1.8';
+      if (szEl) szEl.value = '28';
+    }
+    generateGold3D();
+  }
+
   function exportStlMm() {
     if (!activeGroup || !global.THREE || !global.THREE.STLExporter) {
       if (typeof global.showToast === 'function') global.showToast('ولّد المجسم أولاً قبل التصدير', 'warning');
@@ -1226,6 +1266,7 @@
     generateGold3D,
     handleLogoUpload,
     handleModelUpload,
+    applyPreset,
     exportStlMm,
     updateMetricsUI,
     getLastCalculation,
