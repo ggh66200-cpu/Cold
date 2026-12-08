@@ -1432,7 +1432,7 @@ function completeSale(mode = 'cash') {
     notes,
     items: soldItems
   };
-  if (ex.valueIqd > 0) logEntry.notes = `${logEntry.notes ? logEntry.notes + ' | ' : ''}تبديل كسر ${ex.weight}غ عيار ${ex.karat} (${formatIQD(ex.valueIqd)})`;
+  if (ex.valueIqd > 0) { logEntry.scrapExchangeWeight = ex.weight; logEntry.scrapExchangeIqd = ex.valueIqd; logEntry.notes = `${logEntry.notes ? logEntry.notes + ' | ' : ''}تبديل كسر ${ex.weight}غ عيار ${ex.karat} (${formatIQD(ex.valueIqd)})`; }
   tenantDb.logs.unshift(logEntry);
   recordAuditLog('إتمام فاتورة', `${invCode} - ${customer} - ${formatIQD(totalIqd)}`);
   clearPosScrapExchange();
@@ -3431,6 +3431,13 @@ function renderAll() {
   const studioBar = document.getElementById('pos-studio-barcode-bar');
   if (markBar) markBar.classList.toggle('hidden', isStudio);
   if (studioBar) studioBar.classList.toggle('hidden', !isStudio);
+  document.getElementById('btn-tab-studio3d')?.classList.toggle('hidden', !isStudio);
+  const scToggleBtn = document.getElementById('btn-pos-toggle-scrap-exchange');
+  if (scToggleBtn) {
+    scToggleBtn.classList.toggle('hidden', !isStudio);
+    scToggleBtn.classList.toggle('flex', isStudio);
+  }
+  if (!isStudio) document.getElementById('pos-scrap-exchange-box')?.classList.add('hidden');
 
   if (typeof STUDIO.renderStudioToolbox === 'function') STUDIO.renderStudioToolbox();
 
@@ -3986,6 +3993,13 @@ function renderAuditAndWaxSections() {
         }).join('')
       : '<p class="text-slate-500">لا توجد أوامر شجرة شمع مسجلة بعد.</p>';
   }
+  const scSumEl = document.getElementById('logs-scrap-exchange-summary');
+  if (scSumEl) {
+    const exLogs = (tenantDb?.logs || []).filter((x) => String(x?.notes || '').includes('تبديل كسر'));
+    const exTotal = exLogs.reduce((a, b) => a + (Number(b.scrapExchangeIqd) || 0), 0);
+    const exWeight = exLogs.reduce((a, b) => a + (Number(b.scrapExchangeWeight) || 0), 0);
+    scSumEl.textContent = `تبديل الذهب الكسر في الفواتير: ${exLogs.length} عملية • الوزن المستلم: ${exWeight.toFixed(2)} غ • القيمة المخصومة: ${formatIQD(exTotal)}`;
+  }
   const audEl = document.getElementById('audit-logs-list');
   if (audEl) {
     const logs = Array.isArray(tenantDb?.auditLogs) ? tenantDb.auditLogs : [];
@@ -4031,36 +4045,16 @@ function send3dDesignToWaxTree() {
 function saveBackupSecuritySettings() {
   if (!tenantDb.security) tenantDb.security = {};
   tenantDb.security.staffName = String(document.getElementById('active-staff-name')?.value || 'الإدارة').trim();
-  tenantDb.security.tgToken = String(document.getElementById('backup-tg-token')?.value || '').trim();
-  tenantDb.security.tgChatId = String(document.getElementById('backup-tg-chat')?.value || '').trim();
   saveTenantDb(true);
-  showToast('تم حفظ إعدادات الأمان والنسخ الاحتياطي ✅', 'success');
+  showToast('تم حفظ اسم الموظف وإعدادات الأمان ✅', 'success');
 }
 
 async function runFullCloudBackupNow(isAuto = false) {
   if (!tenantDb) return;
-  const payload = JSON.stringify({
-    tenant: currentTenant,
-    exportedAt: new Date().toISOString(),
-    data: tenantDb
-  }, null, 2);
-  const tgToken = tenantDb.security?.tgToken || '';
-  const tgChat = tenantDb.security?.tgChatId || '';
-  if (tgToken && tgChat && navigator.onLine) {
-    try {
-      const form = new FormData();
-      form.append('chat_id', tgChat);
-      form.append('caption', `نسخة احتياطية يومية ARAMKY (${currentTenant}) - ${new Date().toLocaleString('ar-IQ')}`);
-      form.append('document', new Blob([payload], { type: 'application/json' }), `ARAMKY_${currentTenant}_backup.json`);
-      const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendDocument`, { method: 'POST', body: form });
-      if (res.ok) {
-        try { localStorage.setItem('aramky_last_backup_date', new Date().toISOString().slice(0, 10)); } catch (_) {}
-        if (!isAuto) showToast('تم إرسال النسخة الاحتياطية إلى تيليجرام بنجاح ✅', 'success');
-        return;
-      }
-    } catch (_) {}
-  }
+  saveTenantDb(true);
+  try { localStorage.setItem('aramky_last_backup_date', new Date().toISOString().slice(0, 10)); } catch (_) {}
   if (!isAuto) {
+    const payload = JSON.stringify({ tenant: currentTenant, exportedAt: new Date().toISOString(), data: tenantDb }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -4068,15 +4062,10 @@ async function runFullCloudBackupNow(isAuto = false) {
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    try { localStorage.setItem('aramky_last_backup_date', new Date().toISOString().slice(0, 10)); } catch (_) {}
-    showToast('تم تنزيل ملف النسخة الاحتياطية الكاملة على جهازك ✅', 'success');
+    showToast('تم الحفظ السحابي على Supabase وتنزيل النسخة الاحتياطية ✅', 'success');
   }
 }
 
-window.autoFillPosScrapGramPrice = autoFillPosScrapGramPrice;
-window.clearPosScrapExchange = clearPosScrapExchange;
-window.updateWaxActualWeight = updateWaxActualWeight;
-window.send3dDesignToWaxTree = send3dDesignToWaxTree;
 window.saveBackupSecuritySettings = saveBackupSecuritySettings;
 window.runFullCloudBackupNow = runFullCloudBackupNow;
 
