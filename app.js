@@ -1166,24 +1166,27 @@ function lookupMarkBarcodeAndAdd() {
   }
 }
 
-function lookupAndAddBarcodeToCart(overrideCode) {
-  const inp = document.getElementById('pos-barcode-scan-input');
-  const code = String(overrideCode || inp?.value || '').trim().toUpperCase();
-  if (!code) {
-    showToast('أدخل أو امسح رمز الباركود', 'warning');
-    return;
-  }
+function findInventoryByBarcodeFlexible(rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return { foundIdx: -1, matchedUnitCode: '' };
+  const isDigitsOnly = /^\d+$/.test(code);
+  const paddedNum = isDigitsOnly ? code.padStart(6, '0') : '';
   let matchedUnitCode = '';
-  const foundIdx = (tenantDb.inventory || []).findIndex((it) => {
-    if (
-      String(it.barcode_id || '').trim().toUpperCase() === code ||
-      String(it.code || '').trim().toUpperCase() === code ||
-      String(it.id || '').trim().toUpperCase() === code
-    ) {
+
+  const matchStr = (candidate) => {
+    const c = String(candidate || '').trim().toUpperCase();
+    if (!c) return false;
+    if (c === code) return true;
+    if (isDigitsOnly && (c.endsWith(`-${paddedNum}`) || c.endsWith(`-${code}`) || c.replace(/^0+/, '') === code.replace(/^0+/, ''))) {
       return true;
     }
+    return false;
+  };
+
+  const foundIdx = (tenantDb.inventory || []).findIndex((it) => {
+    if (matchStr(it.barcode_id) || matchStr(it.code) || matchStr(it.id)) return true;
     if (Array.isArray(it.units)) {
-      const u = it.units.find((x) => String(x.barcode || '').trim().toUpperCase() === code);
+      const u = it.units.find((x) => x && x.status !== 'sold' && matchStr(x.barcode));
       if (u) {
         matchedUnitCode = String(u.barcode || '').trim().toUpperCase();
         return true;
@@ -1191,9 +1194,45 @@ function lookupAndAddBarcodeToCart(overrideCode) {
     }
     return false;
   });
+  return { foundIdx, matchedUnitCode };
+}
+
+function previewPosBarcodeMatch(val) {
+  const box = document.getElementById('pos-barcode-live-match');
+  if (!box) return;
+  const q = String(val || '').trim();
+  if (!q) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
+  }
+  const { foundIdx, matchedUnitCode } = findInventoryByBarcodeFlexible(q);
+  if (foundIdx >= 0) {
+    const it = tenantDb.inventory[foundIdx];
+    const activeUser = (tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY');
+    const codeShown = matchedUnitCode || it.barcode_id || it.id || q;
+    box.className = 'mt-2 text-[11px] bg-emerald-500/10 border border-emerald-500/35 text-emerald-300 rounded-xl px-3 py-2 font-bold';
+    box.textContent = `✓ ${it.name || 'قطعة'} • عيار ${it.karat || '21'}K • ${Number(it.weight || 0)}غ • رمز: ${codeShown} • المستخدم: ${activeUser}`;
+    box.classList.remove('hidden');
+  } else {
+    box.className = 'mt-2 text-[11px] bg-amber-500/10 border border-amber-500/35 text-amber-300 rounded-xl px-3 py-2 font-bold';
+    box.textContent = `جاري البحث عن الرقم: ${q}...`;
+    box.classList.remove('hidden');
+  }
+}
+
+function lookupAndAddBarcodeToCart(overrideCode) {
+  const inp = document.getElementById('pos-barcode-scan-input');
+  const code = String(overrideCode || inp?.value || '').trim().toUpperCase();
+  if (!code) {
+    showToast('أدخل أو امسح رمز الباركود', 'warning');
+    return;
+  }
+  const { foundIdx, matchedUnitCode } = findInventoryByBarcodeFlexible(code);
   if (foundIdx >= 0) {
     addToCart(foundIdx, matchedUnitCode);
     if (inp) inp.value = '';
+    previewPosBarcodeMatch('');
   } else {
     showToast(`الباركود ${code} غير موجود في المخزن`, 'error');
   }
@@ -1371,13 +1410,18 @@ function completeSale(mode = 'cash') {
   const paidTotal = payIqd + usdInIqd + payCard;
 
   const soldItems = [];
+  const newlySoldOutIndices = [];
   cart.forEach((entry) => {
     const item = tenantDb.inventory[entry.invIndex];
     if (!item) return;
     const qty = Math.max(1, Number(entry.qty) || 1);
     const effWeight = Number(entry.unitWeight) > 0 ? Number(entry.unitWeight) : (Number(item.weight) || 0);
     const p = computePiecePricing({ ...item, weight: effWeight, qty });
-    item.qty = Math.max(0, (Number(item.qty) || 0) - qty);
+    const prevQty = Number(item.qty) || 0;
+    item.qty = Math.max(0, prevQty - qty);
+    if (prevQty > 0 && item.qty === 0 && !newlySoldOutIndices.includes(entry.invIndex)) {
+      newlySoldOutIndices.push(entry.invIndex);
+    }
     if (Array.isArray(item.units)) {
       if (entry.unitBarcode) {
         const u = item.units.find((x) => String(x.barcode || '').trim().toUpperCase() === entry.unitBarcode);
@@ -1446,6 +1490,7 @@ function completeSale(mode = 'cash') {
 
   saveTenantDb(true);
   renderAll();
+  if (newlySoldOutIndices.length) queueSoldOutChoices(newlySoldOutIndices);
   openInvoiceModalWithData(lastInvoiceModel);
   showToast('تم إتمام العملية بنجاح', 'success');
 }
@@ -1859,6 +1904,18 @@ async function addNewInventoryItem() {
   let studioAssets = { barcode_id: '', doc_image_url: '', model_3d_url: '', video_url: '' };
   if (getEffectivePlanMode() === 'studio' && typeof STUDIO.captureOrUploadStudioAssets === 'function') {
     studioAssets = await STUDIO.captureOrUploadStudioAssets(currentTenant);
+  }
+  const docImgFile = document.getElementById('studio-doc-image')?.files?.[0];
+  if (docImgFile && !studioAssets.doc_image_url) {
+    try {
+      if (typeof CORE.uploadAssetToStudioBucket === 'function' && CORE.isSupabaseReady && CORE.isSupabaseReady()) {
+        const upDoc = await CORE.uploadAssetToStudioBucket(docImgFile, currentTenant, 'doc_image');
+        if (upDoc && upDoc.url) studioAssets.doc_image_url = upDoc.url;
+      }
+      if (!studioAssets.doc_image_url) {
+        studioAssets.doc_image_url = await compressImageFile(docImgFile);
+      }
+    } catch (_) {}
   }
   const vidFile = document.getElementById('studio-video-file')?.files?.[0];
   if (vidFile) {
@@ -2276,8 +2333,9 @@ function saveStoreSettings() {
 
 function copyStoreLink() {
   const inp = document.getElementById('store-share-link');
+  const displayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
   const val = buildCustomerStorefrontUrl();
-  if (inp) inp.value = val;
+  if (inp) inp.value = displayRef;
   navigator.clipboard?.writeText(val).catch(() => {});
   showToast('تم نسخ رابط المعرض المشفر', 'success');
 }
@@ -2309,8 +2367,8 @@ function openStorefrontView() {
   if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode);
   if (shareBox) shareBox.classList.toggle('hidden', publicStorefrontMode);
 
-  const shareUrl = buildCustomerStorefrontUrl();
-  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareUrl;
+  const shareDisplay = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
+  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareDisplay;
   renderStorefrontItems();
   modal.classList.remove('hidden');
 }
@@ -2322,8 +2380,9 @@ function closeStorefrontView() {
 
 function copyStorefrontShareUrl() {
   const inp = document.getElementById('sf-share-url-input');
+  const displayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
   const val = buildCustomerStorefrontUrl();
-  if (inp) inp.value = val;
+  if (inp) inp.value = displayRef;
   navigator.clipboard?.writeText(val).catch(() => {});
   showToast('تم نسخ رابط المعرض', 'success');
 }
@@ -2350,9 +2409,15 @@ function renderStorefrontItems() {
   const grid = document.getElementById('sf-items-grid');
   if (!grid) return;
   const q = String(document.getElementById('sf-search-input')?.value || '').trim().toLowerCase();
+  const allPublished = (tenantDb.inventory || []).filter((it) => it && it.publish !== false && (Number(it.qty) || 0) > 0);
+  const totalPiecesRem = allPublished.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+  const remBadge = document.getElementById('sf-total-remaining-badge');
+  if (remBadge) remBadge.textContent = `المتوفر بالمعرض: ${totalPiecesRem} قطعة (${allPublished.length} موديل)`;
+
   const items = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
-    if (item.publish === false) return false;
-    if ((Number(item.qty) || 0) <= 0) return false;
+    const qtyNum = Number(item.qty) || 0;
+    if (item.publish === false && !(qtyNum <= 0 && item.keepInStorefrontWhenSold)) return false;
+    if (qtyNum <= 0 && !item.keepInStorefrontWhenSold) return false;
     if (currentStorefrontConditionFilter !== 'all' && (item.condition || 'new') !== currentStorefrontConditionFilter) return false;
     if (currentStorefrontKaratFilter !== 'all' && String(item.karat || '21') !== currentStorefrontKaratFilter) return false;
     if (!q) return true;
@@ -2368,9 +2433,13 @@ function renderStorefrontItems() {
     const p = computePiecePricing({ ...item, qty: 1 });
     const m = computeItemUsdAndDelta(item, p);
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
-    const badge3d = (item.model_3d_url || getEffectivePlanMode() === 'studio')
+    const qtyRem = Number(item.qty) || 0;
+    const stockBadge = qtyRem > 0
+      ? `<span class="absolute top-2 right-2 bg-emerald-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">المتبقي: ${qtyRem}</span>`
+      : `<span class="absolute top-2 right-2 bg-rose-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">نفذت الكمية</span>`;
+    const badge3d = ((item.model_3d_url || getEffectivePlanMode() === 'studio')
       ? '<span class="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">3D</span>'
-      : '';
+      : '') + stockBadge;
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
         <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
@@ -3044,7 +3113,23 @@ function confirmDailyProfitReset() {
 }
 
 function openReturnModal() {
+  const badge = document.getElementById('return-modal-user-badge');
+  const activeUser = `${currentTenant || 'ARAMKY'}${tenantDb?.storeSettings?.name ? ' • ' + tenantDb.storeSettings.name : ''}`;
+  if (badge) badge.textContent = `المستخدم: ${activeUser}`;
+
+  const sel = document.getElementById('return-invoice-select');
+  if (sel) {
+    const sales = (tenantDb.logs || []).filter((l) => l && l.type === 'عملية بيع').slice(0, 40);
+    sel.innerHTML = sales.length
+      ? '<option value="">-- اختر الفاتورة للإرجاع --</option>' + sales.map((s) => `<option value="${escapeHtml(s.id || '')}">${escapeHtml(s.id || '')} • ${escapeHtml(s.customer || 'زبون نقدي')} • ${formatIQD(s.totalIqd || 0)}</option>`).join('')
+      : '<option value="">لا توجد فواتير مبيعات حالياً</option>';
+  }
   document.getElementById('return-modal')?.classList.remove('hidden');
+}
+
+function onReturnInvoiceSelectChange(val) {
+  const inp = document.getElementById('return-invoice-code');
+  if (inp && val) inp.value = String(val).trim().toUpperCase();
 }
 
 function closeReturnModal() {
@@ -3052,9 +3137,9 @@ function closeReturnModal() {
 }
 
 function confirmReturnInvoice() {
-  const code = String(document.getElementById('return-invoice-code')?.value || '').trim().toUpperCase();
+  const code = String(document.getElementById('return-invoice-code')?.value || document.getElementById('return-invoice-select')?.value || '').trim().toUpperCase();
   if (!code) {
-    showToast('أدخل رمز الفاتورة', 'warning');
+    showToast('أدخل أو اختر رمز الفاتورة', 'warning');
     return;
   }
   const target = (tenantDb.logs || []).find((l) => String(l.id || '').toUpperCase() === code && l.type === 'عملية بيع');
@@ -3068,18 +3153,25 @@ function confirmReturnInvoice() {
   });
   tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - (Number(target.totalIqd) || 0);
   tenantDb.vault.making_profit = (Number(tenantDb.vault.making_profit) || 0) - (Number(target.makingProfit) || 0);
+  const custLabel = target.customer || 'زبون نقدي';
+  const userLabel = currentTenant || 'ARAMKY';
   tenantDb.logs.unshift({
     id: `RET-${Date.now().toString().slice(-6)}`,
     date: new Date().toISOString(),
     type: 'إرجاع فاتورة',
-    details: `إرجاع الفاتورة ${code}`,
+    customer: custLabel,
+    returnedBy: userLabel,
+    details: `إرجاع الفاتورة ${code} (الزبون: ${custLabel} • بواسطة: ${userLabel})`,
     totalIqd: -(Number(target.totalIqd) || 0)
   });
+  if (typeof appendAuditLog === 'function') {
+    appendAuditLog('إرجاع فاتورة', `الفاتورة ${code} للزبون ${custLabel} بواسطة ${userLabel}`);
+  }
   if (document.getElementById('return-invoice-code')) document.getElementById('return-invoice-code').value = '';
   saveTenantDb(true);
   renderAll();
   closeReturnModal();
-  showToast('تم إرجاع الفاتورة بنجاح', 'success');
+  showToast(`تم إرجاع الفاتورة ${code} بنجاح`, 'success');
 }
 
 function openLuxuryItemModal() {
@@ -3448,6 +3540,8 @@ function renderAll() {
   const isStudio = mode === 'studio';
   const isAidel = rawMode === 'aidel';
   document.body.classList.toggle('aramky-aidel-ipad', isAidel);
+  const lockBtn = document.getElementById('btn-aidel-lock-screen');
+  if (lockBtn) lockBtn.classList.toggle('hidden', !isAidel);
 
   syncAdminAccessElements();
   syncStudioGlobalRefs();
@@ -3623,6 +3717,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 
   setTimeout(() => dismissSplashScreen(), 1800);
+
+  if (typeof I18N.translateFullDom === 'function' && typeof I18N.getCurrentLanguage === 'function') {
+    const curLang = I18N.getCurrentLanguage();
+    if (curLang && curLang !== 'ar') I18N.translateFullDom(curLang);
+  }
 });
 
 const ARAMKY_WINDOWS_MODE_KEY = 'aramky_windows_smart_mode_v1';
@@ -4161,3 +4260,31 @@ function togglePosScrapExchangePanel() {
   }
 }
 window.togglePosScrapExchangePanel = togglePosScrapExchangePanel;
+
+
+function selectAllDailyResetOptions() {
+  ['dpr-opt-profit', 'dpr-opt-cash', 'dpr-opt-usd', 'dpr-opt-zain'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = true;
+  });
+}
+
+function lockAidelScreen() {
+  const overlay = document.getElementById('aidel-lock-overlay');
+  const lbl = document.getElementById('aidel-lock-user-label');
+  if (lbl) lbl.textContent = `الحساب: ${currentTenant || 'ARAMKY'} — أدخل كلمة المرور لفتح الشاشة`;
+  const inp = document.getElementById('aidel-unlock-pass');
+  if (inp) inp.value = '';
+  if (overlay) overlay.classList.remove('hidden');
+}
+
+function unlockAidelScreen() {
+  const entered = String(document.getElementById('aidel-unlock-pass')?.value || '').trim();
+  const expected = String(tenantDb?.meta?.pass || '').trim();
+  if (expected && entered !== expected) {
+    showToast('كلمة المرور غير صحيحة', 'error');
+    return;
+  }
+  document.getElementById('aidel-lock-overlay')?.classList.add('hidden');
+  showToast('تم فتح القفل بنجاح', 'success');
+}
