@@ -404,7 +404,10 @@
   }
 
   function normalizePlanType(plan) {
-    return String(plan || '').trim().toLowerCase() === 'studio' ? 'studio' : 'mark';
+    const p = String(plan || '').trim().toLowerCase();
+    if (p === 'studio') return 'studio';
+    if (p === 'aidel') return 'aidel';
+    return 'mark';
   }
 
   function extractPhone(obj) {
