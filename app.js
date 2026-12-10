@@ -816,7 +816,7 @@ function switchWorkspacePlanMode(mode) {
   }
   saveTenantDb(true);
   renderAll();
-  const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل (آيباد)' : 'Mark');
+  const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل' : 'Mark');
   showToast(`تم التبديل إلى باقة ${label}`, 'success');
 }
 
@@ -1731,11 +1731,17 @@ function setInventoryCondition(cond) {
   if (bUsed) bUsed.className = c === 'used' ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl text-xs shadow' : 'bg-cardbg text-amber-300 border border-amber-500/40 font-black px-4 py-2 rounded-xl text-xs';
 }
 
+function getKaratBarcodePrefix() {
+  const k = String(document.getElementById('inv-karat')?.value || '21').replace(/[^0-9]/g, '') || '21';
+  return `QRK${k}`;
+}
+
 function fillSuggestedManualBarcode() {
   const inp = document.getElementById('inv-manual-barcode');
+  const pfx = getKaratBarcodePrefix();
   const nextCode = typeof CORE.getNextSequentialBarcode === 'function'
-    ? CORE.getNextSequentialBarcode('QRK', currentTenant)
-    : `QRK-${String(Date.now()).slice(-6)}`;
+    ? CORE.getNextSequentialBarcode(pfx, currentTenant)
+    : `${pfx}-${String(Date.now()).slice(-6)}`;
   if (inp) inp.value = nextCode;
 }
 
@@ -2999,14 +3005,42 @@ function closeDailyProfitResetModal() {
 }
 
 function confirmDailyProfitReset() {
-  if (document.getElementById('dpr-opt-profit')?.checked) tenantDb.vault.making_profit = 0;
-  if (document.getElementById('dpr-opt-cash')?.checked) tenantDb.vault.cash = 0;
-  if (document.getElementById('dpr-opt-usd')?.checked) tenantDb.vault.usd = 0;
-  if (document.getElementById('dpr-opt-zain')?.checked) tenantDb.vault.zain = 0;
+  const resetProfit = Boolean(document.getElementById('dpr-opt-profit')?.checked);
+  const resetCash = Boolean(document.getElementById('dpr-opt-cash')?.checked);
+  const resetUsd = Boolean(document.getElementById('dpr-opt-usd')?.checked);
+  const resetZain = Boolean(document.getElementById('dpr-opt-zain')?.checked);
+
+  if (!resetProfit && !resetCash && !resetUsd && !resetZain) {
+    showToast('اختر خياراً واحداً على الأقل للتصفية', 'warning');
+    return;
+  }
+
+  if (resetProfit) {
+    tenantDb.vault.making_profit = 0;
+    tenantDb.vault.lastProfitResetAt = new Date().toISOString();
+    (tenantDb.logs || []).forEach((l) => {
+      if (l && l.type === 'عملية بيع') l.profitReset = true;
+    });
+  }
+  if (resetCash) tenantDb.vault.cash = 0;
+  if (resetUsd) tenantDb.vault.usd = 0;
+  if (resetZain) tenantDb.vault.zain = 0;
+
+  if (typeof appendAuditLog === 'function') {
+    const parts = [];
+    if (resetProfit) parts.push('أرباح الصياغة اليومية');
+    if (resetCash) parts.push('صندوق الكاش');
+    if (resetUsd) parts.push('صندوق الدولار');
+    if (resetZain) parts.push('زين كاش/الماستر');
+    appendAuditLog('تصفية أرباح/أموال اليوم', `تم تصفير: ${parts.join('، ')}`);
+  }
+
   saveTenantDb(true);
   renderAll();
+  if (typeof renderMithqalMakingAudit === 'function') renderMithqalMakingAudit();
+  if (typeof filterLogs === 'function') filterLogs();
   closeDailyProfitResetModal();
-  showToast('تمت التصفية المختارة', 'success');
+  showToast('تمت التصفية بنجاح وتصفير العداد ✅', 'success');
 }
 
 function openReturnModal() {
@@ -3203,7 +3237,7 @@ function renderMithqalMakingAudit() {
   let totalMaking = 0;
   const rows = [];
 
-  (tenantDb.logs || []).filter((l) => l.type === 'عملية بيع').forEach((log) => {
+  (tenantDb.logs || []).filter((l) => l.type === 'عملية بيع' && !l.profitReset).forEach((log) => {
     (log.items || []).forEach((it) => {
       const k = String(it.karat || '21');
       if (karatFilter !== 'all' && k !== karatFilter) return;
@@ -3278,7 +3312,7 @@ function filterLogs() {
   periodLogs.forEach((l) => {
     if (l.type === 'عملية بيع') {
       salesSum += Number(l.totalIqd) || 0;
-      profitSum += Number(l.makingProfit) || 0;
+      if (!l.profitReset) profitSum += Number(l.makingProfit) || 0;
     } else if (l.type === 'شراء كسر') {
       scrapSum += Math.abs(Number(l.totalIqd) || 0);
     } else if (l.type === 'صرف مصروف') {
@@ -3406,7 +3440,10 @@ function parsePublicStorefrontRoute() {
 }
 
 function renderAll() {
-  const rawMode = tenantDb?.meta?.activeMode || 'mark';
+  const basePlan = String(tenantDb?.meta?.plan || 'mark').toLowerCase();
+  const rawMode = (!tenantDb?.meta?.canSwitch && basePlan === 'aidel')
+    ? 'aidel'
+    : (tenantDb?.meta?.activeMode || basePlan || 'mark');
   const mode = getEffectivePlanMode();
   const isStudio = mode === 'studio';
   const isAidel = rawMode === 'aidel';
@@ -3418,7 +3455,7 @@ function renderAll() {
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
-  if (document.getElementById('active-plan-mode-label')) document.getElementById('active-plan-mode-label').textContent = isStudio ? 'باقة Studio' : (isAidel ? 'باقة ايدل (آيباد)' : 'باقة Mark');
+  if (document.getElementById('active-plan-mode-label')) document.getElementById('active-plan-mode-label').textContent = isStudio ? 'باقة Studio' : (isAidel ? 'باقة ايدل' : 'باقة Mark');
 
   const bMark = document.getElementById('btn-mode-mark');
   const bStudio = document.getElementById('btn-mode-studio');
@@ -3904,7 +3941,7 @@ function applyFixedScaleMode(enabled) {
     if (isFixed) {
       const sw = Math.max(320, (window.screen && window.screen.width) || 390);
       const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=0.3, maximum-scale=2.0, viewport-fit=cover`);
+      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
     } else {
       vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
     }
@@ -3933,6 +3970,21 @@ function toggleFixedScaleMode() {
 })();
 
 window.toggleFixedScaleMode = toggleFixedScaleMode;
+
+(function initAntiZoomOnInputBlur() {
+  if (window.__aramkyBlurAntiZoomInit) return;
+  window.__aramkyBlurAntiZoomInit = true;
+  document.addEventListener('focusout', (e) => {
+    if (e && e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+      setTimeout(() => {
+        let saved = false;
+        try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+        applyFixedScaleMode(saved);
+      }, 60);
+    }
+  }, true);
+})();
+
 
 function autoFillPosScrapGramPrice() {
   const karat = String(document.getElementById('pos-ex-scrap-karat')?.value || '21');
