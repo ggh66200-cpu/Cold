@@ -655,6 +655,164 @@
     }
   }
 
+  
+  // === Full-System DOM Translation Engine (AR / KU / EN) ===
+  const FULL_PHRASES = [
+    ['أرامكي للحلول الرقمية — فرع نواة الذهبة', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
+    ['أرامكي للحلول الرقمية - فرع نواة الذهبة', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
+    ['نظام إدارة صياغة الذهب والمعرض الرقمي الذكي', 'سیستەمی زیرەکی بەڕێوەبردنی زێڕینگەری و پیشانگا', 'Smart Gold Jewelry POS & Digital Storefront OS'],
+    ['معرف الحساب / الكود', 'کۆدی هەژمار', 'Account Code / ID'],
+    ['رقم الهاتف المرتبط بالحساب', 'ژمارەی مۆبایل', 'Linked Phone Number'],
+    ['كلمة المرور', 'وشەی نهێنی', 'Password'],
+    ['دخول آمن إلى النظام', 'چوونەژوورەوەی سەلامەت', 'Secure Sign In'],
+    ['تصفح المعرض العام للزبائن (بحث عن صائغ)', 'گەڕان لە پیشانگای گشتی کڕیاران', 'Browse Public Customer Storefront'],
+    ['أدخل كود الحساب', 'کۆدی هەژمار بنووسە', 'Enter Account Code'],
+    ['أدخل رقم الهاتف', 'ژمارەی مۆبایل بنووسە', 'Enter Phone Number'],
+    ['أدخل كلمة المرور', 'وشەی نهێنی بنووسە', 'Enter Password'],
+    ['الرئيسية', 'سەرەکی', 'Dashboard'],
+    ['الكاشير', 'کاشێر', 'POS Cashier'],
+    ['شراء ذهب كسر', 'کڕینی زێڕی شکاو', 'Scrap Gold Buy'],
+    ['المخزن', 'کۆگا', 'Inventory'],
+    ['إعدادات المعرض', 'ڕێکخستنی پیشانگا', 'Store Settings'],
+    ['دفتر الديون', 'دەفتەری قەرزەکان', 'Debts Ledger'],
+    ['الأرباح والجرد', 'قازانج و جەرد', 'Profits & Audit'],
+    ['الدعم الفني', 'پاڵپشتی تەکنیکی', 'Support'],
+    ['تحديث', 'نوێکردنەوە', 'Refresh'],
+    ['تبديل الحساب', 'گۆڕینی هەژمار', 'Switch Account'],
+    ['المعرض', 'پیشانگا', 'Storefront'],
+    ['إدارة النظام', 'بەڕێوەبردنی سیستەم', 'System Admin'],
+    ['وضع الزبون', 'دۆخی کڕیار', 'Customer View'],
+    ['أرامكي ويندوز', 'ئارامکی ویندۆز', 'ARAMKY Windows'],
+    ['قالب ثابت', 'قالبى جێگیر', 'Fixed Layout'],
+    ['قالب الهاتف', 'قالبی مۆبایل', 'Mobile Layout'],
+    ['قفل الشاشة', 'قوفڵکردنی شاشە', 'Lock Screen'],
+    ['باقة Mark', 'پاکێجی Mark', 'Mark Plan'],
+    ['باقة ايدل', 'پاکێجی ايدل', 'Aidel Plan'],
+    ['باقة Studio', 'پاکێجی Studio', 'Studio Plan'],
+    ['وضع Mark', 'دۆخی Mark', 'Mark Mode'],
+    ['وضع Studio', 'دۆخی Studio', 'Studio Mode'],
+    ['صندوق الكاش (دينار)', 'سندوقی کاش (دینار)', 'Cash Vault (IQD)'],
+    ['صندوق الدولار ($)', 'سندوقی دۆلار ($)', 'USD Vault ($)'],
+    ['زين كاش والماستر', 'زەین کاش و ماستەر', 'ZainCash & MasterCard'],
+    ['صافي أرباح الصياغة', 'قازانجی پووختەی زێڕینگەری', 'Net Making Profit'],
+    ['إرجاع فاتورة', 'گەڕاندنەوەی پسوڵە', 'Return Invoice'],
+    ['حاسبة ARAMKY', 'ژمێریاری ARAMKY', 'ARAMKY Calculator'],
+    ['الأسعار (5)', 'نرخەکان (5)', 'Prices (5)'],
+    ['تصفير (0)', 'سفرکردنەوە (0)', 'Reset (0)'],
+    ['تصفية أرباح/أموال اليوم (اختياري)', 'سفرکردنەوەی قازانج و سندوقی ئەمڕۆ', 'Reset Daily Profits / Vault'],
+    ['تصدير Excel', 'هەناردەکردنی Excel', 'Export Excel'],
+    ['الكل', 'هەموو', 'All'],
+    ['اليوم', 'ئەمڕۆ', 'Today'],
+    ['البارحة', 'دوێنێ', 'Yesterday'],
+    ['7 أيام', '٧ ڕۆژ', '7 Days'],
+    ['30 يوم', '٣٠ ڕۆژ', '30 Days'],
+    ['جديد', 'نوێ', 'New'],
+    ['مستخدم', 'بەکارهاتوو', 'Used'],
+    ['كل العيارات', 'هەموو عەیارەکان', 'All Karats'],
+    ['إضافة إلى السلة', 'زیادکردن بۆ سەبەتە', 'Add to Cart'],
+    ['جلب وإضافة للسلة', 'هێنان و زیادکردن بۆ سەبەتە', 'Fetch & Add to Cart'],
+    ['مسح بالكاميرا (Studio)', 'سکانکردن بە کامێرا (Studio)', 'Camera Scan (Studio)'],
+    ['بيانات الزبون في الفاتورة:', 'زانیاری کڕیار لە پسوڵەدا:', 'Invoice Customer Info:'],
+    ['معلومات الزبون', 'زانیاری کڕیار', 'Customer Details'],
+    ['قطعة فقط (بدون زبون)', 'تەنها پارچە (بێ کڕیار)', 'Piece Only (No Customer)'],
+    ['اسم الزبون', 'ناوی کڕیار', 'Customer Name'],
+    ['ملاحظات الفاتورة...', 'تێبینی پسوڵە...', 'Invoice Notes...'],
+    ['إتمام البيع النقدي', 'تەواوکردنی فرۆشتنی کاش', 'Complete Cash Sale'],
+    ['بيع بالدين / آجل', 'فرۆشتن بە قەرز', 'Credit / Debt Sale'],
+    ['تبديل ذهب قديم', 'گۆڕینەوەی زێڕی کۆن', 'Scrap Gold Exchange'],
+    ['تبديل ذهب قديم (كسر)', 'گۆڕینەوەی زێڕی کۆن (شکاو)', 'Old Gold (Scrap) Exchange'],
+    ['السلة فارغة', 'سەبەتە بەتاڵە', 'Cart is empty'],
+    ['ابحث في السلة...', 'گەڕان لە سەبەتە...', 'Search in cart...'],
+    ['تسجيل مصروف', 'تۆمارکردنی خەرجی', 'Record Expense'],
+    ['حفظ المصروف', 'پاشەکەوتکردنی خەرجی', 'Save Expense'],
+    ['المبلغ (د.ع)', 'بڕ (د.ع)', 'Amount (IQD)'],
+    ['تفاصيل المصروف...', 'وردەکاری خەرجی...', 'Expense Details...'],
+    ['إضافة إلى المخزن والمعرض', 'زیادکردن بۆ کۆگا و پیشانگا', 'Add to Inventory & Storefront'],
+    ['اسم القطعة', 'ناوی پارچە', 'Item Name'],
+    ['الوزن (غرام)', 'کێش (گرام)', 'Weight (g)'],
+    ['الكمية', 'ژمارە', 'Quantity'],
+    ['أجور الصياغة', 'کرێی دروستکردن', 'Making Fee'],
+    ['عرض في المعرض', 'پیشاندان لە پیشانگا', 'Show in Storefront'],
+    ['دليل رموز الباركود والفواتير', 'ڕێنمایی کۆدەکانی بارکۆد و پسوڵە', 'Barcode & Invoice Code Legend'],
+    ['حفظ التعديلات', 'پاشەکەوتکردنی گۆڕانکاریەکان', 'Save Changes'],
+    ['حفظ إعدادات المعرض', 'پاشەکەوتکردنی ڕێکخستنی پیشانگا', 'Save Storefront Settings'],
+    ['نسخ الرابط', 'کۆپیکردنی لینک', 'Copy Link'],
+    ['إغلاق المعرض', 'داخستنی پیشانگا', 'Close Storefront'],
+    ['إغلاق', 'داخستن', 'Close'],
+    ['إلغاء', 'هەڵوەشاندنەوە', 'Cancel'],
+    ['تأكيد الإرجاع', 'دڵنیاکردنەوەی گەڕاندنەوە', 'Confirm Return'],
+    ['تنفيذ التصفية', 'جێبەجێکردنی سفرکردنەوە', 'Execute Reset'],
+    ['يطلبهم (+)', 'داوایان لێدەکات (+)', 'Owed to Us (+)'],
+    ['يطلبوك (-)', 'داوات لێدەکەن (-)', 'We Owe (-)'],
+    ['سجل المراقبة الأمني (Audit Log)', 'تۆماری چاودێری ئاسایش (Audit Log)', 'Security Audit Log'],
+    ['شجرة الشمع وذمة الصائغ', 'درەختی مۆم و ئەمانەتی زێڕینگەر', 'Wax Tree & Goldsmith Ledger'],
+    ['التقارير والجرد', 'ڕاپۆرت و جەرد', 'Reports & Audit'],
+    ['جرد المثقال وأجور الصياغة', 'جەردی مسقاڵ و کرێی دروستکردن', 'Mithqal & Making Fee Audit'],
+    ['المبيعات:', 'فرۆشتنەکان:', 'Sales:'],
+    ['أرباح الصياغة:', 'قازانجی دروستکردن:', 'Making Profits:'],
+    ['شراء الكسر:', 'کڕینی شکاو:', 'Scrap Purchases:'],
+    ['المصاريف:', 'خەرجیەکان:', 'Expenses:'],
+    ['استفسار / طلب عبر واتساب', 'پرسیار / داواکاری لە ڕێگەی واتساپ', 'Inquire / Order via WhatsApp'],
+    ['تكبير كاملة', 'گەورەکردنی تەواو', 'Full View'],
+    ['ممتاز', 'نایاب', 'Excellent']
+  ];
+
+  const ORIG_TEXT_MAP = new WeakMap();
+  const ORIG_ATTR_MAP = new WeakMap();
+  const PHRASE_MAP = new Map();
+  FULL_PHRASES.forEach(([ar, ku, en]) => {
+    PHRASE_MAP.set(ar.trim(), { ar, ku, en });
+  });
+
+  function translateTextString(raw, lang) {
+    if (!raw || lang === 'ar') return raw;
+    const trimmed = raw.trim();
+    if (!trimmed) return raw;
+    const entry = PHRASE_MAP.get(trimmed);
+    if (entry && entry[lang]) {
+      return raw.replace(trimmed, entry[lang]);
+    }
+    let out = raw;
+    for (const [ar, ku, en] of FULL_PHRASES) {
+      if (out.includes(ar)) {
+        out = out.split(ar).join(lang === 'ku' ? ku : en);
+      }
+    }
+    return out;
+  }
+
+  function translateFullDom(lang) {
+    if (!global.document || !global.document.body) return;
+    const clean = normalizeLang(lang);
+    const walker = global.document.createTreeWalker(global.document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement && node.parentElement.tagName;
+      if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'NOSCRIPT') continue;
+      if (!ORIG_TEXT_MAP.has(node)) {
+        ORIG_TEXT_MAP.set(node, node.nodeValue || '');
+      }
+      const orig = ORIG_TEXT_MAP.get(node);
+      if (!orig || !orig.trim()) continue;
+      node.nodeValue = clean === 'ar' ? orig : translateTextString(orig, clean);
+    }
+
+    const attrTargets = global.document.querySelectorAll('input[placeholder], textarea[placeholder], [title], [aria-label]');
+    attrTargets.forEach((el) => {
+      if (!ORIG_ATTR_MAP.has(el)) {
+        ORIG_ATTR_MAP.set(el, {
+          placeholder: el.getAttribute('placeholder') || '',
+          title: el.getAttribute('title') || '',
+          ariaLabel: el.getAttribute('aria-label') || ''
+        });
+      }
+      const saved = ORIG_ATTR_MAP.get(el);
+      if (saved.placeholder) el.setAttribute('placeholder', clean === 'ar' ? saved.placeholder : translateTextString(saved.placeholder, clean));
+      if (saved.title) el.setAttribute('title', clean === 'ar' ? saved.title : translateTextString(saved.title, clean));
+      if (saved.ariaLabel) el.setAttribute('aria-label', clean === 'ar' ? saved.ariaLabel : translateTextString(saved.ariaLabel, clean));
+    });
+  }
+
   function applyLanguageToDom(lang) {
     if (!global.document) return;
     const settings = loadSettings();
@@ -693,6 +851,7 @@
     setText('i18n-ticker-m9', t.tickerM9);
     setText('i18n-sidebar-title', t.sidebarTitle);
     setText('i18n-tab-dashboard', t.tabDashboard);
+    translateFullDom(clean);;
     setText('i18n-tab-pos', t.tabPos);
     setText('i18n-tab-scrap', t.tabScrap);
     setText('i18n-tab-inventory', t.tabInventory);
@@ -795,6 +954,7 @@
     formatPrintInvoiceModel,
     performVaultReset,
     applyLanguageToDom,
+    translateFullDom,
     dict: DICT
   };
 })(window);
