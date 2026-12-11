@@ -7,7 +7,7 @@ function getNextSequentialDocCode(prefix = 'DOC') {
   }
   const cur = Math.max(0, Number(tenantDb.studioConfig.docSeqs[cleanPfx]) || 0) + 1;
   tenantDb.studioConfig.docSeqs[cleanPfx] = cur;
-  return `${cleanPfx}-${String(cur).padStart(6, '0')}`;
+  return `${cleanPfx}-${String(cur).padStart(3, '0')}`;
 }
 
 const CORE = window.ARAMKY_CORE || {};
@@ -24,6 +24,7 @@ const KARAT_FACTOR = { '24': 1, '22': 22 / 24, '21': 21 / 24, '18': 18 / 24, '9'
 
 const DEFAULT_PRICES = { usd: 147000, m24: 1050000, m22: 962500, m21: 918750, m18: 787500, m9: 393750 };
 const DEFAULT_STORE_SETTINGS = {
+  showMakingDetails: false,
   name: 'ARAMKY',
   phone: '',
   address: '',
@@ -1182,7 +1183,7 @@ function findInventoryByBarcodeFlexible(rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) return { foundIdx: -1, matchedUnitCode: '' };
   const isDigitsOnly = /^\d+$/.test(code);
-  const paddedNum = isDigitsOnly ? code.padStart(6, '0') : '';
+  const paddedNum = isDigitsOnly ? code.padStart(3, '0') : '';
   let matchedUnitCode = '';
 
   const matchStr = (candidate) => {
@@ -1959,7 +1960,7 @@ async function addNewInventoryItem() {
       unitBarcodes = CORE.allocateSequentialBarcodes(qty, 'QRK', currentTenant);
     } else {
       const baseNum = Date.now() % 100000;
-      for (let i = 0; i < qty; i++) unitBarcodes.push(`QRK-${String(baseNum + i).padStart(6, '0')}`);
+      for (let i = 0; i < qty; i++) unitBarcodes.push(`QRK-${String(baseNum + i).padStart(3, '0')}`);
     }
   } else {
     const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode('QRK', currentTenant) : getNextSequentialDocCode('QRK'));
@@ -2311,6 +2312,8 @@ function populateStoreSettingsForm() {
   if (document.getElementById('active-staff-name')) document.getElementById('active-staff-name').value = tenantDb.security?.staffName || 'الإدارة';
   if (document.getElementById('backup-tg-token')) document.getElementById('backup-tg-token').value = tenantDb.security?.tgToken || '';
   if (document.getElementById('backup-tg-chat')) document.getElementById('backup-tg-chat').value = tenantDb.security?.tgChatId || '';
+  const chkMk = document.getElementById('store-show-making-details');
+  if (chkMk) chkMk.checked = Boolean(s.showMakingDetails);
 }
 
 function handleStoreLogoUpload(ev) {
@@ -2360,6 +2363,7 @@ function saveStoreSettings() {
   }
 
   tenantDb.meta.name = tenantDb.storeSettings.name;
+  tenantDb.storeSettings.showMakingDetails = Boolean(document.getElementById('store-show-making-details')?.checked);
   saveTenantDb(true);
   renderAll();
   startRenderKeepAlive();
