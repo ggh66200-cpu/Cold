@@ -719,7 +719,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
 </style>
 <style id="aramky-dynamic-page-style">@page { size: A5 portrait; margin: 6mm; }</style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="handleGlobalZeroKey(event)">
+<body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
 <div id="aramky-splash-screen" onclick="dismissSplashScreen()" class="hidden fixed inset-0 z-[400] flex flex-col items-center justify-between py-6 sm:py-8 px-4 bg-[#040508] text-center select-none transition-opacity duration-300 cursor-pointer overflow-hidden">
   <div class="relative z-10 text-[11px] font-bold tracking-[0.25em] text-amber-300/80">
@@ -1289,13 +1289,13 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
 
         <div class="bg-darkbg p-4 rounded-2xl border border-gold/35 space-y-3.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="font-black text-gold text-sm"><i class="fa-solid fa-calculator"></i> محوّل العيارات الفوري</h4>
+            <h4 class="font-black text-gold text-sm"><i class="fa-solid fa-calculator"></i> محوّل العيارات (اختياري — لو تحب توحّد العيار)</h4>
             <span id="trd-formula-badge" class="text-[11px] font-mono bg-gold/10 border border-gold/30 text-amber-200 px-2.5 py-0.5 rounded-lg">التحويل إلى عيار 21</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <span class="text-slate-400 font-bold block mb-1.5">عيار الذهب اللي بيدك:</span>
+              <span class="text-slate-400 font-bold block mb-1.5">عيار الذهب الموجود:</span>
               <input type="hidden" id="trd-conv-karat" value="18">
               <div class="grid grid-cols-5 gap-1.5" id="trd-source-karat-btns">
                 <button type="button" data-trd-src="24" onclick="setTraderSourceKarat(24)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">24</button>
@@ -1306,7 +1306,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
               </div>
             </div>
             <div>
-              <span class="text-slate-400 font-bold block mb-1.5">عيار الحساب المتفق عليه (يثبت تلقائياً):</span>
+              <span class="text-slate-400 font-bold block mb-1.5">العيار اللي تحاسبون عليه (اختياري):</span>
               <input type="hidden" id="trd-target-karat" value="21">
               <div class="grid grid-cols-5 gap-1.5" id="trd-target-karat-btns">
                 <button type="button" data-trd-tgt="24" onclick="setTraderTargetKarat(24)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">24</button>
@@ -1329,25 +1329,25 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
         </div>
 
         <div class="bg-darkbg p-4 rounded-2xl border border-emerald-500/30 space-y-4 text-xs">
-          <h4 class="font-black text-emerald-300 text-sm"><i class="fa-solid fa-file-invoice-dollar"></i> فاتورة الجملة للصائغ (تُحفظ بدفتر الديون)</h4>
+          <h4 class="font-black text-emerald-300 text-sm"><i class="fa-solid fa-file-invoice-dollar"></i> حساب التاجر ويه الصائغ (ذهب مقابل ذهب + أجرة)</h4>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="trd-jeweler-name" placeholder="اسم الصائغ / المحل..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white font-bold outline-none">
             <input type="tel" id="trd-jeweler-phone" placeholder="رقم واتساب الصائغ..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-emerald-400 font-mono outline-none">
             <input type="text" id="trd-item-desc" placeholder="الصنف (مثلاً: صينية أساور - 20 قطعة)" class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white outline-none">
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">الوزن المسلّم (عيار 21):</label><input type="number" step="0.01" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
+            <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">ذهب انطيته للصائغ (عيار 21):</label><input type="number" step="0.01" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
             <div><label class="text-emerald-300 font-bold block mb-1">الأجرة للغرام ($):</label><input type="number" step="0.1" id="trd-fee-per-gram-usd" oninput="updateTraderInvoicePreview()" placeholder="3" class="w-full bg-cardbg border border-emerald-500/40 rounded-xl p-2.5 text-emerald-300 font-black outline-none"></div>
-            <div><label id="trd-lbl-recv-w" class="text-amber-300 font-bold block mb-1">ذهب مستلم من الصائغ (21K):</label><input type="number" step="0.01" id="trd-recv-gold21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-amber-500/40 rounded-xl p-2.5 text-amber-300 font-black outline-none"></div>
-            <div><label class="text-cyan-300 font-bold block mb-1">أجرة مستلمة ($):</label><input type="number" step="0.1" id="trd-recv-usd" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-cyan-500/40 rounded-xl p-2.5 text-cyan-300 font-black outline-none"></div>
+            <div><label id="trd-lbl-recv-w" class="text-amber-300 font-bold block mb-1">ذهب استلمته من الصائغ (21K سداد):</label><input type="number" step="0.01" id="trd-recv-gold21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-amber-500/40 rounded-xl p-2.5 text-amber-300 font-black outline-none"></div>
+            <div><label class="text-cyan-300 font-bold block mb-1">فلوس أجرة استلمتها ($):</label><input type="number" step="0.1" id="trd-recv-usd" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-cyan-500/40 rounded-xl p-2.5 text-cyan-300 font-black outline-none"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
             <div class="bg-cardbg p-3 rounded-xl border border-gold/40 flex justify-between items-center">
-              <span id="trd-lbl-due-w" class="text-slate-300 font-bold">صافي ذمة الذهب على الصائغ (21K):</span>
+              <span id="trd-lbl-due-w" class="text-slate-300 font-bold">الباقي اللي تطلبه ذهب (21K على الصائغ):</span>
               <strong id="trd-net-gold-due" class="text-gold text-base font-black">0.00 غ</strong>
             </div>
             <div class="bg-cardbg p-3 rounded-xl border border-emerald-500/40 flex justify-between items-center">
-              <span class="text-slate-300 font-bold">صافي ذمة الأجرة ($):</span>
+              <span class="text-slate-300 font-bold">الباقي اللي تطلبه فلوس ($):</span>
               <strong id="trd-net-usd-due" class="text-emerald-400 text-base font-black">$0.00</strong>
             </div>
           </div>
