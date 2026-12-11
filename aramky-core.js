@@ -403,6 +403,14 @@
     }
   }
 
+
+  function getHideMastercardFlag() {
+    try { return global.localStorage.getItem('aramky_hide_mastercard_v1') === '1'; } catch (_) { return false; }
+  }
+  function setHideMastercardFlag(hide) {
+    try { global.localStorage.setItem('aramky_hide_mastercard_v1', hide ? '1' : '0'); } catch (_) {}
+  }
+
   function normalizePlanType(plan) {
     const p = String(plan || '').trim().toLowerCase();
     if (p === 'studio') return 'studio';
@@ -1309,16 +1317,14 @@
     if (!modal) {
       modal = global.document.createElement('div');
       modal.id = 'core-lightbox-modal';
-      modal.className = 'fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[380] flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 bg-black/95 z-[380] flex flex-col items-center justify-center p-2';
       modal.innerHTML = `
-        <div class="bg-slate-900 border border-gold/50 rounded-3xl max-w-2xl w-full p-4 space-y-3 shadow-2xl">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <strong id="core-lightbox-title" class="text-xs font-black text-gold"></strong>
-            <button type="button" id="core-lightbox-close" class="bg-slate-800 text-slate-200 px-3 py-1 rounded-xl text-xs font-bold cursor-pointer">إغلاق ✕</button>
-          </div>
-          <div class="flex items-center justify-center bg-slate-950 rounded-2xl p-2 max-h-[75vh] overflow-auto">
-            <img id="core-lightbox-img" alt="" class="max-h-[70vh] w-auto object-contain rounded-xl" />
-          </div>
+        <div class="w-full max-w-5xl flex items-center justify-between pb-2 px-2">
+          <strong id="core-lightbox-title" class="text-xs font-black text-gold"></strong>
+          <button type="button" id="core-lightbox-close" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-xs font-black cursor-pointer">✕ إغلاق</button>
+        </div>
+        <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+          <img id="core-lightbox-img" alt="" class="max-w-full max-h-[88dvh] w-auto h-auto object-contain rounded-xl" />
         </div>
       `;
       global.document.body.appendChild(modal);
@@ -1999,6 +2005,8 @@
     saveOfflineSyncQueue,
     enqueueOfflineSyncTask,
     flushOfflineSyncQueue,
+    getHideMastercardFlag,
+    setHideMastercardFlag,
     normalizePlanType,
     extractPhone,
     extractWhatsappNumber,
