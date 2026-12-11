@@ -845,7 +845,62 @@ function getEffectivePlanMode() {
   return tenantDb?.meta?.activeMode === 'studio' ? 'studio' : 'mark';
 }
 
-function setPosCustomerInfoMode(mode) {
+function getUiPrefsStorageKey() {
+  return `aramky_ui_prefs_${currentTenant || 'default'}`;
+}
+
+function getUiPrefs() {
+  if (!tenantDb) return {};
+  if (!tenantDb.uiPrefs || typeof tenantDb.uiPrefs !== 'object') {
+    try {
+      const cached = localStorage.getItem(getUiPrefsStorageKey());
+      tenantDb.uiPrefs = cached ? JSON.parse(cached) : {};
+    } catch (_) {
+      tenantDb.uiPrefs = {};
+    }
+  }
+  return tenantDb.uiPrefs;
+}
+
+function saveUiPref(key, value) {
+  const prefs = getUiPrefs();
+  if (prefs[key] === value) return;
+  prefs[key] = value;
+  try { localStorage.setItem(getUiPrefsStorageKey(), JSON.stringify(prefs)); } catch (_) {}
+  if (typeof saveTenantDb === 'function') saveTenantDb(true);
+}
+
+let uiPrefsApplying = false;
+function applySavedUiPrefs() {
+  if (uiPrefsApplying || !tenantDb) return;
+  uiPrefsApplying = true;
+  try {
+    const p = getUiPrefs();
+    if (p.posCustomerMode) setPosCustomerInfoMode(p.posCustomerMode, true);
+    if (p.scrapCustomerMode) setScrapCustomerInfoMode(p.scrapCustomerMode, true);
+    if (p.printCopies) setPrintCopiesPreference(p.printCopies, true);
+    if (p.usdRemainderMethod) setUsdRemainderMethod(p.usdRemainderMethod, true);
+    if (p.scrapUsdRemainderMethod) setScrapUsdRemainderMethod(p.scrapUsdRemainderMethod, true);
+    if (p.scrapPayMethod) selectScrapPayMethod(p.scrapPayMethod, true);
+    if (typeof p.posWholesaleMode === 'boolean' && p.posWholesaleMode !== posWholesaleMode) {
+      posWholesaleMode = p.posWholesaleMode;
+      invoiceGroupedMode = posWholesaleMode;
+      const wBtn = document.getElementById('btn-pos-wholesale-mode');
+      if (wBtn) {
+        wBtn.className = posWholesaleMode
+          ? 'bg-emerald-500 text-darkbg font-black px-3 py-2 rounded-xl text-xs shadow cursor-pointer'
+          : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer';
+        wBtn.textContent = posWholesaleMode ? 'وضع التاجر (مفعل ✓)' : 'وضع التاجر (جملة)';
+      }
+    }
+    if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
+    if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
+  } finally {
+    uiPrefsApplying = false;
+  }
+}
+
+function setPosCustomerInfoMode(mode, skipSave) {
   const clean = mode === 'piece_only' ? 'piece_only' : 'with_customer';
   const inp = document.getElementById('pos-customer-mode');
   const box = document.getElementById('pos-customer-fields-box');
@@ -857,9 +912,10 @@ function setPosCustomerInfoMode(mode) {
   if (debtBtn) debtBtn.classList.toggle('hidden', clean === 'piece_only');
   if (bWith) bWith.className = clean === 'with_customer' ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
   if (bPiece) bPiece.className = clean === 'piece_only' ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
+  if (!skipSave) saveUiPref('posCustomerMode', clean);
 }
 
-function setScrapCustomerInfoMode(mode) {
+function setScrapCustomerInfoMode(mode, skipSave) {
   const clean = mode === 'piece_only' ? 'piece_only' : 'with_customer';
   const inp = document.getElementById('scrap-customer-mode');
   const box = document.getElementById('scrap-customer-fields-box');
@@ -869,9 +925,10 @@ function setScrapCustomerInfoMode(mode) {
   if (box) box.classList.toggle('hidden', clean === 'piece_only');
   if (bWith) bWith.className = clean === 'with_customer' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
   if (bPiece) bPiece.className = clean === 'piece_only' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
+  if (!skipSave) saveUiPref('scrapCustomerMode', clean);
 }
 
-function setPrintCopiesPreference(copies) {
+function setPrintCopiesPreference(copies, skipSave) {
   const val = Number(copies) === 2 ? 2 : 1;
   const inp = document.getElementById('pos-print-copies');
   if (inp) inp.value = String(val);
@@ -879,9 +936,10 @@ function setPrintCopiesPreference(copies) {
   const b2 = document.getElementById('btn-print-copies-2');
   if (b1) b1.className = val === 1 ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
   if (b2) b2.className = val === 2 ? 'bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer';
+  if (!skipSave) saveUiPref('printCopies', val);
 }
 
-function setUsdRemainderMethod(method) {
+function setUsdRemainderMethod(method, skipSave) {
   const m = method === 'electronic' ? 'electronic' : 'cash';
   tenantDb.vault.usdRemainderMethod = m;
   const inp = document.getElementById('usd-remainder-method');
@@ -890,10 +948,11 @@ function setUsdRemainderMethod(method) {
   const bElec = document.getElementById('btn-usd-rem-electronic');
   if (bCash) bCash.className = m === 'cash' ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-xl text-[11px]' : 'bg-darkbg text-amber-300 border border-gold/40 font-black px-3 py-1 rounded-xl text-[11px]';
   if (bElec) bElec.className = m === 'electronic' ? 'bg-blue-500 text-white font-black px-3 py-1 rounded-xl text-[11px]' : 'bg-darkbg text-blue-300 border border-blue-500/40 font-black px-3 py-1 rounded-xl text-[11px]';
+  if (!skipSave) saveUiPref('usdRemainderMethod', m);
   updateMixedUsd100Preview();
 }
 
-function setScrapUsdRemainderMethod(method) {
+function setScrapUsdRemainderMethod(method, skipSave) {
   const m = method === 'electronic' ? 'electronic' : 'cash';
   tenantDb.vault.scrapUsdRemainderMethod = m;
   const inp = document.getElementById('scrap-usd-remainder-method');
@@ -902,10 +961,11 @@ function setScrapUsdRemainderMethod(method) {
   const bElec = document.getElementById('btn-scrap-usd-rem-electronic');
   if (bCash) bCash.className = m === 'cash' ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-xl text-[11px] cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/40 font-black px-3 py-1 rounded-xl text-[11px] cursor-pointer';
   if (bElec) bElec.className = m === 'electronic' ? 'bg-blue-500 text-white font-black px-3 py-1 rounded-xl text-[11px] cursor-pointer' : 'bg-darkbg text-blue-300 border border-blue-500/40 font-black px-3 py-1 rounded-xl text-[11px] cursor-pointer';
+  if (!skipSave) saveUiPref('scrapUsdRemainderMethod', m);
   updateScrapPreview();
 }
 
-function selectScrapPayMethod(method) {
+function selectScrapPayMethod(method, skipSave) {
   const clean = ['cash', 'usd', 'card'].includes(method) ? method : 'cash';
   const inp = document.getElementById('scrap-pay-method');
   if (inp) inp.value = clean;
@@ -928,6 +988,7 @@ function selectScrapPayMethod(method) {
     }
   });
   updateScrapPreview();
+  if (!skipSave) saveUiPref('scrapPayMethod', clean);
 }
 
 function setScrapInvoiceCopies(copies) {
@@ -3660,6 +3721,7 @@ function renderAll() {
 
   syncAdminAccessElements();
   syncStudioGlobalRefs();
+  applySavedUiPrefs();
 
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
@@ -3675,7 +3737,7 @@ function renderAll() {
   const tabTrader = document.getElementById('btn-tab-trader');
   if (tabTrader) tabTrader.classList.toggle('hidden', !isTrader);
   const tabScrap = document.getElementById('btn-tab-scrap');
-  if (tabScrap) tabScrap.classList.toggle('hidden', isTrader);
+  if (tabScrap) tabScrap.classList.remove('hidden');
   if (bAidel) bAidel.className = isAidel ? 'bg-cyan-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   if (bStudio) bStudio.className = isStudio ? 'bg-amber-400 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
 
@@ -4613,6 +4675,7 @@ function togglePosWholesaleMode() {
       : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer';
     btn.textContent = posWholesaleMode ? 'وضع التاجر (مفعل ✓)' : 'وضع التاجر (جملة)';
   }
+  saveUiPref('posWholesaleMode', posWholesaleMode);
   showToast(posWholesaleMode ? 'تم تفعيل وضع التاجر (تجميع الكميات بالفاتورة)' : 'تم الرجوع لوضع الصائغ المفرد', 'info');
 }
 
@@ -4647,14 +4710,61 @@ function groupInvoiceItemsIfEnabled(items) {
 }
 
 
+function setTraderSourceKarat(k, skipSave) {
+  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? Number(k) : 18;
+  const inp = document.getElementById('trd-conv-karat');
+  if (inp) inp.value = String(val);
+  document.querySelectorAll('#trd-source-karat-btns button[data-trd-src]').forEach((btn) => {
+    const active = Number(btn.getAttribute('data-trd-src')) === val;
+    btn.className = active
+      ? 'bg-gold text-darkbg font-black py-2 rounded-xl shadow cursor-pointer'
+      : 'bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer';
+  });
+  if (!skipSave) saveUiPref('traderSourceKarat', val);
+  computeTrader21kLive();
+}
+
+function setTraderTargetKarat(k, skipSave) {
+  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? Number(k) : 21;
+  const inp = document.getElementById('trd-target-karat');
+  if (inp) inp.value = String(val);
+  document.querySelectorAll('#trd-target-karat-btns button[data-trd-tgt]').forEach((btn) => {
+    const active = Number(btn.getAttribute('data-trd-tgt')) === val;
+    btn.className = active
+      ? 'bg-emerald-500 text-darkbg font-black py-2 rounded-xl shadow cursor-pointer'
+      : 'bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer';
+  });
+  const badge = document.getElementById('trd-formula-badge');
+  if (badge) badge.textContent = `التحويل إلى عيار ${val}`;
+  const resLbl = document.getElementById('trd-conv-result-label');
+  if (resLbl) resLbl.textContent = `الصافي بعيار ${val}:`;
+  const saleLbl = document.getElementById('trd-lbl-sale-w');
+  if (saleLbl) saleLbl.textContent = `الوزن المسلّم (عيار ${val}):`;
+  const recvLbl = document.getElementById('trd-lbl-recv-w');
+  if (recvLbl) recvLbl.textContent = `ذهب مستلم من الصائغ (${val}K):`;
+  const dueLbl = document.getElementById('trd-lbl-due-w');
+  if (dueLbl) dueLbl.textContent = `صافي ذمة الذهب على الصائغ (${val}K):`;
+  if (!skipSave) saveUiPref('traderTargetKarat', val);
+  computeTrader21kLive();
+}
+
+function applyTraderConvertedToInvoice() {
+  const net = computeTrader21kLive();
+  const inp = document.getElementById('trd-sale-weight21');
+  if (inp) inp.value = net.toFixed(2);
+  updateTraderInvoicePreview();
+  showToast('تم نقل الوزن المحوّل إلى الفاتورة ✓', 'success');
+}
+
 function computeTrader21kLive() {
   const w = Math.max(0, Number(document.getElementById('trd-conv-weight')?.value) || 0);
-  const k = Math.max(1, Number(document.getElementById('trd-conv-karat')?.value) || 21);
+  const srcK = Math.max(1, Number(document.getElementById('trd-conv-karat')?.value) || 18);
+  const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
   const ded = Math.max(0, Math.min(50, Number(document.getElementById('trd-conv-deduct')?.value) || 0));
-  const net21 = (w * k / 21) * (1 - ded / 100);
+  const netTarget = (w * srcK / tgtK) * (1 - ded / 100);
   const out = document.getElementById('trd-conv-result');
-  if (out) out.textContent = `${net21.toFixed(2)} غ`;
-  return net21;
+  if (out) out.textContent = `${netTarget.toFixed(2)} غ`;
+  return netTarget;
 }
 
 function updateTraderInvoicePreview() {
@@ -4676,6 +4786,7 @@ function completeTraderWholesaleInvoice() {
   const jName = String(document.getElementById('trd-jeweler-name')?.value || '').trim();
   const jPhone = String(document.getElementById('trd-jeweler-phone')?.value || '').trim();
   const desc = String(document.getElementById('trd-item-desc')?.value || 'بضاعة جملة').trim();
+  const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
   const calc = updateTraderInvoicePreview();
   if (!jName || calc.saleW <= 0) {
     showToast('أدخل اسم الصائغ ووزن التسليم أولاً', 'warning');
@@ -4684,7 +4795,7 @@ function completeTraderWholesaleInvoice() {
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd);
   const netFeeIqd = Math.round(calc.netUsd * (usdRate / 100));
   if (calc.netGold > 0) {
-    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc} (صافي 21K)`);
+    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc} (صافي ${tgtK}K)`);
   }
   if (netFeeIqd > 0) {
     upsertDebtMovementRecord(jName, jPhone, netFeeIqd, 'يطلبهم أموال زيادة (+)', `أجرة جملة ${desc} ($${calc.netUsd.toFixed(2)})`);
@@ -4697,10 +4808,10 @@ function completeTraderWholesaleInvoice() {
     type: 'فاتورة جملة',
     customer: jName,
     phone: jPhone,
-    details: `${desc} • ذمة ذهب 21K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: $${calc.netUsd.toFixed(2)}`,
+    details: `${desc} • ذمة ذهب ${tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: $${calc.netUsd.toFixed(2)}`,
     totalIqd,
     makingProfit: totalIqd,
-    items: [{ name: `${desc} (صافي 21K)`, karat: '21', weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
+    items: [{ name: `${desc} (صافي ${tgtK}K)`, karat: String(tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
   });
   tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) + calc.recvUsd;
   saveTenantDb(true);
@@ -4710,5 +4821,5 @@ function completeTraderWholesaleInvoice() {
     if (el) el.value = '';
   });
   updateTraderInvoicePreview();
-  showToast(`تم تسجيل فاتورة الجملة ${trdCode} وتحديث ذمة الصائغ ✅`, 'success');
+  showToast(`تم تسجيل فاتورة الجملة ${trdCode} وتحديث دفتر الديون ✅`, 'success');
 }
