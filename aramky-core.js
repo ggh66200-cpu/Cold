@@ -415,6 +415,7 @@
     const p = String(plan || '').trim().toLowerCase();
     if (p === 'studio') return 'studio';
     if (p === 'aidel') return 'aidel';
+    if (p === 'trader') return 'trader';
     return 'mark';
   }
 
