@@ -1,3 +1,15 @@
+
+function getNextSequentialDocCode(prefix = 'DOC') {
+  const cleanPfx = String(prefix || 'DOC').trim().toUpperCase();
+  if (!tenantDb.studioConfig) tenantDb.studioConfig = {};
+  if (!tenantDb.studioConfig.docSeqs || typeof tenantDb.studioConfig.docSeqs !== 'object') {
+    tenantDb.studioConfig.docSeqs = {};
+  }
+  const cur = Math.max(0, Number(tenantDb.studioConfig.docSeqs[cleanPfx]) || 0) + 1;
+  tenantDb.studioConfig.docSeqs[cleanPfx] = cur;
+  return `${cleanPfx}-${String(cur).padStart(6, '0')}`;
+}
+
 const CORE = window.ARAMKY_CORE || {};
 const I18N = window.ARAMKY_I18N || {};
 const STUDIO = window.ARAMKY_STUDIO || {};
@@ -1462,7 +1474,7 @@ function completeSale(mode = 'cash') {
 
   tenantDb.vault.making_profit = (Number(tenantDb.vault.making_profit) || 0) + totalMaking;
 
-  const invCode = `INV-${Date.now().toString().slice(-6)}`;
+  const invCode = getNextSequentialDocCode('INV');
   const logEntry = {
     id: invCode,
     date: new Date().toISOString(),
@@ -1611,9 +1623,14 @@ function openInvoiceModalWithData(model) {
           </div>
         </div>
       </div>
-    `;
+    
+    <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
+      <img src="./icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
+      <span>Powered by <strong style="color:#9a7418;">ARAMKY Gold OS</strong></span>
+    </div>`;
   content.innerHTML = singleCopyHtml.repeat(copiesCount);
   modal.classList.remove('hidden');
+  if (typeof I18N.translateFullDom === 'function' && typeof I18N.getCurrentLanguage === 'function') { const cl = I18N.getCurrentLanguage(); if (cl && cl !== 'ar') I18N.translateFullDom(cl); }
 }
 
 function printInvoiceNow() {
@@ -1735,7 +1752,7 @@ function buyScrapGold() {
   tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) - validUsd;
   tenantDb.vault.zain = (Number(tenantDb.vault.zain) || 0) - (payCard + (remMethod === 'electronic' ? remIqd : 0));
 
-  const code = `SCR-${Date.now().toString().slice(-6)}`;
+  const code = getNextSequentialDocCode('SCR');
   const entry = {
     id: code,
     date: new Date().toISOString(),
@@ -1786,7 +1803,7 @@ function fillSuggestedManualBarcode() {
   const pfx = getKaratBarcodePrefix();
   const nextCode = typeof CORE.getNextSequentialBarcode === 'function'
     ? CORE.getNextSequentialBarcode(pfx, currentTenant)
-    : `${pfx}-${String(Date.now()).slice(-6)}`;
+    : getNextSequentialDocCode(pfx);
   if (inp) inp.value = nextCode;
 }
 
@@ -1794,7 +1811,7 @@ function assignNextSequentialBarcode() {
   const inp = document.getElementById('studio-barcode-id');
   const nextCode = typeof CORE.getNextSequentialBarcode === 'function'
     ? CORE.getNextSequentialBarcode('QRK', currentTenant)
-    : `QRK-${String(Date.now()).slice(-6)}`;
+    : getNextSequentialDocCode('QRK');
   if (inp) inp.value = nextCode;
   if (typeof STUDIO.syncSharedValues === 'function') {
     STUDIO.syncSharedValues({ barcode: nextCode }, 'sequential_barcode');
@@ -1945,7 +1962,7 @@ async function addNewInventoryItem() {
       for (let i = 0; i < qty; i++) unitBarcodes.push(`QRK-${String(baseNum + i).padStart(6, '0')}`);
     }
   } else {
-    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode('QRK', currentTenant) : `QRK-${String(Date.now()).slice(-6)}`);
+    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode('QRK', currentTenant) : getNextSequentialDocCode('QRK'));
     unitBarcodes = [singleCode];
   }
 
@@ -1956,7 +1973,7 @@ async function addNewInventoryItem() {
   }));
 
   const itemObj = {
-    id: `ITM-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('ITM'),
     barcode_id: unitBarcodes[0],
     units,
     name,
@@ -2029,7 +2046,7 @@ function deleteInventoryItem(index) {
   if (!item) return;
   tenantDb.inventory.splice(index, 1);
   tenantDb.logs.unshift({
-    id: `DEL-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('DEL'),
     date: new Date().toISOString(),
     type: 'حذف مخزن',
     details: `حذف قطعة: ${item.name} (${item.karat}K - ${item.weight} غ)`,
@@ -2139,21 +2156,39 @@ function renderCode39Svg(rawText) {
   return `<svg viewBox="0 0 ${x} 24" preserveAspectRatio="none" style="width:100%;height:7mm;display:block;">${rects.join('')}</svg>`;
 }
 
+let currentLabelSizeKey = '13x100';
+const LABEL_SIZE_DIMS = {
+  '13x100': { w: 100, h: 13, bcW: 40, infoW: 52, font: '7.5pt' },
+  '13x75':  { w: 75,  h: 13, bcW: 32, infoW: 38, font: '7pt' },
+  '13x70':  { w: 70,  h: 13, bcW: 30, infoW: 35, font: '6.8pt' },
+  '12x55':  { w: 55,  h: 12, bcW: 24, infoW: 27, font: '6pt' }
+};
+
+function changeLabelPrintSize(sz) {
+  currentLabelSizeKey = LABEL_SIZE_DIMS[sz] ? sz : '13x100';
+  const item = tenantDb.inventory[activeLabelModalInvIndex];
+  const printArea = document.getElementById('label-print-area');
+  if (item && Array.isArray(item.units) && printArea) {
+    printArea.innerHTML = item.units.map((u) => build13x100TagHtml(item, u)).join('');
+  }
+}
+
 function build13x100TagHtml(item, unitObj) {
+  const dim = LABEL_SIZE_DIMS[currentLabelSizeKey] || LABEL_SIZE_DIMS['13x100'];
   const storeName = tenantDb.storeSettings.name || 'ARAMKY';
   const weightVal = Number(unitObj.weight || item.weight || 0).toFixed(2);
   const code = String(unitObj.barcode || item.barcode_id || item.id || '');
   return `
-    <div class="aramky-gold-tag-13x100" style="width:100mm;height:13mm;display:flex;align-items:center;justify-content:space-between;padding:0.8mm 2mm;background:#fff;color:#000;border:1px dashed #cbd5e1;box-sizing:border-box;font-family:'Cairo',sans-serif;direction:rtl;">
-      <div style="width:40mm;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;">
+    <div class="aramky-gold-tag-13x100" style="width:${dim.w}mm;height:${dim.h}mm;display:flex;align-items:center;justify-content:space-between;padding:0.6mm 1.5mm;background:#fff;color:#000;border:1px dashed #cbd5e1;box-sizing:border-box;font-family:'Cairo',sans-serif;direction:rtl;">
+      <div style="width:${dim.bcW}mm;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;">
         ${renderCode39Svg(code)}
-        <div style="font-family:monospace;font-size:7pt;font-weight:900;line-height:1;margin-top:0.4mm;letter-spacing:0.4px;">${escapeHtml(code)}</div>
+        <div style="font-family:monospace;font-size:6.5pt;font-weight:900;line-height:1;margin-top:0.3mm;letter-spacing:0.3px;">${escapeHtml(code)}</div>
       </div>
-      <div style="width:52mm;display:flex;flex-direction:column;justify-content:center;padding-right:2mm;border-right:1px solid #94a3b8;line-height:1.15;overflow:hidden;">
-        <div style="font-size:7.5pt;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(storeName)} • ${escapeHtml(item.name)}</div>
-        <div style="font-size:7.5pt;font-weight:900;display:flex;justify-content:space-between;margin-top:0.5mm;">
+      <div style="width:${dim.infoW}mm;display:flex;flex-direction:column;justify-content:center;padding-right:1.5mm;border-right:1px solid #94a3b8;line-height:1.15;overflow:hidden;">
+        <div style="font-size:${dim.font};font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(storeName)} • ${escapeHtml(item.name)}</div>
+        <div style="font-size:${dim.font};font-weight:900;display:flex;justify-content:space-between;margin-top:0.4mm;">
           <span>عيار ${escapeHtml(item.karat || '21')}</span>
-          <span>الوزن: ${weightVal} غ</span>
+          <span>${weightVal} غ</span>
         </div>
       </div>
     </div>
@@ -2169,7 +2204,7 @@ function openItemLabelModal(idx) {
     item.units = [];
     for (let i = 0; i < qty; i++) {
       item.units.push({
-        barcode: i === 0 ? (item.barcode_id || `QRK-${String(Date.now()).slice(-6)}`) : `${item.barcode_id || 'QRK'}-${i + 1}`,
+        barcode: i === 0 ? (item.barcode_id || getNextSequentialDocCode('QRK')) : `${item.barcode_id || 'QRK'}-${i + 1}`,
         weight: Number(item.weight) || 0,
         status: 'available'
       });
@@ -2551,7 +2586,7 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
   );
   if (!card) {
     card = {
-      id: `DBT-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`,
+      id: getNextSequentialDocCode('DBT'),
       name: cleanName,
       phone: cleanPhone,
       side,
@@ -2596,7 +2631,7 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
   });
 
   tenantDb.logs.unshift({
-    id: `LOG-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('LOG'),
     date: new Date().toISOString(),
     type: 'حركة ديون',
     customer: cleanName,
@@ -2812,7 +2847,7 @@ function addExpense() {
   }
   tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - amount;
   tenantDb.logs.unshift({
-    id: `EXP-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('EXP'),
     date: new Date().toISOString(),
     type: 'صرف مصروف',
     details: `${reason}${notes ? ` (${notes})` : ''}`,
@@ -2836,7 +2871,7 @@ function addExpenseFromStudioVault() {
   }
   tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - amount;
   tenantDb.logs.unshift({
-    id: `EXP-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('EXP'),
     date: new Date().toISOString(),
     type: 'صرف مصروف',
     details: `[Studio] ${reason}${notes ? ` (${notes})` : ''}`,
@@ -2973,7 +3008,7 @@ function submitSupportTransfer() {
   }
 
   const ticket = {
-    id: `TKT-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('TKT'),
     tenant: currentTenant,
     method,
     ref,
@@ -3156,7 +3191,7 @@ function confirmReturnInvoice() {
   const custLabel = target.customer || 'زبون نقدي';
   const userLabel = currentTenant || 'ARAMKY';
   tenantDb.logs.unshift({
-    id: `RET-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('RET'),
     date: new Date().toISOString(),
     type: 'إرجاع فاتورة',
     customer: custLabel,
@@ -3542,6 +3577,10 @@ function renderAll() {
   document.body.classList.toggle('aramky-aidel-ipad', isAidel);
   const lockBtn = document.getElementById('btn-aidel-lock-screen');
   if (lockBtn) lockBtn.classList.toggle('hidden', !isAidel);
+  const waxCard = document.getElementById('wax-goldsmith-card');
+  if (waxCard) waxCard.classList.toggle('hidden', !isStudio);
+  const hideMc = typeof CORE.getHideMastercardFlag === 'function' ? CORE.getHideMastercardFlag() : false;
+  document.querySelectorAll('[data-mastercard-option="true"]').forEach((el) => el.classList.toggle('hidden', hideMc));
 
   syncAdminAccessElements();
   syncStudioGlobalRefs();
@@ -4114,7 +4153,7 @@ function recordAuditLog(action, details) {
   if (!Array.isArray(tenantDb.auditLogs)) tenantDb.auditLogs = [];
   const staff = String(document.getElementById('active-staff-name')?.value || tenantDb.security?.staffName || 'الإدارة').trim();
   tenantDb.auditLogs.unshift({
-    id: `AUD-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('AUD'),
     staff,
     action: String(action || ''),
     details: String(details || ''),
@@ -4179,7 +4218,7 @@ function send3dDesignToWaxTree() {
   const goldsmith = String(document.getElementById('s3d-goldsmith-name')?.value || '').trim() || 'ورشة الصياغة';
   if (!Array.isArray(tenantDb.waxOrders)) tenantDb.waxOrders = [];
   tenantDb.waxOrders.unshift({
-    id: `WAX-${Date.now().toString().slice(-6)}`,
+    id: getNextSequentialDocCode('WAX'),
     title: calc.title || 'تصميم 3D',
     karat: calc.karat || '21',
     goldsmith,
