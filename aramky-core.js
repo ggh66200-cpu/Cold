@@ -293,7 +293,7 @@
 
     const codes = [];
     for (let i = 1; i <= qty; i++) {
-      codes.push(`${cleanPrefix}-${String(currentNum + i).padStart(6, '0')}`);
+      codes.push(`${cleanPrefix}-${String(currentNum + i).padStart(3, '0')}`);
     }
     const lastNum = currentNum + qty;
     mapObj[key] = lastNum;
@@ -332,7 +332,7 @@
         });
       }
     } catch (_) {}
-    return `${cleanPrefix}-${String(currentNum + 1).padStart(6, '0')}`;
+    return `${cleanPrefix}-${String(currentNum + 1).padStart(3, '0')}`;
   }
 
   function getOfflineSyncQueue() {
@@ -1317,14 +1317,14 @@
     if (!modal) {
       modal = global.document.createElement('div');
       modal.id = 'core-lightbox-modal';
-      modal.className = 'fixed inset-0 bg-black/95 z-[380] flex flex-col items-center justify-center p-2';
+      modal.setAttribute('style', 'position:fixed;inset:0;width:100vw;height:100dvh;background:#000000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;box-sizing:border-box;');
       modal.innerHTML = `
-        <div class="w-full max-w-5xl flex items-center justify-between pb-2 px-2">
-          <strong id="core-lightbox-title" class="text-xs font-black text-gold"></strong>
-          <button type="button" id="core-lightbox-close" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-xs font-black cursor-pointer">✕ إغلاق</button>
+        <div style="width:100%;max-width:1100px;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;flex-shrink:0;">
+          <strong id="core-lightbox-title" style="font-size:13px;font-weight:900;color:#D4AF37;"></strong>
+          <button type="button" id="core-lightbox-close" style="background:#1e293b;color:#ffffff;border:1px solid rgba(212,175,55,0.45);padding:8px 16px;border-radius:12px;font-size:12px;font-weight:900;cursor:pointer;">✕ إغلاق</button>
         </div>
-        <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
-          <img id="core-lightbox-img" alt="" class="max-w-full max-h-[88dvh] w-auto h-auto object-contain rounded-xl" />
+        <div style="width:100%;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;">
+          <img id="core-lightbox-img" alt="" style="width:100%;height:100%;max-width:100vw;max-height:calc(100dvh - 76px);object-fit:contain;display:block;" />
         </div>
       `;
       global.document.body.appendChild(modal);
