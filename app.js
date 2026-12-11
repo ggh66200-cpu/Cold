@@ -782,7 +782,7 @@ function dismissSplashScreen() {
 
 function switchTab(tabName) {
   activeMainTab = tabName || 'dashboard';
-  const tabs = ['dashboard', 'pos', 'scrap', 'studio3d', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
+  const tabs = ['dashboard', 'trader', 'pos', 'scrap', 'studio3d', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
   tabs.forEach((t) => {
     const view = document.getElementById(`view-${t}`);
     const btn = document.getElementById(`btn-tab-${t}`);
@@ -810,6 +810,9 @@ function switchTab(tabName) {
     renderMithqalMakingAudit();
     filterLogs();
     renderAuditAndWaxSections();
+  } else if (tabName === 'trader') {
+    if (typeof computeTrader21kLive === 'function') computeTrader21kLive();
+    if (typeof updateTraderInvoicePreview === 'function') updateTraderInvoicePreview();
   } else if (tabName === 'support') {
     renderSupportSection();
   }
@@ -829,6 +832,11 @@ function switchWorkspacePlanMode(mode) {
   }
   saveTenantDb(true);
   renderAll();
+  if (targetMode === 'trader') {
+    switchTab('trader');
+  } else if (activeMainTab === 'trader') {
+    switchTab('dashboard');
+  }
   const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل' : (targetMode === 'trader' ? 'التاجر (الجملة)' : 'Mark'));
   showToast(`تم التبديل إلى باقة ${label}`, 'success');
 }
@@ -3168,20 +3176,70 @@ function openReturnModal() {
   const badge = document.getElementById('return-modal-user-badge');
   const activeUser = `${currentTenant || 'ARAMKY'}${tenantDb?.storeSettings?.name ? ' • ' + tenantDb.storeSettings.name : ''}`;
   if (badge) badge.textContent = `المستخدم: ${activeUser}`;
-
-  const sel = document.getElementById('return-invoice-select');
-  if (sel) {
-    const sales = (tenantDb.logs || []).filter((l) => l && l.type === 'عملية بيع').slice(0, 40);
-    sel.innerHTML = sales.length
-      ? '<option value="">-- اختر الفاتورة للإرجاع --</option>' + sales.map((s) => `<option value="${escapeHtml(s.id || '')}">${escapeHtml(s.id || '')} • ${escapeHtml(s.customer || 'زبون نقدي')} • ${formatIQD(s.totalIqd || 0)}</option>`).join('')
-      : '<option value="">لا توجد فواتير مبيعات حالياً</option>';
-  }
+  const searchInp = document.getElementById('return-invoice-search');
+  if (searchInp) searchInp.value = '';
+  const codeInp = document.getElementById('return-invoice-code');
+  if (codeInp) codeInp.value = '';
+  renderReturnInvoiceCards();
   document.getElementById('return-modal')?.classList.remove('hidden');
 }
 
-function onReturnInvoiceSelectChange(val) {
+function renderReturnInvoiceCards() {
+  const container = document.getElementById('return-invoice-cards-list');
+  if (!container) return;
+  const q = String(document.getElementById('return-invoice-search')?.value || '').trim().toLowerCase();
+  const selectedCode = String(document.getElementById('return-invoice-code')?.value || '').trim().toUpperCase();
+  const sales = (tenantDb.logs || [])
+    .filter((l) => l && l.type === 'عملية بيع' && String(l.id || '').trim() !== '')
+    .filter((s) => {
+      if (!q) return true;
+      return String(s.id || '').toLowerCase().includes(q)
+        || String(s.customer || '').toLowerCase().includes(q)
+        || String(s.details || '').toLowerCase().includes(q);
+    })
+    .slice(0, 40);
+
+  if (!sales.length) {
+    container.innerHTML = `<div class="p-5 rounded-2xl bg-darkbg/70 border border-slate-800 text-center text-slate-400">لا توجد فواتير مبيعات مطابقة حالياً</div>`;
+    return;
+  }
+
+  container.innerHTML = sales.map((s) => {
+    const code = String(s.id || '').trim().toUpperCase();
+    const isSel = selectedCode && selectedCode === code;
+    const dStr = s.date ? new Date(s.date).toLocaleString('ar-IQ', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const itemsSummary = Array.isArray(s.items) && s.items.length
+      ? `${s.items.slice(0, 2).map((it) => escapeHtml(it.name || 'قطعة')).join('، ')}${s.items.length > 2 ? ` (+${s.items.length - 2})` : ''}`
+      : (s.details ? escapeHtml(String(s.details).slice(0, 45)) : 'فاتورة مبيعات');
+    return `
+      <button type="button" data-ret-code="${escapeHtml(code)}" onclick="selectReturnInvoiceCard('${escapeHtml(code)}')" class="w-full text-right p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSel ? 'bg-rose-500/15 border-rose-400 shadow-lg' : 'bg-darkbg/85 border-slate-800 hover:border-gold/50'}">
+        <div class="min-w-0 space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono font-black text-gold bg-gold/10 border border-gold/30 px-2 py-0.5 rounded-lg text-[11px]">${escapeHtml(code)}</span>
+            <span class="font-bold text-slate-100 truncate">${escapeHtml(s.customer || 'زبون نقدي')}</span>
+          </div>
+          <div class="text-[11px] text-slate-400 truncate">${itemsSummary}${dStr ? ` • ${escapeHtml(dStr)}` : ''}</div>
+        </div>
+        <div class="text-left shrink-0">
+          <div class="font-black text-emerald-300 text-xs">${formatIQD(s.totalIqd || 0)}</div>
+          <div class="text-[10px] ${isSel ? 'text-rose-300 font-bold' : 'text-slate-500'}">${isSel ? 'محددة للإرجاع ✓' : 'اضغط للاختيار'}</div>
+        </div>
+      </button>`;
+  }).join('');
+}
+
+function selectReturnInvoiceCard(code) {
   const inp = document.getElementById('return-invoice-code');
-  if (inp && val) inp.value = String(val).trim().toUpperCase();
+  if (inp) inp.value = String(code || '').trim().toUpperCase();
+  renderReturnInvoiceCards();
+}
+
+function highlightSelectedReturnCard(val) {
+  renderReturnInvoiceCards();
+}
+
+function onReturnInvoiceSelectChange(val) {
+  selectReturnInvoiceCard(val);
 }
 
 function closeReturnModal() {
@@ -3610,7 +3668,7 @@ function renderAll() {
 
   const bMark = document.getElementById('btn-mode-mark');
   const bStudio = document.getElementById('btn-mode-studio');
-  if (bMark) bMark.className = (!isStudio && !isAidel) ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+  if (bMark) bMark.className = (!isStudio && !isAidel && !isTrader) ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   const bAidel = document.getElementById('btn-mode-aidel');
   const bTrader = document.getElementById('btn-mode-trader');
   if (bTrader) bTrader.className = isTrader ? 'bg-emerald-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
