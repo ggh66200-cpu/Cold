@@ -3258,7 +3258,7 @@ function renderReturnInvoiceCards() {
         || String(s.customer || '').toLowerCase().includes(q)
         || String(s.details || '').toLowerCase().includes(q);
     })
-    .slice(0, 40);
+    .slice(0, q ? 100 : 60);
 
   if (!sales.length) {
     container.innerHTML = `<div class="p-5 rounded-2xl bg-darkbg/70 border border-slate-800 text-center text-slate-400">لا توجد فواتير مبيعات مطابقة حالياً</div>`;
@@ -3320,7 +3320,22 @@ function confirmReturnInvoice() {
   }
   (target.items || []).forEach((sold) => {
     const invItem = (tenantDb.inventory || []).find((it) => it.name === sold.name && String(it.karat) === String(sold.karat));
-    if (invItem) invItem.qty = (Number(invItem.qty) || 0) + (Number(sold.qty) || 1);
+    if (invItem) {
+      invItem.qty = (Number(invItem.qty) || 0) + (Number(sold.qty) || 1);
+    } else {
+      tenantDb.inventory = tenantDb.inventory || [];
+      tenantDb.inventory.unshift({
+        name: sold.name || 'قطعة مرجعة',
+        karat: String(sold.karat || '21'),
+        weight: Number(sold.weight) || 0,
+        qty: Number(sold.qty) || 1,
+        makingType: 'per_gram',
+        makingVal: Number(sold.makingPerGram) || 0,
+        condition: 'new',
+        publish: true,
+        barcode: sold.barcode || ''
+      });
+    }
   });
   tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - (Number(target.totalIqd) || 0);
   tenantDb.vault.making_profit = (Number(tenantDb.vault.making_profit) || 0) - (Number(target.makingProfit) || 0);
@@ -4739,11 +4754,11 @@ function setTraderTargetKarat(k, skipSave) {
   const resLbl = document.getElementById('trd-conv-result-label');
   if (resLbl) resLbl.textContent = `الصافي بعيار ${val}:`;
   const saleLbl = document.getElementById('trd-lbl-sale-w');
-  if (saleLbl) saleLbl.textContent = `الوزن المسلّم (عيار ${val}):`;
+  if (saleLbl) saleLbl.textContent = `ذهب انطيته للصائغ (عيار ${val}):`;
   const recvLbl = document.getElementById('trd-lbl-recv-w');
-  if (recvLbl) recvLbl.textContent = `ذهب مستلم من الصائغ (${val}K):`;
+  if (recvLbl) recvLbl.textContent = `ذهب استلمته من الصائغ (${val}K سداد):`;
   const dueLbl = document.getElementById('trd-lbl-due-w');
-  if (dueLbl) dueLbl.textContent = `صافي ذمة الذهب على الصائغ (${val}K):`;
+  if (dueLbl) dueLbl.textContent = `الباقي اللي تطلبه ذهب (${val}K على الصائغ):`;
   if (!skipSave) saveUiPref('traderTargetKarat', val);
   computeTrader21kLive();
 }
