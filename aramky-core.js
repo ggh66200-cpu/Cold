@@ -253,7 +253,7 @@
       const m = codeStr.match(rx);
       if (m && m[1]) {
         const parsed = parseInt(m[1], 10);
-        if (!Number.isNaN(parsed) && parsed > maxNum) maxNum = parsed;
+        if (!Number.isNaN(parsed) && parsed < 100000 && parsed > maxNum) maxNum = parsed;
       }
     };
     const scanInventory = (inv) => {
@@ -289,7 +289,8 @@
     const seqMap = readSecureStorage(KEYS.barcodeSequence, 'BARCODE_SEQ', {});
     const mapObj = (seqMap && typeof seqMap === 'object' && !Array.isArray(seqMap)) ? seqMap : {};
     const key = `${cleanTenant}::${cleanPrefix}`;
-    const currentNum = _scanMaxBarcodeSeq(cleanPrefix, cleanTenant, Number(mapObj[key] || 0));
+    const storedSeq = Number(mapObj[key] || 0);
+    const currentNum = _scanMaxBarcodeSeq(cleanPrefix, cleanTenant, storedSeq < 100000 ? storedSeq : 0);
 
     const codes = [];
     for (let i = 1; i <= qty; i++) {
@@ -318,7 +319,8 @@
     const cleanTenant = String(tenantCode || getActiveSubscriberSession() || 'GLOBAL').trim().toUpperCase();
     const seqMap = readSecureStorage(KEYS.barcodeSequence, 'BARCODE_SEQ', {});
     const key = `${cleanTenant}::${cleanPrefix}`;
-    let currentNum = Number((seqMap && seqMap[key]) || 0);
+    const _rawPeek = Number((seqMap && seqMap[key]) || 0);
+    let currentNum = _rawPeek < 100000 ? _rawPeek : 0;
     try {
       const tData = readSecureStorage(getTenantDataKey(cleanTenant), `TENANT_${cleanTenant}`, null);
       if (tData && Array.isArray(tData.inventory)) {
@@ -327,7 +329,7 @@
           const m = codeStr.match(new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`));
           if (m && m[1]) {
             const parsed = parseInt(m[1], 10);
-            if (!Number.isNaN(parsed) && parsed > currentNum) currentNum = parsed;
+            if (!Number.isNaN(parsed) && parsed < 100000 && parsed > currentNum) currentNum = parsed;
           }
         });
       }
