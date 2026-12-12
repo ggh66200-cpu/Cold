@@ -329,7 +329,10 @@ function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
   const matchedSub = subs.find((s) => String(s?.code || '').trim().toUpperCase() === cleanCode);
 
   if (matchedSub) {
-    const planVal = (matchedSub.active_plan || matchedSub.activePlan || matchedSub.plan || db.meta.plan || 'mark').toLowerCase() === 'studio' ? 'studio' : 'mark';
+    const rawPlanStr = String(matchedSub.active_plan || matchedSub.activePlan || matchedSub.plan || db.meta.plan || 'mark').toLowerCase();
+    const planVal = typeof CORE?.normalizePlanType === 'function'
+      ? CORE.normalizePlanType(rawPlanStr)
+      : (['mark', 'aidel', 'trader', 'studio'].includes(rawPlanStr) ? rawPlanStr : 'mark');
     const canSw = matchedSub.can_switch !== undefined ? Boolean(matchedSub.can_switch) : (matchedSub.canSwitch !== undefined ? Boolean(matchedSub.canSwitch) : false);
     const expMs = parseExpiryTimestamp(matchedSub.expiresAt || matchedSub.expiryDate || matchedSub.expiry || db.meta.expiresAt);
     const isExpired = expMs !== null && Date.now() > expMs;
@@ -811,6 +814,7 @@ function switchTab(tabName) {
     filterLogs();
     renderAuditAndWaxSections();
   } else if (tabName === 'trader') {
+    if (typeof renderTraderVaultSummary === 'function') renderTraderVaultSummary();
     if (typeof computeTrader21kLive === 'function') computeTrader21kLive();
     if (typeof updateTraderInvoicePreview === 'function') updateTraderInvoicePreview();
   } else if (tabName === 'support') {
@@ -830,6 +834,7 @@ function switchWorkspacePlanMode(mode) {
   if (typeof STUDIO.setPlanMode === 'function') {
     STUDIO.setPlanMode(effPlan);
   }
+  saveUiPref('activeMode', targetMode);
   saveTenantDb(true);
   renderAll();
   if (targetMode === 'trader') {
@@ -895,6 +900,9 @@ function applySavedUiPrefs() {
     }
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
     if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
+    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
+      tenantDb.meta.activeMode = p.activeMode;
+    }
   } finally {
     uiPrefsApplying = false;
   }
@@ -2655,7 +2663,20 @@ function closeStorefrontItemModal() {
   document.getElementById('storefront-item-modal')?.classList.add('hidden');
 }
 
-function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, notesStr) {
+function selectDebtGoldKarat(k) {
+  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const inp = document.getElementById('debt-gold-karat');
+  if (inp) inp.value = val;
+  document.querySelectorAll('#debt-karat-btns button[data-debt-k]').forEach((btn) => {
+    const active = String(btn.getAttribute('data-debt-k')) === val;
+    btn.className = active
+      ? 'bg-gold text-darkbg font-black py-2 rounded-xl shadow cursor-pointer'
+      : 'bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer';
+  });
+  updateDebtLivePreview();
+}
+
+function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, notesStr, goldMeta) {
   const cleanName = String(customerName || '').trim() || 'عميل';
   const cleanPhone = String(phoneStr || '').trim();
   const amt = Math.abs(Number(amountVal) || 0);
@@ -2665,6 +2686,8 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
   const isOnUs = String(typeLabel).includes('يطلبوني');
   const isInc = String(typeLabel).includes('زيادة (+)');
   const side = isOnUs ? 'on_us' : 'on_them';
+  const karatKey = isGold ? String((goldMeta && goldMeta.karat) || '21') : '';
+  const piecesStr = String((goldMeta && goldMeta.pieces) || '').trim();
 
   let card = (tenantDb.debts || []).find((d) =>
     String(d.name || '').trim() === cleanName &&
@@ -2678,6 +2701,8 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
       side,
       money: 0,
       gold: 0,
+      goldByKarat: { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 },
+      lastPieces: '',
       incMoney: 0,
       decMoney: 0,
       incGold: 0,
@@ -2687,13 +2712,18 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
     tenantDb.debts.unshift(card);
   }
   if (cleanPhone && !card.phone) card.phone = cleanPhone;
+  if (!card.goldByKarat || typeof card.goldByKarat !== 'object') {
+    card.goldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
+  }
 
   if (isGold) {
+    const delta = isInc ? amt : -amt;
+    card.gold = Number(((Number(card.gold) || 0) + delta).toFixed(3));
+    card.goldByKarat[karatKey] = Number(((Number(card.goldByKarat[karatKey]) || 0) + delta).toFixed(3));
+    if (piecesStr) card.lastPieces = piecesStr;
     if (isInc) {
-      card.gold = Number(((Number(card.gold) || 0) + amt).toFixed(3));
       card.incGold = Number(((Number(card.incGold) || 0) + amt).toFixed(3));
     } else {
-      card.gold = Number(((Number(card.gold) || 0) - amt).toFixed(3));
       card.decGold = Number(((Number(card.decGold) || 0) + amt).toFixed(3));
     }
   } else {
@@ -2711,18 +2741,21 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
     date: new Date().toISOString(),
     type: typeLabel,
     unit: isGold ? 'gold' : 'money',
+    karat: karatKey,
+    pieces: piecesStr,
     dir: isInc ? 'inc' : 'dec',
     amount: amt,
     notes: String(notesStr || '')
   });
 
+  const goldTag = isGold ? `${amt} غ (عيار ${karatKey}${piecesStr ? ` • ${piecesStr}` : ''})` : formatIQD(amt);
   tenantDb.logs.unshift({
     id: getNextSequentialDocCode('LOG'),
     date: new Date().toISOString(),
     type: 'حركة ديون',
     customer: cleanName,
     phone: cleanPhone,
-    details: `${typeLabel} — ${cleanName}: ${isGold ? `${amt} غ` : formatIQD(amt)}`,
+    details: `${typeLabel} — ${cleanName}: ${goldTag}`,
     totalIqd: isGold ? 0 : (isInc ? amt : -amt)
   });
 }
@@ -2733,14 +2766,17 @@ function addDebtMovement() {
   const amount = Number(document.getElementById('debt-amount')?.value) || 0;
   const type = String(document.getElementById('debt-type')?.value || 'يطلبهم أموال زيادة (+)');
   const notes = String(document.getElementById('debt-notes')?.value || '').trim();
+  const karat = String(document.getElementById('debt-gold-karat')?.value || '21');
+  const pieces = String(document.getElementById('debt-pieces-info')?.value || '').trim();
 
   if (!customer || amount <= 0) {
     showToast('أدخل الاسم والقيمة بشكل صحيح', 'warning');
     return;
   }
-  upsertDebtMovementRecord(customer, phone, amount, type, notes);
+  upsertDebtMovementRecord(customer, phone, amount, type, notes, { karat, pieces });
   if (document.getElementById('debt-amount')) document.getElementById('debt-amount').value = '';
   if (document.getElementById('debt-notes')) document.getElementById('debt-notes').value = '';
+  if (document.getElementById('debt-pieces-info')) document.getElementById('debt-pieces-info').value = '';
   saveTenantDb(true);
   renderAll();
   updateDebtLivePreview();
@@ -2769,6 +2805,8 @@ function selectLuxuryDebtType(typeValue, labelText) {
   const lbl = document.getElementById('selected-debt-type-label');
   if (inp) inp.value = typeValue;
   if (lbl) lbl.textContent = labelText;
+  const goldBox = document.getElementById('debt-gold-details-box');
+  if (goldBox) goldBox.classList.toggle('hidden', !String(typeValue).includes('ذهب'));
   closeLuxuryDebtTypeModal();
   updateDebtLivePreview();
 }
@@ -2780,9 +2818,12 @@ function closeLuxuryDebtTypeModal() {
 function updateDebtLivePreview() {
   const amt = Number(document.getElementById('debt-amount')?.value) || 0;
   const type = String(document.getElementById('debt-type')?.value || '');
+  const karat = String(document.getElementById('debt-gold-karat')?.value || '21');
+  const goldBox = document.getElementById('debt-gold-details-box');
+  if (goldBox) goldBox.classList.toggle('hidden', !type.includes('ذهب'));
   const el = document.getElementById('debt-live-preview');
   if (!el) return;
-  el.textContent = type.includes('ذهب') ? `${amt} غرام` : formatIQD(amt);
+  el.textContent = type.includes('ذهب') ? `${amt} غرام (عيار ${karat})` : formatIQD(amt);
 }
 
 function renderDebtsSection() {
@@ -2808,18 +2849,38 @@ function renderDebtsSection() {
   if (countThem) countThem.textContent = `${themList.length} كارت`;
   if (countUs) countUs.textContent = `${usList.length} كارت`;
 
-  const renderCard = (d) => `
-    <div onclick="openDebtCardDetails('${escapeHtml(d.id)}')" class="bg-darkbg/95 border border-gold/30 hover:border-gold rounded-2xl p-4 space-y-2 cursor-pointer transition shadow-lg">
-      <div class="flex items-center justify-between gap-2">
-        <strong class="text-gold text-sm truncate">${escapeHtml(d.name)}</strong>
-        <span class="text-[10px] font-mono text-slate-400">${escapeHtml(d.phone || '')}</span>
+  const renderCard = (d) => {
+    const isUs = d.side === 'on_us';
+    const karatPills = d.goldByKarat
+      ? Object.entries(d.goldByKarat)
+          .filter(([, val]) => Math.abs(Number(val) || 0) > 0.0001)
+          .map(([k, val]) => `<span class="bg-gold/15 border border-gold/35 text-amber-200 px-2 py-0.5 rounded-lg font-mono text-[10px] font-bold">${escapeHtml(k)}K: ${Number(val).toFixed(2)}غ</span>`)
+          .join('')
+      : '';
+    return `
+      <div onclick="openDebtCardDetails('${escapeHtml(d.id)}')" class="bg-gradient-to-br from-darkbg via-cardbg/90 to-darkbg border ${isUs ? 'border-rose-500/40 hover:border-rose-400' : 'border-gold/35 hover:border-gold'} rounded-2xl p-4 space-y-2.5 cursor-pointer transition shadow-xl">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-xl ${isUs ? 'bg-rose-500/20 text-rose-300' : 'bg-gold/20 text-gold'} flex items-center justify-center text-xs shrink-0"><i class="fa-solid ${isUs ? 'fa-file-signature' : 'fa-crown'}"></i></span>
+            <strong class="text-white text-sm font-black truncate">${escapeHtml(d.name)}</strong>
+          </div>
+          <span class="text-[10px] font-mono bg-slate-900 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-lg shrink-0">${escapeHtml(d.id)}</span>
+        </div>
+        ${d.phone ? `<div class="text-[11px] font-mono text-emerald-400"><i class="fa-brands fa-whatsapp ml-1"></i>${escapeHtml(d.phone)}</div>` : ''}
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/90 text-xs">
+          <div class="bg-darkbg/80 p-2 rounded-xl border border-emerald-500/25">
+            <span class="text-[10px] text-slate-400 block">ذمة الأموال</span>
+            <strong class="text-emerald-400 font-black">${formatIQD(d.money || 0)}</strong>
+          </div>
+          <div class="bg-darkbg/80 p-2 rounded-xl border border-gold/25">
+            <span class="text-[10px] text-slate-400 block">ذمة الذهب</span>
+            <strong class="text-gold font-black">${Number(d.gold || 0).toFixed(2)} غرام</strong>
+          </div>
+        </div>
+        ${karatPills || d.lastPieces ? `<div class="flex flex-wrap items-center gap-1.5 pt-1">${karatPills}${d.lastPieces ? `<span class="text-[10px] text-slate-300 bg-slate-800/80 px-2 py-0.5 rounded-lg truncate">${escapeHtml(d.lastPieces)}</span>` : ''}</div>` : ''}
       </div>
-      <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-800/80">
-        <span class="text-emerald-400 font-black">${formatIQD(d.money || 0)}</span>
-        <span class="text-amber-300 font-bold">${Number(d.gold || 0)} غرام</span>
-      </div>
-    </div>
-  `;
+    `;
+  };
 
   if (gridThem) gridThem.innerHTML = themList.length ? themList.map(renderCard).join('') : '<p class="text-xs text-slate-500 col-span-full">لا توجد حسابات.</p>';
   if (gridUs) gridUs.innerHTML = usList.length ? usList.map(renderCard).join('') : '<p class="text-xs text-slate-500 col-span-full">لا توجد حسابات.</p>';
@@ -2855,7 +2916,7 @@ function openDebtCardDetails(debtId) {
   if (histBox) {
     const hist = Array.isArray(card.history) ? card.history : [];
     histBox.innerHTML = hist.length
-      ? hist.map((h) => `<div class="bg-darkbg p-2.5 rounded-xl border border-slate-800 flex justify-between gap-2"><span>${escapeHtml(h.type)} — ${escapeHtml(h.notes || '')}</span><strong class="text-gold">${h.unit === 'gold' ? `${h.amount} غ` : formatIQD(h.amount)}</strong></div>`).join('')
+      ? hist.map((h) => `<div class="bg-darkbg p-2.5 rounded-xl border border-slate-800 flex justify-between items-center gap-2"><span>${escapeHtml(h.type)}${h.karat ? ` <span class="text-amber-300 font-mono">(${escapeHtml(h.karat)}K)</span>` : ''}${h.pieces ? ` • ${escapeHtml(h.pieces)}` : ''}${h.notes ? ` — ${escapeHtml(h.notes)}` : ''}</span><strong class="text-gold shrink-0">${h.unit === 'gold' ? `${h.amount} غ` : formatIQD(h.amount)}</strong></div>`).join('')
       : '<p class="text-slate-500">لا توجد حركات مسجلة.</p>';
   }
 
@@ -3360,6 +3421,10 @@ function confirmReturnInvoice() {
   showToast(`تم إرجاع الفاتورة ${code} بنجاح`, 'success');
 }
 
+function closeFullImageZoom() {
+  document.getElementById('full-image-zoom-modal')?.classList.add('hidden');
+}
+
 function openLuxuryItemModal() {
   renderModalInventoryList();
   document.getElementById('item-modal')?.classList.remove('hidden');
@@ -3769,6 +3834,7 @@ function renderAll() {
   if (!isStudio) document.getElementById('pos-scrap-exchange-box')?.classList.add('hidden');
 
   if (typeof STUDIO.renderStudioToolbox === 'function') STUDIO.renderStudioToolbox();
+  if (typeof renderTraderVaultSummary === 'function') renderTraderVaultSummary();
 
   const cash = Number(tenantDb.vault.cash) || 0;
   const usd = Number(tenantDb.vault.usd) || 0;
@@ -4771,6 +4837,31 @@ function applyTraderConvertedToInvoice() {
   showToast('تم نقل الوزن المحوّل إلى الفاتورة ✓', 'success');
 }
 
+function renderTraderVaultSummary() {
+  const gEl = document.getElementById('trd-vault-gold-total');
+  const pillsEl = document.getElementById('trd-vault-karat-pills');
+  const uEl = document.getElementById('trd-vault-usd');
+  const byK = (tenantDb?.vault?.traderGoldByKarat) || {};
+  const totalG = Number(tenantDb?.vault?.traderGoldTotal || Object.values(byK).reduce((a, b) => a + (Number(b) || 0), 0)) || 0;
+  if (gEl) gEl.textContent = `${totalG.toFixed(2)} غ`;
+  if (uEl) uEl.textContent = `$${(Number(tenantDb?.vault?.usd) || 0).toFixed(2)}`;
+  if (pillsEl) {
+    const entries = Object.entries(byK).filter(([, v]) => Math.abs(Number(v) || 0) > 0.001);
+    pillsEl.innerHTML = entries.length
+      ? entries.map(([k, v]) => `<span class="bg-gold/15 border border-gold/30 text-amber-200 px-2 py-0.5 rounded-lg font-mono">${escapeHtml(k)}K: ${Number(v).toFixed(2)}غ</span>`).join('')
+      : '<span class="text-slate-500">لا توجد حركة ذهب مسجلة بعد</span>';
+  }
+}
+
+function resetTraderGoldVault() {
+  if (!tenantDb?.vault) return;
+  tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
+  tenantDb.vault.traderGoldTotal = 0;
+  saveTenantDb(true);
+  renderTraderVaultSummary();
+  showToast('تم تصفير خزنة ذهب التاجر بنجاح', 'success');
+}
+
 function computeTrader21kLive() {
   const w = Math.max(0, Number(document.getElementById('trd-conv-weight')?.value) || 0);
   const srcK = Math.max(1, Number(document.getElementById('trd-conv-karat')?.value) || 18);
@@ -4810,8 +4901,15 @@ function completeTraderWholesaleInvoice() {
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd);
   const netFeeIqd = Math.round(calc.netUsd * (usdRate / 100));
   if (calc.netGold > 0) {
-    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc} (صافي ${tgtK}K)`);
+    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc}`, { karat: String(tgtK), pieces: desc });
   }
+  if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
+    tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
+  }
+  const kStr = String(tgtK);
+  const netVaultDelta = Number((calc.recvW - calc.saleW).toFixed(3));
+  tenantDb.vault.traderGoldByKarat[kStr] = Number(((Number(tenantDb.vault.traderGoldByKarat[kStr]) || 0) + netVaultDelta).toFixed(3));
+  tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
   if (netFeeIqd > 0) {
     upsertDebtMovementRecord(jName, jPhone, netFeeIqd, 'يطلبهم أموال زيادة (+)', `أجرة جملة ${desc} ($${calc.netUsd.toFixed(2)})`);
   }
