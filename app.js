@@ -900,6 +900,7 @@ function applySavedUiPrefs() {
     }
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
     if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
+    if (p.traderDeductMode) setTraderDeductMode(p.traderDeductMode, true);
     if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
       tenantDb.meta.activeMode = p.activeMode;
     }
@@ -1717,7 +1718,7 @@ function openInvoiceModalWithData(model) {
     
     <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
       <img src="./icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
-      <span>Powered by <strong style="color:#9a7418;">ARAMKY Gold OS</strong></span>
+      <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</span>
     </div>`;
   content.innerHTML = singleCopyHtml.repeat(copiesCount);
   modal.classList.remove('hidden');
@@ -2047,13 +2048,13 @@ async function addNewInventoryItem() {
   let unitBarcodes = [];
   if (qty > 1) {
     if (typeof CORE.allocateSequentialBarcodes === 'function') {
-      unitBarcodes = CORE.allocateSequentialBarcodes(qty, 'QRK', currentTenant);
+      unitBarcodes = CORE.allocateSequentialBarcodes(qty, getKaratBarcodePrefix(), currentTenant);
     } else {
       const baseNum = Date.now() % 100000;
       for (let i = 0; i < qty; i++) unitBarcodes.push(`QRK-${String(baseNum + i).padStart(3, '0')}`);
     }
   } else {
-    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode('QRK', currentTenant) : getNextSequentialDocCode('QRK'));
+    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode(getKaratBarcodePrefix(), currentTenant) : getNextSequentialDocCode(getKaratBarcodePrefix()));
     unitBarcodes = [singleCode];
   }
 
@@ -2916,11 +2917,119 @@ function openDebtCardDetails(debtId) {
   if (histBox) {
     const hist = Array.isArray(card.history) ? card.history : [];
     histBox.innerHTML = hist.length
-      ? hist.map((h) => `<div class="bg-darkbg p-2.5 rounded-xl border border-slate-800 flex justify-between items-center gap-2"><span>${escapeHtml(h.type)}${h.karat ? ` <span class="text-amber-300 font-mono">(${escapeHtml(h.karat)}K)</span>` : ''}${h.pieces ? ` • ${escapeHtml(h.pieces)}` : ''}${h.notes ? ` — ${escapeHtml(h.notes)}` : ''}</span><strong class="text-gold shrink-0">${h.unit === 'gold' ? `${h.amount} غ` : formatIQD(h.amount)}</strong></div>`).join('')
-      : '<p class="text-slate-500">لا توجد حركات مسجلة.</p>';
+      ? hist.map((h) => {
+          const isGold = h.unit === 'gold';
+          const isInc = h.dir === 'inc' || String(h.type || '').includes('زيادة');
+          const dStr = h.date ? new Date(h.date).toLocaleString('ar-IQ', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+          const valText = isGold ? `${isInc ? '+' : '-'}${Number(h.amount || 0)} غ` : `${isInc ? '+' : '-'}${formatIQD(h.amount || 0)}`;
+          return `
+            <div class="bg-gradient-to-l from-darkbg via-cardbg/80 to-darkbg p-3 rounded-2xl border ${isInc ? 'border-emerald-500/30' : 'border-rose-500/30'} flex items-center justify-between gap-3 shadow">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl ${isGold ? 'bg-gold/15 text-gold border border-gold/30' : (isInc ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30')} flex items-center justify-center shrink-0">
+                  <i class="fa-solid ${isGold ? 'fa-coins' : (isInc ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down')}"></i>
+                </span>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="font-bold text-slate-100 flex items-center gap-1.5 flex-wrap">
+                    <span>${escapeHtml(h.type || 'حركة')}</span>
+                    ${h.karat ? `<span class="bg-gold/15 text-amber-200 border border-gold/30 px-1.5 py-0.5 rounded text-[10px] font-mono">${escapeHtml(h.karat)}K</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${h.pieces ? `${escapeHtml(h.pieces)} • ` : ''}${escapeHtml(h.notes || 'بدون ملاحظة')}${dStr ? ` • ${escapeHtml(dStr)}` : ''}</div>
+                </div>
+              </div>
+              <strong class="font-mono text-xs font-black shrink-0 ${isGold ? 'text-gold' : (isInc ? 'text-emerald-400' : 'text-rose-400')}">${valText}</strong>
+            </div>`;
+        }).join('')
+      : '<p class="text-slate-500 text-center p-3">لا توجد حركات مسجلة.</p>';
   }
 
   document.getElementById('debt-card-details-modal')?.classList.remove('hidden');
+}
+
+function toggleDebtCardEditBox() {
+  const box = document.getElementById('dcm-edit-info-box');
+  if (!box) return;
+  const card = (tenantDb.debts || []).find((d) => d.id === activeCardModalState?.id);
+  if (card) {
+    if (document.getElementById('dcm-edit-name')) document.getElementById('dcm-edit-name').value = card.name || '';
+    if (document.getElementById('dcm-edit-phone')) document.getElementById('dcm-edit-phone').value = card.phone || '';
+  }
+  box.classList.toggle('hidden');
+}
+
+function saveDebtCardEditedInfo() {
+  const card = (tenantDb.debts || []).find((d) => d.id === activeCardModalState?.id);
+  if (!card) return;
+  const newName = String(document.getElementById('dcm-edit-name')?.value || '').trim();
+  const newPhone = String(document.getElementById('dcm-edit-phone')?.value || '').trim();
+  if (!newName) {
+    showToast('أدخل الاسم الجديد', 'warning');
+    return;
+  }
+  card.name = newName;
+  card.phone = newPhone;
+  activeCardModalState.name = newName;
+  activeCardModalState.phone = newPhone;
+  saveTenantDb(true);
+  renderAll();
+  openDebtCardDetails(card.id);
+  document.getElementById('dcm-edit-info-box')?.classList.add('hidden');
+  showToast('تم تحديث بيانات الكارت بنجاح ✓', 'success');
+}
+
+function formatWaIraqNumber(raw) {
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('07')) d = '964' + d.slice(1);
+  else if (d.startsWith('7') && d.length === 10) d = '964' + d;
+  return d;
+}
+
+function shareActiveDebtCardWhatsApp() {
+  const card = (tenantDb.debts || []).find((d) => d.id === activeCardModalState?.id);
+  if (!card) return;
+  const waNum = formatWaIraqNumber(card.phone);
+  if (!waNum) {
+    showToast('أضف رقم واتساب للعميل أولاً عبر زر (تعديل الاسم/الهاتف)', 'warning');
+    toggleDebtCardEditBox();
+    return;
+  }
+  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const karatLines = card.goldByKarat
+    ? Object.entries(card.goldByKarat)
+        .filter(([, v]) => Math.abs(Number(v) || 0) > 0.001)
+        .map(([k, v]) => `• عيار ${k}: ${Number(v).toFixed(2)} غرام`)
+        .join('\n')
+    : '';
+  const lastHist = (card.history && card.history[0])
+    ? `آخر حركة: ${card.history[0].type} (${card.history[0].unit === 'gold' ? card.history[0].amount + ' غ' : formatIQD(card.history[0].amount)})`
+    : '';
+  const msg = [
+    `*${storeName}*`,
+    `كشف حساب: *${card.name}* (${card.id})`,
+    `الحالة: ${card.side === 'on_us' ? 'يطلبوك (-)' : 'يطلبهم (+)'}`,
+    `ذمة الأموال: ${formatIQD(card.money || 0)}`,
+    `إجمالي ذمة الذهب: ${Number(card.gold || 0).toFixed(2)} غرام`,
+    karatLines,
+    lastHist,
+    `_بواسطة نظام ARAMKY Gold OS_`
+  ].filter(Boolean).join('\n');
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+}
+
+function printActiveDebtCard() {
+  const card = (tenantDb.debts || []).find((d) => d.id === activeCardModalState?.id);
+  if (!card) return;
+  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const rows = (card.history || []).slice(0, 25).map((h) => `
+    <tr>
+      <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(h.type)}${h.karat ? ` (${escapeHtml(h.karat)}K)` : ''}</td>
+      <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(h.pieces || h.notes || '-')}</td>
+      <td style="padding:6px;border-bottom:1px solid #ddd;font-weight:bold;">${h.unit === 'gold' ? `${h.amount} غ` : formatIQD(h.amount)}</td>
+    </tr>`).join('');
+  const win = window.open('', '_blank', 'width=700,height=850');
+  if (!win) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'warning'); return; }
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ${escapeHtml(card.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;} .hdr{border-bottom:2px solid #b58928;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;} .box{background:#f9f6ee;border:1px solid #d4af37;padding:12px;border-radius:10px;margin-bottom:14px;} table{width:100%;border-collapse:collapse;font-size:12px;} th{background:#111;color:#d4af37;padding:8px;text-align:right;} .ftr{margin-top:24px;padding-top:10px;border-top:1px dashed #ccc;text-align:center;font-size:11px;color:#666;}</style></head><body><div class="hdr"><div><h2 style="margin:0;color:#9a7418;">${escapeHtml(storeName)}</h2><small>كشف ذمة مالي وذهبي • ${escapeHtml(card.id)}</small></div><div>${new Date().toLocaleDateString('ar-IQ')}</div></div><div class="box"><strong>العميل / الصائغ:</strong> ${escapeHtml(card.name)} ${card.phone ? `(${escapeHtml(card.phone)})` : ''}<br><strong>ذمة الأموال:</strong> ${formatIQD(card.money || 0)} &nbsp;|&nbsp; <strong>ذمة الذهب:</strong> ${Number(card.gold || 0).toFixed(2)} غرام</div><table><thead><tr><th>الحركة</th><th>التفاصيل</th><th>القيمة</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</div><script>window.onload=function(){window.print();}</script></body></html>`);
+  win.document.close();
 }
 
 function closeDebtCardDetailsModal() {
@@ -3632,10 +3741,35 @@ function switchLogCategory(cat) {
   filterLogs();
 }
 
+function applyManualYmdFilter() {
+  if (document.getElementById('search-date')) document.getElementById('search-date').value = '';
+  customDateFilter = '';
+  filterLogs();
+}
+
+function clearManualYmdFilter() {
+  ['search-date', 'log-filter-year', 'log-filter-month', 'log-filter-day'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  customDateFilter = '';
+  filterLogs();
+}
+
 function isLogInSelectedPeriod(log) {
   const ts = Date.parse(log.date || '') || Date.now();
+  const dObj = new Date(ts);
+  const fy = String(document.getElementById('log-filter-year')?.value || '').trim();
+  const fm = String(document.getElementById('log-filter-month')?.value || '').trim();
+  const fd = String(document.getElementById('log-filter-day')?.value || '').trim();
+  if (fy || fm || fd) {
+    if (fy && String(dObj.getFullYear()) !== fy) return false;
+    if (fm && String(dObj.getMonth() + 1) !== String(parseInt(fm, 10))) return false;
+    if (fd && String(dObj.getDate()) !== String(parseInt(fd, 10))) return false;
+    return true;
+  }
   if (customDateFilter) {
-    return new Date(ts).toISOString().slice(0, 10) === customDateFilter;
+    return dObj.toISOString().slice(0, 10) === customDateFilter;
   }
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -4837,6 +4971,62 @@ function applyTraderConvertedToInvoice() {
   showToast('تم نقل الوزن المحوّل إلى الفاتورة ✓', 'success');
 }
 
+function toggleTraderStockAdjustBox() {
+  document.getElementById('trd-stock-adjust-box')?.classList.toggle('hidden');
+}
+
+function addManualTraderGoldStock() {
+  const k = String(document.getElementById('trd-stock-add-karat')?.value || '21');
+  const g = Number(document.getElementById('trd-stock-add-grams')?.value) || 0;
+  if (g === 0) {
+    showToast('أدخل الوزن بالغرام أولاً', 'warning');
+    return;
+  }
+  if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
+    tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
+  }
+  tenantDb.vault.traderGoldByKarat[k] = Number(((Number(tenantDb.vault.traderGoldByKarat[k]) || 0) + g).toFixed(3));
+  tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
+  if (document.getElementById('trd-stock-add-grams')) document.getElementById('trd-stock-add-grams').value = '';
+  saveTenantDb(true);
+  renderTraderVaultSummary();
+  showToast(`تمت إضافة ${g} غرام عيار ${k} إلى خزنة التاجر ✓`, 'success');
+}
+
+function renderTraderPricesStrip() {
+  const el = document.getElementById('trd-prices-strip');
+  if (!el) return;
+  const p = tenantDb?.prices || DEFAULT_PRICES;
+  const karats = [
+    { k: '24', m: p.m24 || DEFAULT_PRICES.m24 },
+    { k: '22', m: p.m22 || DEFAULT_PRICES.m22 },
+    { k: '21', m: p.m21 || DEFAULT_PRICES.m21 },
+    { k: '18', m: p.m18 || DEFAULT_PRICES.m18 },
+    { k: '9', m: p.m9 || DEFAULT_PRICES.m9 }
+  ];
+  el.innerHTML = karats.map(({ k, m }) => {
+    const gramIqd = Math.round((Number(m) || 0) / 5);
+    return `
+      <div class="bg-darkbg p-2 rounded-xl border border-gold/25 text-center">
+        <span class="text-[10px] text-amber-300 font-black block">عيار ${k}</span>
+        <strong class="text-white text-[11px] block">مثقال: ${formatIQD(m)}</strong>
+        <span class="text-[10px] text-emerald-400 font-mono">غرام: ${formatIQD(gramIqd)}</span>
+      </div>`;
+  }).join('');
+}
+
+function setTraderDeductMode(mode, skipSave) {
+  const m = mode === 'gram' ? 'gram' : 'pct';
+  const inp = document.getElementById('trd-deduct-mode');
+  if (inp) inp.value = m;
+  const bPct = document.getElementById('btn-trd-ded-pct');
+  const bGram = document.getElementById('btn-trd-ded-gram');
+  if (bPct) bPct.className = m === 'pct' ? 'bg-gold text-darkbg px-2 py-0.5 rounded-md text-[10px] font-black cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/30 px-2 py-0.5 rounded-md text-[10px] font-black cursor-pointer';
+  if (bGram) bGram.className = m === 'gram' ? 'bg-gold text-darkbg px-2 py-0.5 rounded-md text-[10px] font-black cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/30 px-2 py-0.5 rounded-md text-[10px] font-black cursor-pointer';
+  if (!skipSave) saveUiPref('traderDeductMode', m);
+  computeTrader21kLive();
+}
+
 function renderTraderVaultSummary() {
   const gEl = document.getElementById('trd-vault-gold-total');
   const pillsEl = document.getElementById('trd-vault-karat-pills');
@@ -4845,6 +5035,7 @@ function renderTraderVaultSummary() {
   const totalG = Number(tenantDb?.vault?.traderGoldTotal || Object.values(byK).reduce((a, b) => a + (Number(b) || 0), 0)) || 0;
   if (gEl) gEl.textContent = `${totalG.toFixed(2)} غ`;
   if (uEl) uEl.textContent = `$${(Number(tenantDb?.vault?.usd) || 0).toFixed(2)}`;
+  renderTraderPricesStrip();
   if (pillsEl) {
     const entries = Object.entries(byK).filter(([, v]) => Math.abs(Number(v) || 0) > 0.001);
     pillsEl.innerHTML = entries.length
@@ -4866,8 +5057,16 @@ function computeTrader21kLive() {
   const w = Math.max(0, Number(document.getElementById('trd-conv-weight')?.value) || 0);
   const srcK = Math.max(1, Number(document.getElementById('trd-conv-karat')?.value) || 18);
   const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
-  const ded = Math.max(0, Math.min(50, Number(document.getElementById('trd-conv-deduct')?.value) || 0));
-  const netTarget = (w * srcK / tgtK) * (1 - ded / 100);
+  const dedMode = document.getElementById('trd-deduct-mode')?.value === 'gram' ? 'gram' : 'pct';
+  const rawDed = Math.max(0, Number(document.getElementById('trd-conv-deduct')?.value) || 0);
+  let netTarget = 0;
+  if (dedMode === 'gram') {
+    const effW = Math.max(0, w - rawDed);
+    netTarget = effW * srcK / tgtK;
+  } else {
+    const pct = Math.min(50, rawDed);
+    netTarget = (w * srcK / tgtK) * (1 - pct / 100);
+  }
   const out = document.getElementById('trd-conv-result');
   if (out) out.textContent = `${netTarget.toFixed(2)} غ`;
   return netTarget;
@@ -4885,7 +5084,60 @@ function updateTraderInvoicePreview() {
   const uEl = document.getElementById('trd-net-usd-due');
   if (gEl) gEl.textContent = `${netGold.toFixed(2)} غ`;
   if (uEl) uEl.textContent = `$${netUsd.toFixed(2)}`;
+  const cashEqEl = document.getElementById('trd-net-gold-cash-eq');
+  if (cashEqEl) {
+    const tgtK = String(document.getElementById('trd-target-karat')?.value || '21');
+    const p = tenantDb?.prices || DEFAULT_PRICES;
+    const mithqal = Number(p[`m${tgtK}`] || DEFAULT_PRICES[`m${tgtK}`] || DEFAULT_PRICES.m21) || 0;
+    const gramIqd = mithqal / 5;
+    const eqIqd = Math.round(netGold * gramIqd);
+    const usdRate = Math.max(1, Number(p.usd) || DEFAULT_PRICES.usd);
+    const eqUsd = eqIqd / (usdRate / 100);
+    cashEqEl.textContent = `قيمته نقداً لو أراد سداده فلوس: ${formatIQD(eqIqd)} ($${eqUsd.toFixed(2)})`;
+  }
   return { saleW, feeG, recvW, recvUsd, netGold, totalFeeUsd, netUsd };
+}
+
+let lastSavedTraderInvoice = null;
+
+function printLastTraderInvoice() {
+  const inv = lastSavedTraderInvoice;
+  if (!inv) {
+    showToast('سجل فاتورة جملة أولاً أو املأ الحقول للطباعة', 'warning');
+    return;
+  }
+  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const win = window.open('', '_blank', 'width=700,height=820');
+  if (!win) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'warning'); return; }
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة جملة ${escapeHtml(inv.id)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;} .hdr{border-bottom:2px solid #10b981;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;} .card{border:1px solid #ddd;border-radius:10px;padding:12px;background:#fafafa;} .ftr{margin-top:26px;padding-top:10px;border-top:1px dashed #ccc;text-align:center;font-size:11px;color:#666;}</style></head><body><div class="hdr"><div><h2 style="margin:0;color:#047857;">${escapeHtml(storeName)}</h2><small>فاتورة جملة تاجر • ${escapeHtml(inv.id)}</small></div><div>${new Date(inv.date).toLocaleString('ar-IQ')}</div></div><p><strong>الصائغ / المحل:</strong> ${escapeHtml(inv.jeweler)} ${inv.phone ? `(${escapeHtml(inv.phone)})` : ''}</p><p><strong>الصنف:</strong> ${escapeHtml(inv.desc)}</p><div class="grid"><div class="card"><strong>حساب الذهب (عيار ${escapeHtml(inv.karat)}):</strong><br>المسلّم للصائغ: ${inv.saleW.toFixed(2)} غ<br>المستلم من الصائغ: ${inv.recvW.toFixed(2)} غ<br><strong style="color:#b45309;">صافي ذمة الذهب: ${inv.netGold.toFixed(2)} غ</strong></div><div class="card"><strong>حساب الأجرة ($):</strong><br>إجمالي الأجرة: $${inv.totalFeeUsd.toFixed(2)}<br>الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}<br><strong style="color:#047857;">صافي ذمة الأجرة: $${inv.netUsd.toFixed(2)}</strong></div></div><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong> الذكي لتجار وصياغ الذهب</div><script>window.onload=function(){window.print();}</script></body></html>`);
+  win.document.close();
+}
+
+function shareLastTraderInvoiceWhatsApp() {
+  const inv = lastSavedTraderInvoice;
+  if (!inv) {
+    showToast('ثبّت فاتورة الجملة أولاً ثم اضغط إرسال واتساب', 'warning');
+    return;
+  }
+  const waNum = formatWaIraqNumber(inv.phone);
+  if (!waNum) {
+    showToast('أدخل رقم واتساب الصائغ في الفاتورة أولاً', 'warning');
+    return;
+  }
+  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const msg = [
+    `*${storeName}*`,
+    `فاتورة جملة رقم: *${inv.id}*`,
+    `الصائغ: ${inv.jeweler}`,
+    `الصنف: ${inv.desc}`,
+    `الذهب المسلّم (${inv.karat}K): ${inv.saleW.toFixed(2)} غ`,
+    `الذهب المستلم: ${inv.recvW.toFixed(2)} غ`,
+    `*صافي ذمة الذهب: ${inv.netGold.toFixed(2)} غ (${inv.karat}K)*`,
+    `الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}`,
+    `*صافي ذمة الأجرة: $${inv.netUsd.toFixed(2)}*`,
+    `_بواسطة نظام ARAMKY Gold OS_`
+  ].join('\n');
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
 }
 
 function completeTraderWholesaleInvoice() {
@@ -4926,6 +5178,20 @@ function completeTraderWholesaleInvoice() {
     makingProfit: totalIqd,
     items: [{ name: `${desc} (صافي ${tgtK}K)`, karat: String(tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
   });
+  lastSavedTraderInvoice = {
+    id: trdCode,
+    date: new Date().toISOString(),
+    jeweler: jName,
+    phone: jPhone,
+    desc,
+    karat: String(tgtK),
+    saleW: calc.saleW,
+    recvW: calc.recvW,
+    netGold: calc.netGold,
+    totalFeeUsd: calc.totalFeeUsd,
+    recvUsd: calc.recvUsd,
+    netUsd: calc.netUsd
+  };
   tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) + calc.recvUsd;
   saveTenantDb(true);
   renderAll();
