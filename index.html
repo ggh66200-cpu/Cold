@@ -1287,6 +1287,21 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <button type="button" onclick="switchTab('dashboard')" class="bg-cardbg border border-gold/40 text-gold hover:bg-gold/10 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-vault"></i> الخزنة والرئيسية</button>
         </div>
 
+        <div id="trader-vault-bar" class="bg-gradient-to-l from-emerald-950/40 via-darkbg to-amber-950/30 p-4 rounded-2xl border border-emerald-500/35 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-center">
+          <div class="bg-cardbg/90 p-3 rounded-xl border border-gold/30">
+            <span class="text-[11px] text-slate-400 block">خزنة ذهب التاجر (الصافي بالغرام):</span>
+            <strong id="trd-vault-gold-total" class="text-gold text-base font-black">0.00 غ</strong>
+            <div id="trd-vault-karat-pills" class="flex flex-wrap gap-1 mt-1.5 text-[10px]"></div>
+          </div>
+          <div class="bg-cardbg/90 p-3 rounded-xl border border-emerald-500/30">
+            <span class="text-[11px] text-slate-400 block">خزنة الأجرة المستلمة ($):</span>
+            <strong id="trd-vault-usd" class="text-emerald-400 text-base font-black">$0.00</strong>
+          </div>
+          <div class="flex sm:justify-end">
+            <button type="button" onclick="resetTraderGoldVault()" class="w-full sm:w-auto bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-black px-3.5 py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-rotate-left"></i> تصفير خزنة التاجر</button>
+          </div>
+        </div>
+
         <div class="bg-darkbg p-4 rounded-2xl border border-gold/35 space-y-3.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-black text-gold text-sm"><i class="fa-solid fa-calculator"></i> محوّل العيارات (اختياري — لو تحب توحّد العيار)</h4>
@@ -2103,6 +2118,20 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           </div>
 
           <input type="hidden" id="debt-type" value="يطلبهم أموال زيادة (+)">
+          <div id="debt-gold-details-box" class="hidden bg-cardbg/90 p-3.5 rounded-2xl border border-gold/35 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-gold font-black"><i class="fa-solid fa-gem"></i> تفاصيل دين الذهب (العيار والقطع):</span>
+              <input type="hidden" id="debt-gold-karat" value="21">
+            </div>
+            <div class="grid grid-cols-5 gap-1.5" id="debt-karat-btns">
+              <button type="button" data-debt-k="24" onclick="selectDebtGoldKarat(24)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 24</button>
+              <button type="button" data-debt-k="22" onclick="selectDebtGoldKarat(22)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 22</button>
+              <button type="button" data-debt-k="21" onclick="selectDebtGoldKarat(21)" class="bg-gold text-darkbg font-black py-2 rounded-xl shadow cursor-pointer">عيار 21</button>
+              <button type="button" data-debt-k="18" onclick="selectDebtGoldKarat(18)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 18</button>
+              <button type="button" data-debt-k="9" onclick="selectDebtGoldKarat(9)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 9</button>
+            </div>
+            <input type="text" id="debt-pieces-info" placeholder="تفاصيل القطع (مثال: 3 أساور أو خاتمين)..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl p-2.5 text-amber-100 outline-none">
+          </div>
           <div class="text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2 bg-cardbg/90 px-4 py-2.5 rounded-xl border border-gold/25">
             <span>النوع: <strong id="selected-debt-type-label" class="text-emerald-400 font-black">يطلبهم — زيادة أموال (+)</strong></span>
             <span id="debt-live-preview" class="text-amber-300 font-bold">0</span>

@@ -299,7 +299,7 @@ img{max-width:100%;height:auto}
       </nav>
     </header>
 
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
       <div class="glass-card rounded-2xl p-4 space-y-1">
         <span class="text-[11px] text-slate-400 font-bold">إجمالي المشتركين</span>
         <div id="stat-total-subs" class="text-2xl font-black font-mono text-white">0</div>
@@ -307,6 +307,10 @@ img{max-width:100%;height:auto}
       <div class="glass-card rounded-2xl p-4 space-y-1">
         <span class="text-[11px] text-slate-400 font-bold">الاشتراكات النشطة</span>
         <div id="stat-active-subs" class="text-2xl font-black font-mono text-emerald-400">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 space-y-1 border border-emerald-400/35">
+        <span class="text-[11px] text-emerald-300 font-bold">باقة التاجر (جملة)</span>
+        <div id="stat-trader-subs" class="text-2xl font-black font-mono text-emerald-300">0</div>
       </div>
       <div class="glass-card rounded-2xl p-4 space-y-1">
         <span class="text-[11px] text-slate-400 font-bold">رسائل الدعم والتحويلات</span>
@@ -725,7 +729,7 @@ img{max-width:100%;height:auto}
     function setSubscriberActivePlan(planVal) {
       const clean = CORE && typeof CORE.normalizePlanType === 'function'
         ? CORE.normalizePlanType(planVal)
-        : (planVal === 'studio' ? 'studio' : (planVal === 'aidel' ? 'aidel' : 'mark'));
+        : (planVal === 'studio' ? 'studio' : (planVal === 'aidel' ? 'aidel' : (planVal === 'trader' ? 'trader' : 'mark')));
       const hid = document.getElementById('sub-active-plan');
       if (hid) hid.value = clean;
       const bMark = document.getElementById('btn-active-plan-mark');
@@ -1379,6 +1383,8 @@ img{max-width:100%;height:auto}
 
       document.getElementById('stat-total-subs').textContent = String(all.length);
       document.getElementById('stat-active-subs').textContent = String(activeCount);
+      const traderCount = all.filter((s) => (s.active_plan || s.activePlan || s.plan) === 'trader').length;
+      if (document.getElementById('stat-trader-subs')) document.getElementById('stat-trader-subs').textContent = String(traderCount);
 
       const filtered = all
         .map((item, idx) => ({ item, idx }))
