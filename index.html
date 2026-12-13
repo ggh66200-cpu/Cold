@@ -1407,17 +1407,51 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
         </div>
 
         <div class="bg-darkbg p-4 rounded-2xl border border-emerald-500/30 space-y-4 text-xs">
-          <h4 class="font-black text-emerald-300 text-sm"><i class="fa-solid fa-file-invoice-dollar"></i> حساب التاجر ويه الصائغ (ذهب مقابل ذهب + أجرة)</h4>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-black text-emerald-300 text-sm"><i class="fa-solid fa-file-invoice-dollar"></i> حساب التاجر ويه الصائغ (ذهب مقابل ذهب + أجرة)</h4>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input type="hidden" id="trd-pay-mode" value="debt">
+              <button type="button" id="btn-trd-pay-debt" onclick="setTraderPayMode('debt')" class="bg-amber-500 text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] shadow cursor-pointer">آجل / دين على الصائغ</button>
+              <button type="button" id="btn-trd-pay-cash" onclick="setTraderPayMode('cash')" class="bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">نقداً (سداد كامل)</button>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="trd-jeweler-name" placeholder="اسم الصائغ / المحل..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white font-bold outline-none">
             <input type="tel" id="trd-jeweler-phone" placeholder="رقم واتساب الصائغ..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-emerald-400 font-mono outline-none">
             <input type="text" id="trd-item-desc" placeholder="الصنف (مثلاً: صينية أساور - 20 قطعة)" class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white outline-none">
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">ذهب انطيته للصائغ (عيار 21):</label><input type="number" step="0.01" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
             <div><label class="text-emerald-300 font-bold block mb-1">الأجرة للغرام ($):</label><input type="number" step="0.1" id="trd-fee-per-gram-usd" oninput="updateTraderInvoicePreview()" placeholder="3" class="w-full bg-cardbg border border-emerald-500/40 rounded-xl p-2.5 text-emerald-300 font-black outline-none"></div>
-            <div><label id="trd-lbl-recv-w" class="text-amber-300 font-bold block mb-1">ذهب استلمته من الصائغ (21K سداد):</label><input type="number" step="0.01" id="trd-recv-gold21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-amber-500/40 rounded-xl p-2.5 text-amber-300 font-black outline-none"></div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label id="trd-lbl-recv-w" class="text-amber-300 font-bold">ذهب استلمته (مراوسة):</label>
+                <input type="hidden" id="trd-recv-karat" value="21">
+              </div>
+              <input type="number" step="0.01" id="trd-recv-gold21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-amber-500/40 rounded-xl p-2.5 text-amber-300 font-black outline-none">
+              <div id="trd-recv-karat-btns" class="grid grid-cols-5 gap-1">
+                <button type="button" data-trd-rk="24" onclick="setTraderRecvKarat(24)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">24</button>
+                <button type="button" data-trd-rk="22" onclick="setTraderRecvKarat(22)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">22</button>
+                <button type="button" data-trd-rk="21" onclick="setTraderRecvKarat(21)" class="bg-gold text-darkbg py-1 rounded-lg text-[10px] font-black shadow cursor-pointer">21</button>
+                <button type="button" data-trd-rk="18" onclick="setTraderRecvKarat(18)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">18</button>
+                <button type="button" data-trd-rk="9" onclick="setTraderRecvKarat(9)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">9</button>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-rose-300 font-bold">خصم الأجرة:</label>
+                <input type="hidden" id="trd-fee-disc-mode" value="usd">
+                <div class="flex gap-1">
+                  <button type="button" id="btn-trd-fdisc-usd" onclick="setTraderFeeDiscMode('usd')" class="bg-rose-500 text-white px-2 py-0.5 rounded text-[10px] font-black cursor-pointer">$</button>
+                  <button type="button" id="btn-trd-fdisc-pct" onclick="setTraderFeeDiscMode('pct')" class="bg-cardbg text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded text-[10px] font-black cursor-pointer">%</button>
+                </div>
+              </div>
+              <input type="number" step="0.1" id="trd-fee-discount" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-rose-500/40 rounded-xl p-2.5 text-rose-300 font-black outline-none">
+            </div>
             <div><label class="text-cyan-300 font-bold block mb-1">فلوس أجرة استلمتها ($):</label><input type="number" step="0.1" id="trd-recv-usd" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-cyan-500/40 rounded-xl p-2.5 text-cyan-300 font-black outline-none"></div>
+          </div>
+          <div id="trd-exchange-breakdown" class="bg-cardbg/90 border border-gold/30 px-3.5 py-2 rounded-xl text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <span>أدخل الأوزان لعرض تفاصيل المراوسة وصافي الاتفاق</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
             <div class="bg-cardbg p-3 rounded-xl border border-gold/40 space-y-1">
@@ -1430,6 +1464,14 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
             <div class="bg-cardbg p-3 rounded-xl border border-emerald-500/40 flex justify-between items-center">
               <span class="text-slate-300 font-bold">الباقي اللي تطلبه فلوس ($):</span>
               <strong id="trd-net-usd-due" class="text-emerald-400 text-base font-black">$0.00</strong>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-cardbg/70 px-3 py-2 rounded-xl border border-slate-800">
+            <span class="text-slate-400 font-bold">حجم ورقة الطباعة:</span>
+            <input type="hidden" id="trd-print-size" value="80mm">
+            <div class="flex gap-1.5">
+              <button type="button" id="btn-trd-psize-80" onclick="setTraderPrintSize('80mm')" class="bg-gold text-darkbg font-black px-3 py-1 rounded-lg text-[11px] cursor-pointer">رول حراري 80mm (قص سريع)</button>
+              <button type="button" id="btn-trd-psize-a5" onclick="setTraderPrintSize('a5')" class="bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer">ورقة A5 / كاملة</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1610,6 +1652,24 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
                 <span class="text-slate-400">الصافي بعد التبديل:</span>
                 <strong id="pos-ex-net-label" class="font-black text-emerald-400 text-sm">0 د.ع</strong>
               </div>
+            </div>
+          </div>
+
+          <div class="bg-darkbg/90 p-3.5 rounded-2xl border border-rose-500/35 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center"><i class="fa-solid fa-tag"></i></span>
+              <div>
+                <span class="font-black text-rose-200 block">خصم الفاتورة (الكاشير):</span>
+                <span id="pos-discount-preview" class="text-[10px] text-slate-400">بدون خصم (0 د.ع)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="hidden" id="pos-discount-mode" value="iqd">
+              <div class="flex gap-1">
+                <button type="button" id="btn-pos-disc-iqd" onclick="setPosDiscountMode('iqd')" class="bg-rose-500 text-white px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer">د.ع</button>
+                <button type="button" id="btn-pos-disc-pct" onclick="setPosDiscountMode('pct')" class="bg-cardbg text-rose-300 border border-rose-500/40 px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer">%</button>
+              </div>
+              <input type="number" min="0" step="100" id="pos-discount-val" oninput="updateMixedUsd100Preview()" placeholder="قيمة الخصم..." class="w-32 bg-cardbg border border-rose-500/40 rounded-xl p-2 text-rose-300 font-black outline-none">
             </div>
           </div>
 
