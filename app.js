@@ -1035,13 +1035,34 @@ function getCartTotals() {
   return { totalIqd, totalMaking, totalWeight, usdRate, usdBreakdown };
 }
 
+function setPosDiscountMode(mode) {
+  const m = mode === 'pct' ? 'pct' : 'iqd';
+  const inp = document.getElementById('pos-discount-mode');
+  if (inp) inp.value = m;
+  const bI = document.getElementById('btn-pos-disc-iqd');
+  const bP = document.getElementById('btn-pos-disc-pct');
+  if (bI) bI.className = m === 'iqd' ? 'bg-rose-500 text-white px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer' : 'bg-cardbg text-rose-300 border border-rose-500/40 px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer';
+  if (bP) bP.className = m === 'pct' ? 'bg-rose-500 text-white px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer' : 'bg-cardbg text-rose-300 border border-rose-500/40 px-2.5 py-1.5 rounded-xl font-black text-[11px] cursor-pointer';
+  updateMixedUsd100Preview();
+}
+
+function getPosDiscountIqd(grossIqd) {
+  const raw = Math.max(0, Number(document.getElementById('pos-discount-val')?.value) || 0);
+  const mode = document.getElementById('pos-discount-mode')?.value === 'pct' ? 'pct' : 'iqd';
+  if (raw <= 0 || grossIqd <= 0) return 0;
+  return mode === 'pct' ? Math.min(grossIqd, Math.round(grossIqd * Math.min(100, raw) / 100)) : Math.min(grossIqd, Math.round(raw));
+}
+
 function updateMixedUsd100Preview() {
   const { totalIqd: grossIqd, usdRate: baseUsdRate } = getCartTotals();
   const fxInp = document.getElementById('pos-fx-rate-input');
   const usdRate = Math.max(1, Number(fxInp?.value) || baseUsdRate);
   if (fxInp && !fxInp.value) fxInp.value = String(baseUsdRate);
   const ex = getPosScrapExchangeTotals();
-  const totalIqd = Math.max(0, grossIqd - ex.valueIqd);
+  const discIqd = getPosDiscountIqd(grossIqd);
+  const discPrevEl = document.getElementById('pos-discount-preview');
+  if (discPrevEl) discPrevEl.textContent = discIqd > 0 ? `خصم مطبّق: -${formatIQD(discIqd)}` : 'بدون خصم (0 د.ع)';
+  const totalIqd = Math.max(0, grossIqd - discIqd - ex.valueIqd);
   const exValEl = document.getElementById('pos-ex-scrap-value');
   const exNetEl = document.getElementById('pos-ex-net-label');
   if (exValEl) exValEl.textContent = formatIQD(ex.valueIqd);
@@ -1080,7 +1101,10 @@ function updateMixedUsd100Preview() {
 }
 
 function payFullAction(method) {
-  const { totalIqd, usdRate } = getCartTotals();
+  const { totalIqd: grossIqd, usdRate } = getCartTotals();
+  const ex = getPosScrapExchangeTotals();
+  const discIqd = getPosDiscountIqd(grossIqd);
+  const totalIqd = Math.max(0, grossIqd - discIqd - ex.valueIqd);
   if (totalIqd <= 0) {
     showToast('السلة فارغة', 'warning');
     return;
@@ -1495,7 +1519,8 @@ function completeSale(mode = 'cash') {
   const { totalIqd: grossTotalIqd, totalMaking, totalWeight, usdRate: baseUsdRate } = getCartTotals();
   const usdRate = Math.max(1, Number(document.getElementById('pos-fx-rate-input')?.value) || baseUsdRate);
   const ex = getPosScrapExchangeTotals();
-  const totalIqd = Math.max(0, grossTotalIqd - ex.valueIqd);
+  const discIqd = getPosDiscountIqd(grossTotalIqd);
+  const totalIqd = Math.max(0, grossTotalIqd - discIqd - ex.valueIqd);
   const customer = custMode === 'piece_only'
     ? 'بيع قطعة مباشر'
     : (String(document.getElementById('pos-customer')?.value || '').trim() || 'زبون نقدي');
@@ -1573,7 +1598,8 @@ function completeSale(mode = 'cash') {
     customer,
     phone,
     totalIqd,
-    makingProfit: totalMaking,
+    discountIqd: discIqd,
+    makingProfit: Math.max(0, totalMaking - discIqd),
     weight: totalWeight,
     mode,
     notes,
@@ -1590,6 +1616,7 @@ function completeSale(mode = 'cash') {
   if (document.getElementById('pay-usd')) document.getElementById('pay-usd').value = '';
   if (document.getElementById('pay-card')) document.getElementById('pay-card').value = '';
   if (document.getElementById('pos-notes')) document.getElementById('pos-notes').value = '';
+  if (document.getElementById('pos-discount-val')) document.getElementById('pos-discount-val').value = '';
 
   saveTenantDb(true);
   renderAll();
@@ -1716,10 +1743,12 @@ function openInvoiceModalWithData(model) {
         </div>
       </div>
     
+    ${model.discountIqd > 0 ? `<div style="margin-top:6px;font-size:11px;color:#be123c;font-weight:700;text-align:center;">خصم الفاتورة: -${formatIQD(model.discountIqd)}</div>` : ''}
     <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
       <img src="./icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
       <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</span>
-    </div>`;
+    </div>
+    ${is80 ? '<div style="margin-top:10px;padding-top:6px;border-top:2px dashed #0f172a;text-align:center;font-size:10px;color:#475569;letter-spacing:1px;">✂️ -------- خط القص -------- ✂️</div>' : ''}`;
   content.innerHTML = singleCopyHtml.repeat(copiesCount);
   modal.classList.remove('hidden');
   if (typeof I18N.translateFullDom === 'function' && typeof I18N.getCurrentLanguage === 'function') { const cl = I18N.getCurrentLanguage(); if (cl && cl !== 'ar') I18N.translateFullDom(cl); }
@@ -1730,7 +1759,7 @@ function printInvoiceNow() {
   const pageStyle = document.getElementById('aramky-dynamic-page-style');
   if (pageStyle) {
     pageStyle.textContent = currentInvoicePrintFormat === '80mm'
-      ? '@page { size: 80mm auto; margin: 2mm; }'
+      ? '@page { size: 80mm auto; margin: 2mm; } html, body { height: fit-content !important; min-height: 0 !important; }'
       : '@page { size: A5 portrait; margin: 6mm; }';
   }
   window.print();
@@ -5151,21 +5180,85 @@ function computeTrader21kLive() {
   return netTarget;
 }
 
+function setTraderPayMode(mode) {
+  const m = mode === 'cash' ? 'cash' : 'debt';
+  const inp = document.getElementById('trd-pay-mode');
+  if (inp) inp.value = m;
+  const bD = document.getElementById('btn-trd-pay-debt');
+  const bC = document.getElementById('btn-trd-pay-cash');
+  if (bD) bD.className = m === 'debt' ? 'bg-amber-500 text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-amber-500/40 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  if (bC) bC.className = m === 'cash' ? 'bg-emerald-500 text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  updateTraderInvoicePreview();
+}
+
+function setTraderRecvKarat(k) {
+  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const inp = document.getElementById('trd-recv-karat');
+  if (inp) inp.value = val;
+  document.querySelectorAll('#trd-recv-karat-btns button[data-trd-rk]').forEach((btn) => {
+    const active = String(btn.getAttribute('data-trd-rk')) === val;
+    btn.className = active
+      ? 'bg-gold text-darkbg py-1 rounded-lg text-[10px] font-black shadow cursor-pointer'
+      : 'bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer';
+  });
+  updateTraderInvoicePreview();
+}
+
+function setTraderFeeDiscMode(mode) {
+  const m = mode === 'pct' ? 'pct' : 'usd';
+  const inp = document.getElementById('trd-fee-disc-mode');
+  if (inp) inp.value = m;
+  const bU = document.getElementById('btn-trd-fdisc-usd');
+  const bP = document.getElementById('btn-trd-fdisc-pct');
+  if (bU) bU.className = m === 'usd' ? 'bg-rose-500 text-white px-2 py-0.5 rounded text-[10px] font-black cursor-pointer' : 'bg-cardbg text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded text-[10px] font-black cursor-pointer';
+  if (bP) bP.className = m === 'pct' ? 'bg-rose-500 text-white px-2 py-0.5 rounded text-[10px] font-black cursor-pointer' : 'bg-cardbg text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded text-[10px] font-black cursor-pointer';
+  updateTraderInvoicePreview();
+}
+
+function setTraderPrintSize(sz) {
+  const s = sz === 'a5' ? 'a5' : '80mm';
+  const inp = document.getElementById('trd-print-size');
+  if (inp) inp.value = s;
+  const b80 = document.getElementById('btn-trd-psize-80');
+  const bA5 = document.getElementById('btn-trd-psize-a5');
+  if (b80) b80.className = s === '80mm' ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-lg text-[11px] cursor-pointer' : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer';
+  if (bA5) bA5.className = s === 'a5' ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-lg text-[11px] cursor-pointer' : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer';
+}
+
 function updateTraderInvoicePreview() {
+  const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
+  const recvK = Math.max(1, Number(document.getElementById('trd-recv-karat')?.value) || tgtK);
+  const payMode = document.getElementById('trd-pay-mode')?.value === 'cash' ? 'cash' : 'debt';
   const saleW = Math.max(0, Number(document.getElementById('trd-sale-weight21')?.value) || 0);
   const feeG = Math.max(0, Number(document.getElementById('trd-fee-per-gram-usd')?.value) || 0);
   const recvW = Math.max(0, Number(document.getElementById('trd-recv-gold21')?.value) || 0);
+  const recvEquivW = Number((recvW * recvK / tgtK).toFixed(3));
+  const rawFeeDisc = Math.max(0, Number(document.getElementById('trd-fee-discount')?.value) || 0);
+  const feeDiscMode = document.getElementById('trd-fee-disc-mode')?.value === 'pct' ? 'pct' : 'usd';
+  const grossFeeUsd = saleW * feeG;
+  const discountUsd = feeDiscMode === 'pct'
+    ? Math.min(grossFeeUsd, Number((grossFeeUsd * Math.min(100, rawFeeDisc) / 100).toFixed(2)))
+    : Math.min(grossFeeUsd, rawFeeDisc);
+  const totalFeeUsd = Math.max(0, Number((grossFeeUsd - discountUsd).toFixed(2)));
   const recvUsd = Math.max(0, Number(document.getElementById('trd-recv-usd')?.value) || 0);
-  const netGold = saleW - recvW;
-  const totalFeeUsd = saleW * feeG;
-  const netUsd = totalFeeUsd - recvUsd;
+  const netGold = payMode === 'cash' ? 0 : Number((saleW - recvEquivW).toFixed(3));
+  const netUsd = payMode === 'cash' ? 0 : Number((totalFeeUsd - recvUsd).toFixed(2));
+
   const gEl = document.getElementById('trd-net-gold-due');
   const uEl = document.getElementById('trd-net-usd-due');
-  if (gEl) gEl.textContent = `${netGold.toFixed(2)} غ`;
-  if (uEl) uEl.textContent = `$${netUsd.toFixed(2)}`;
+  if (gEl) gEl.textContent = payMode === 'cash' ? '0.00 غ (سداد كامل)' : `${netGold.toFixed(2)} غ`;
+  if (uEl) uEl.textContent = payMode === 'cash' ? '$0.00 (مدفوعة)' : `$${netUsd.toFixed(2)}`;
+
+  const exBd = document.getElementById('trd-exchange-breakdown');
+  if (exBd) {
+    exBd.innerHTML = `<span>المتفق عليه: <strong class="text-gold">${saleW.toFixed(2)} غ (${tgtK}K)</strong></span>
+      <span>المراوسة المستلمة: <strong class="text-amber-300">${recvW.toFixed(2)} غ (${recvK}K) = ${recvEquivW.toFixed(2)} غ بعيار ${tgtK}K</strong></span>
+      <span>صافي الأجرة: <strong class="text-emerald-300">$${totalFeeUsd.toFixed(2)}</strong>${discountUsd > 0 ? ` <small class="text-rose-300">(خصم -$${discountUsd.toFixed(2)})</small>` : ''}</span>
+      <span>الحساب: <strong class="${payMode === 'cash' ? 'text-emerald-300' : 'text-amber-300'}">${payMode === 'cash' ? 'نقداً' : 'دين بعيار ' + tgtK + 'K'}</strong></span>`;
+  }
+
   const cashEqEl = document.getElementById('trd-net-gold-cash-eq');
   if (cashEqEl) {
-    const tgtK = String(document.getElementById('trd-target-karat')?.value || '21');
     const p = tenantDb?.prices || DEFAULT_PRICES;
     const mithqal = Number(p[`m${tgtK}`] || DEFAULT_PRICES[`m${tgtK}`] || DEFAULT_PRICES.m21) || 0;
     const gramIqd = mithqal / 5;
@@ -5174,7 +5267,7 @@ function updateTraderInvoicePreview() {
     const eqUsd = eqIqd / (usdRate / 100);
     cashEqEl.textContent = `قيمته نقداً لو أراد سداده فلوس: ${formatIQD(eqIqd)} ($${eqUsd.toFixed(2)})`;
   }
-  return { saleW, feeG, recvW, recvUsd, netGold, totalFeeUsd, netUsd };
+  return { tgtK, recvK, payMode, saleW, feeG, recvW, recvEquivW, grossFeeUsd, discountUsd, totalFeeUsd, recvUsd, netGold, netUsd };
 }
 
 let lastSavedTraderInvoice = null;
@@ -5186,9 +5279,13 @@ function printLastTraderInvoice() {
     return;
   }
   const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
-  const win = window.open('', '_blank', 'width=700,height=820');
+  const is80 = (document.getElementById('trd-print-size')?.value || '80mm') === '80mm';
+  const win = window.open('', '_blank', is80 ? 'width=360,height=680' : 'width=700,height=820');
   if (!win) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'warning'); return; }
-  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة جملة ${escapeHtml(inv.id)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;} .hdr{border-bottom:2px solid #10b981;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;} .card{border:1px solid #ddd;border-radius:10px;padding:12px;background:#fafafa;} .ftr{margin-top:26px;padding-top:10px;border-top:1px dashed #ccc;text-align:center;font-size:11px;color:#666;}</style></head><body><div class="hdr"><div><h2 style="margin:0;color:#047857;">${escapeHtml(storeName)}</h2><small>فاتورة جملة تاجر • ${escapeHtml(inv.id)}</small></div><div>${new Date(inv.date).toLocaleString('ar-IQ')}</div></div><p><strong>الصائغ / المحل:</strong> ${escapeHtml(inv.jeweler)} ${inv.phone ? `(${escapeHtml(inv.phone)})` : ''}</p><p><strong>الصنف:</strong> ${escapeHtml(inv.desc)}</p><div class="grid"><div class="card"><strong>حساب الذهب (عيار ${escapeHtml(inv.karat)}):</strong><br>المسلّم للصائغ: ${inv.saleW.toFixed(2)} غ<br>المستلم من الصائغ: ${inv.recvW.toFixed(2)} غ<br><strong style="color:#b45309;">صافي ذمة الذهب: ${inv.netGold.toFixed(2)} غ</strong></div><div class="card"><strong>حساب الأجرة ($):</strong><br>إجمالي الأجرة: $${inv.totalFeeUsd.toFixed(2)}<br>الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}<br><strong style="color:#047857;">صافي ذمة الأجرة: $${inv.netUsd.toFixed(2)}</strong></div></div><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong> الذكي لتجار وصياغ الذهب</div><script>window.onload=function(){window.print();}</script></body></html>`);
+  const pageCss = is80
+    ? '@page{size:80mm auto;margin:2mm;} html,body{width:76mm;margin:0;padding:4px;font-size:11px;height:fit-content;} .grid{display:block;} .card{margin-bottom:6px;padding:6px;}'
+    : '@page{size:A5 portrait;margin:8mm;} body{padding:20px;font-size:12px;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;} .card{padding:12px;}';
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة جملة ${escapeHtml(inv.id)}</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#111;} ${pageCss} .hdr{border-bottom:2px solid #10b981;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;} .card{border:1px solid #ddd;border-radius:8px;background:#fafafa;} .ftr{margin-top:14px;padding-top:8px;border-top:1px dashed #ccc;text-align:center;font-size:10px;color:#666;} .tear{margin-top:10px;padding-top:6px;border-top:2px dashed #000;text-align:center;font-size:10px;color:#444;}</style></head><body><div class="hdr"><div><h3 style="margin:0;color:#047857;">${escapeHtml(storeName)}</h3><small>فاتورة جملة • ${escapeHtml(inv.id)} (${inv.payMode === 'cash' ? 'نقداً' : 'آجل/دين'})</small></div><div>${new Date(inv.date).toLocaleString('ar-IQ')}</div></div><p style="margin:4px 0;"><strong>الصائغ:</strong> ${escapeHtml(inv.jeweler)} ${inv.phone ? `(${escapeHtml(inv.phone)})` : ''}</p><p style="margin:4px 0;"><strong>الصنف:</strong> ${escapeHtml(inv.desc)}</p><div class="grid"><div class="card"><strong>حساب الذهب (اتفاق ${escapeHtml(inv.karat)}K):</strong><br>المسلّم: ${inv.saleW.toFixed(2)} غ (${escapeHtml(inv.karat)}K)<br>المراوسة المستلمة: ${inv.recvW.toFixed(2)} غ (${escapeHtml(inv.recvKarat || inv.karat)}K = ${(inv.recvEquivW ?? inv.recvW).toFixed(2)} غ)<br><strong style="color:#b45309;">المتبقي ذمة (${escapeHtml(inv.karat)}K): ${inv.netGold.toFixed(2)} غ</strong></div><div class="card"><strong>حساب الأجرة ($):</strong><br>الأجرة الأساسية: $${(inv.grossFeeUsd ?? inv.totalFeeUsd).toFixed(2)}${inv.discountUsd > 0 ? `<br>الخصم: -$${inv.discountUsd.toFixed(2)}` : ''}<br>الصافي: $${inv.totalFeeUsd.toFixed(2)} | المدفوع: $${inv.recvUsd.toFixed(2)}<br><strong style="color:#047857;">المتبقي أجرة: $${inv.netUsd.toFixed(2)}</strong></div></div><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong></div>${is80 ? '<div class="tear">✂️ -------- خط القص -------- ✂️</div>' : ''}<script>window.onload=function(){window.print();}</script></body></html>`);
   win.document.close();
 }
 
@@ -5206,16 +5303,17 @@ function shareLastTraderInvoiceWhatsApp() {
   const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
   const msg = [
     `*${storeName}*`,
-    `فاتورة جملة رقم: *${inv.id}*`,
+    `فاتورة جملة رقم: *${inv.id}* (${inv.payMode === 'cash' ? 'نقداً' : 'آجل'})`,
     `الصائغ: ${inv.jeweler}`,
     `الصنف: ${inv.desc}`,
     `الذهب المسلّم (${inv.karat}K): ${inv.saleW.toFixed(2)} غ`,
-    `الذهب المستلم: ${inv.recvW.toFixed(2)} غ`,
-    `*صافي ذمة الذهب: ${inv.netGold.toFixed(2)} غ (${inv.karat}K)*`,
+    `المراوسة المستلمة: ${inv.recvW.toFixed(2)} غ (${inv.recvKarat || inv.karat}K = ${(inv.recvEquivW ?? inv.recvW).toFixed(2)} غ)`,
+    `*المتبقي ذهب (${inv.karat}K): ${inv.netGold.toFixed(2)} غ*`,
+    inv.discountUsd > 0 ? `الخصم على الأجرة: -$${inv.discountUsd.toFixed(2)}` : '',
     `الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}`,
-    `*صافي ذمة الأجرة: $${inv.netUsd.toFixed(2)}*`,
+    `*المتبقي أجرة: $${inv.netUsd.toFixed(2)}*`,
     `_بواسطة نظام ARAMKY Gold OS_`
-  ].join('\n');
+  ].filter(Boolean).join('\n');
   window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
 }
 
@@ -5223,27 +5321,29 @@ function completeTraderWholesaleInvoice() {
   const jName = String(document.getElementById('trd-jeweler-name')?.value || '').trim();
   const jPhone = String(document.getElementById('trd-jeweler-phone')?.value || '').trim();
   const desc = String(document.getElementById('trd-item-desc')?.value || 'بضاعة جملة').trim();
-  const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
   const calc = updateTraderInvoicePreview();
   if (!jName || calc.saleW <= 0) {
     showToast('أدخل اسم الصائغ ووزن التسليم أولاً', 'warning');
     return;
   }
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd);
-  const netFeeIqd = Math.round(calc.netUsd * (usdRate / 100));
-  if (calc.netGold > 0) {
-    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc}`, { karat: String(tgtK), pieces: desc });
+  if (calc.payMode === 'debt' && calc.netGold > 0) {
+    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc}`, { karat: String(calc.tgtK), pieces: desc });
   }
   if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
     tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
   }
-  const kStr = String(tgtK);
-  const netVaultDelta = Number((calc.recvW - calc.saleW).toFixed(3));
-  tenantDb.vault.traderGoldByKarat[kStr] = Number(((Number(tenantDb.vault.traderGoldByKarat[kStr]) || 0) + netVaultDelta).toFixed(3));
-  tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
-  if (netFeeIqd > 0) {
-    upsertDebtMovementRecord(jName, jPhone, netFeeIqd, 'يطلبهم أموال زيادة (+)', `أجرة جملة ${desc} ($${calc.netUsd.toFixed(2)})`);
+  const sKey = String(calc.tgtK);
+  const rKey = String(calc.recvK);
+  tenantDb.vault.traderGoldByKarat[sKey] = Number(((Number(tenantDb.vault.traderGoldByKarat[sKey]) || 0) - calc.saleW).toFixed(3));
+  if (calc.recvW > 0) {
+    tenantDb.vault.traderGoldByKarat[rKey] = Number(((Number(tenantDb.vault.traderGoldByKarat[rKey]) || 0) + calc.recvW).toFixed(3));
   }
+  tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
+  if (calc.payMode === 'debt' && calc.netUsd > 0) {
+    upsertDebtMovementRecord(jName, jPhone, calc.netUsd, 'يطلبهم دولار زيادة (+)', `أجرة جملة ${desc}`);
+  }
+  const paidFeeUsd = calc.payMode === 'cash' ? calc.totalFeeUsd : calc.recvUsd;
   const trdCode = getNextSequentialDocCode('TRD');
   const totalIqd = Math.round(calc.totalFeeUsd * (usdRate / 100));
   tenantDb.logs.unshift({
@@ -5252,10 +5352,10 @@ function completeTraderWholesaleInvoice() {
     type: 'فاتورة جملة',
     customer: jName,
     phone: jPhone,
-    details: `${desc} • ذمة ذهب ${tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: $${calc.netUsd.toFixed(2)}`,
+    details: `${desc} • ${calc.payMode === 'cash' ? 'نقداً' : 'آجل'} • ذمة ذهب ${calc.tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: $${calc.netUsd.toFixed(2)}`,
     totalIqd,
     makingProfit: totalIqd,
-    items: [{ name: `${desc} (صافي ${tgtK}K)`, karat: String(tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
+    items: [{ name: `${desc} (${calc.tgtK}K)`, karat: String(calc.tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
   });
   lastSavedTraderInvoice = {
     id: trdCode,
@@ -5263,21 +5363,26 @@ function completeTraderWholesaleInvoice() {
     jeweler: jName,
     phone: jPhone,
     desc,
-    karat: String(tgtK),
+    payMode: calc.payMode,
+    karat: String(calc.tgtK),
+    recvKarat: String(calc.recvK),
     saleW: calc.saleW,
     recvW: calc.recvW,
+    recvEquivW: calc.recvEquivW,
     netGold: calc.netGold,
+    grossFeeUsd: calc.grossFeeUsd,
+    discountUsd: calc.discountUsd,
     totalFeeUsd: calc.totalFeeUsd,
-    recvUsd: calc.recvUsd,
+    recvUsd: paidFeeUsd,
     netUsd: calc.netUsd
   };
-  tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) + calc.recvUsd;
+  tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) + paidFeeUsd;
   saveTenantDb(true);
   renderAll();
-  ['trd-item-desc', 'trd-sale-weight21', 'trd-recv-gold21', 'trd-recv-usd'].forEach((id) => {
+  ['trd-item-desc', 'trd-sale-weight21', 'trd-recv-gold21', 'trd-fee-discount', 'trd-recv-usd'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
   updateTraderInvoicePreview();
-  showToast(`تم تسجيل فاتورة الجملة ${trdCode} وتحديث دفتر الديون ✅`, 'success');
+  showToast(`تم تسجيل فاتورة الجملة ${trdCode} (${calc.payMode === 'cash' ? 'نقداً' : 'آجل'}) ✅`, 'success');
 }
