@@ -11,9 +11,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=75">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=75">
-<link rel="apple-touch-icon" href="/icon.png?v=75">
+<link rel="icon" href="/favicon.ico?v=77">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=77">
+<link rel="apple-touch-icon" href="/icon.png?v=77">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -739,30 +739,52 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
 
 </style>
 <style id="aramky-dynamic-page-style">@page { size: A5 portrait; margin: 6mm; }</style>
+<style>
+/* ARAMKY Splash Design B: Nebula Blend + Gold Dust */
+@keyframes aramkyFloatY {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+.aramky-splash-d2-bg {
+  background:
+    radial-gradient(2.5px 2.5px at 16% 20%, rgba(253,230,138,0.95), transparent),
+    radial-gradient(2px 2px at 82% 24%, rgba(212,175,55,0.9), transparent),
+    radial-gradient(2.5px 2.5px at 24% 76%, rgba(253,230,138,0.9), transparent),
+    radial-gradient(2px 2px at 78% 72%, rgba(212,175,55,0.85), transparent),
+    radial-gradient(1.5px 1.5px at 42% 14%, rgba(253,230,138,0.7), transparent),
+    radial-gradient(1.5px 1.5px at 64% 84%, rgba(212,175,55,0.7), transparent),
+    radial-gradient(circle at 50% 48%, rgba(212,175,55,0.20), #040508 66%) !important;
+}
+.aramky-splash-d2-wrap {
+  animation: aramkyFloatY 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 38px rgba(212,175,55,0.48));
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
-<div id="aramky-splash-screen" onclick="dismissSplashScreen()" class="hidden fixed inset-0 z-[400] flex flex-col items-center justify-between py-6 sm:py-8 px-4 bg-[#040508] text-center select-none transition-opacity duration-300 cursor-pointer overflow-hidden">
-  <div class="relative z-10 text-[11px] font-bold tracking-[0.25em] text-amber-300/80">
+<div id="aramky-splash-screen" onclick="dismissSplashScreen()" class="hidden fixed inset-0 z-[400] flex flex-col items-center justify-between py-6 sm:py-8 px-4 bg-[#040508] aramky-splash-d2-bg text-center select-none transition-opacity duration-300 cursor-pointer overflow-hidden">
+  <div class="relative z-10 text-[11px] font-bold tracking-[0.25em] text-amber-300/85">
     ARAMKY GOLD OS
   </div>
   <div class="relative z-10 flex-1 flex items-center justify-center w-full max-w-2xl mx-auto my-2 min-h-0">
-    <img
-      id="aramky-splash-logo"
-      src="./splash-aramky.png"
-      data-next-src="./icon.png"
-      onerror="handleSplashLogoFallback(this)"
-      alt="ARAMKY"
-      style="-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%,#000 42%,transparent 92%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%,#000 42%,transparent 92%);"
-      class="w-full h-full max-w-[94vw] max-h-[76vh] object-contain mx-auto aramky-splash-img"
-    />
+    <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
+      <img
+        id="aramky-splash-logo"
+        src="./splash-aramky.png?v=77"
+        data-next-src="./icon.png?v=77"
+        onerror="handleSplashLogoFallback(this)"
+        alt="ARAMKY"
+        class="w-full h-full object-contain aramky-splash-img"
+      />
+    </div>
   </div>
   <div class="relative z-10 pb-2 space-y-1">
     <p class="text-sm sm:text-base font-black tracking-wide text-amber-200">
       أرامكي للحلول الرقمية | ARAMKY
     </p>
-    <p class="text-[11px] text-amber-400/75">
-      اضغط للمتابعة
+    <p class="text-[11px] text-amber-400/80">
+      نحن لا نبيعك ذهباً فحسب... نبيعك يقيناً — اضغط للمتابعة
     </p>
   </div>
 </div>
@@ -1259,7 +1281,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
     <button type="button" id="header-lang-btn" onclick="cycleSystemLanguage()" class="bg-gold/15 border border-gold/60 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer">
       <i class="fa-solid fa-language text-sm"></i> <span id="i18n-lang-label">العربية (AR)</span>
     </button>
-    <button type="button" id="pwa-install-btn" onclick="installPWA()" class="bg-emerald-600/20 border border-emerald-500 text-emerald-300 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold shadow cursor-pointer">
+    <button type="button" id="pwa-install-btn" onclick="installPWA()" class="hidden bg-emerald-600/20 border border-emerald-500 text-emerald-300 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold shadow cursor-pointer">
       <img src="./icon.png" onerror="handleBrandImageError(this)" class="w-5 h-5 rounded-full object-contain bg-darkbg border border-gold/60"> <span id="pwa-install-label">تثبيت / APK ⚜️</span>
     </button>
   </div>
@@ -1304,6 +1326,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <button type="button" id="btn-mode-aidel" onclick="switchWorkspacePlanMode('aidel')" class="bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span>باقة ايدل</span></button>
           <button type="button" id="btn-aidel-lock-screen" onclick="lockAidelScreen()" class="hidden bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-lock"></i> <span>قفل الشاشة</span></button>
           <button type="button" id="btn-mode-trader" onclick="switchWorkspacePlanMode('trader')" class="bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span>باقة التاجر</span></button>
+          <button type="button" id="btn-mode-pro" onclick="switchWorkspacePlanMode('pro')" class="bg-cardbg text-gold border border-gold/50 font-black px-4 py-2 rounded-xl cursor-pointer"><span>ARAMKY PRO</span></button>
           <button type="button" id="btn-mode-studio" onclick="switchWorkspacePlanMode('studio')" class="bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span id="i18n-mode-studio-label">وضع Studio</span></button>
           <button type="button" id="dash-btn-return" onclick="openReturnModal()" class="bg-rose-500/15 border border-rose-500/45 text-rose-300 px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-rotate-left"></i> <span id="i18n-return-label">إرجاع فاتورة</span></button>
           <button type="button" id="dash-btn-calc" onclick="toggleCalcModal()" class="bg-cardbg border border-gold/50 text-gold px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-calculator"></i> <span id="i18n-calc-label">حاسبة ARAMKY</span></button>
@@ -2689,9 +2712,22 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
         </div>
         <div><label class="text-slate-400 block mb-1">الوزن (غرام):</label><input type="number" step="0.001" id="calc-weight" oninput="calcSmartGold()" placeholder="0" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-white font-bold outline-none"></div>
       </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#080C16] border border-slate-800 rounded-2xl p-2.5">
+        <span class="text-slate-300 font-bold text-[11px]">نوع التسعير:</span>
+        <input type="hidden" id="calc-price-mode" value="iqd">
+        <div class="flex gap-1.5">
+          <button type="button" id="btn-calc-mode-iqd" onclick="setCalcPriceMode('iqd')" class="bg-gold text-darkbg px-3 py-1 rounded-xl text-[11px] font-black cursor-pointer">عراقي (د.ع)</button>
+          <button type="button" id="btn-calc-mode-usd" onclick="setCalcPriceMode('usd')" class="bg-cardbg border border-emerald-500/40 text-emerald-300 px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">عالمي ($)</button>
+        </div>
+      </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-slate-400 block mb-1">أجور الغرام:</label><input type="number" id="calc-making-rate" oninput="calcSmartGold()" placeholder="0" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-amber-300 font-bold outline-none"></div>
-        <div><label class="text-slate-400 block mb-1">المثقال:</label><input type="number" id="calc-mithqal-price" oninput="this.dataset.manual='1'; calcSmartGold()" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-emerald-400 font-bold outline-none"></div>
+        <div><label class="text-slate-400 block mb-1">أجور الغرام (د.ع):</label><input type="number" id="calc-making-rate" oninput="calcSmartGold()" placeholder="0" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-amber-300 font-bold outline-none"></div>
+        <div><label class="text-slate-400 block mb-1">المثقال (د.ع):</label><input type="number" id="calc-mithqal-price" oninput="this.dataset.manual='1'; calcSmartGold()" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-emerald-400 font-bold outline-none"></div>
+      </div>
+      <div>
+        <label class="text-cyan-300 font-bold block mb-1">سعر صرف الدولار الخاص (لكل 100$):</label>
+        <input type="number" id="calc-usd-rate" oninput="this.dataset.manual='1'; calcSmartGold()" placeholder="150000" class="w-full bg-darkbg border border-cyan-500/40 focus:border-gold p-2.5 rounded-xl text-cyan-300 font-bold outline-none">
+        <span class="text-[10px] text-slate-400 block mt-1">ملاحظة: سعر صرف الدولار الخاص يكتبه كل شخص أو صايغ حسب سوقه.</span>
       </div>
       <div class="bg-gradient-to-l from-[#120e05] to-[#080c16] border border-gold/35 rounded-2xl p-3 text-[11px] text-amber-200/90 flex items-start gap-2">
         <i class="fa-solid fa-shield-halved text-gold text-sm mt-0.5"></i>
@@ -2834,7 +2870,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<div id="storefront-modal" class="fixed inset-0 bg-darkbg/95  z-[220] hidden overflow-y-auto p-4 sm:p-6">
+<div id="storefront-modal" class="fixed inset-0 bg-darkbg/95 z-[305] hidden overflow-y-auto p-4 sm:p-6">
   <div class="max-w-6xl mx-auto space-y-6">
     <div class="system-card rounded-3xl overflow-hidden border border-gold/40 shadow-2xl">
       <div class="relative h-36 sm:h-52 bg-cardbg">
@@ -2861,13 +2897,18 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <span><i class="fa-solid fa-location-dot text-gold"></i> <span id="sf-store-address">--</span></span>
           <span><i class="fa-solid fa-phone text-emerald-400"></i> <span id="sf-store-phone">--</span></span>
           <span><i class="fa-solid fa-clock text-cyan-300"></i> <span id="sf-store-hours">--</span></span>
+          <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black"><i class="fa-solid fa-dollar-sign"></i> سعر الصرف المعتمد: <span id="sf-store-usd-rate">150,000 د.ع / 100$</span></span>
         </div>
+        <div class="text-[10px] text-slate-400">ملاحظة: سعر صرف الدولار الخاص يحدده كل صايغ حسب سوقه ويُحدث أسعار المعرض تلقائياً.</div>
         <div class="flex flex-wrap items-center gap-2 pt-1">
           <button type="button" onclick="toggleCalcModal()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-calculator"></i> حاسبة ARAMKY للثقة
           </button>
           <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 hover:bg-gold/25 border border-gold/45 text-gold font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-shield-halved"></i> لماذا تشتري من نظام ARAMKY؟
+          </button>
+          <button type="button" onclick="if(typeof installPWA==='function'){installPWA();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-300 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-mobile-screen-button"></i> تحميل التطبيق للزبائن
           </button>
         </div>
         <div id="sf-share-box" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
@@ -2917,11 +2958,11 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<script src="/aramky-core.js?v=75"></script>
-<script src="/aramky-i18n.js?v=75"></script>
-<script src="/aramky-studio.js?v=75"
+<script src="/aramky-core.js?v=77"></script>
+<script src="/aramky-i18n.js?v=77"></script>
+<script src="/aramky-studio.js?v=77"
 ></script>
-<script src="/app.js?v=75"></script>
+<script src="/app.js?v=77"></script>
 
 <div id="public-marketplace-modal" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
