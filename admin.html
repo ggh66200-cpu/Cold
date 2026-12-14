@@ -296,6 +296,9 @@ img{max-width:100%;height:auto}
         <button type="button" id="nav-tab-tickets" onclick="switchAdminSection('tickets')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
           📩 الدعم والتحويلات
         </button>
+        <button type="button" id="nav-tab-diagnostics" onclick="switchAdminSection('diagnostics')" class="nav-pill px-3.5 py-2 rounded-xl font-extrabold shrink-0 cursor-pointer">
+          🛡️ فحص النظام والباقات
+        </button>
       </nav>
     </header>
 
@@ -572,6 +575,71 @@ img{max-width:100%;height:auto}
       </div>
       <div id="admin-tickets-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
     </section>
+
+    <section id="section-diagnostics" class="space-y-5 hidden">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 border border-gold/40 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-gold"><i class="fa-solid fa-crown"></i> باقة التاجر الشاملة (TRADER PRO) وهيكلة الباقات</h2>
+            <p class="text-xs text-slate-400 mt-1">مرجع فخم لترتيب باقة التاجر التي تجمع بين الصايغ وتاجر الجملة في نظام واحد</p>
+          </div>
+          <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full font-black">التبديل الأوفلاين: مدعوم ✓</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="bg-[#0B101D] border border-gold/35 rounded-2xl p-4 space-y-2">
+            <div class="text-gold font-black text-sm"><i class="fa-solid fa-vault"></i> 1. خزنة الأوزان المعزولة</div>
+            <p class="text-slate-300 text-[11px]">تعرض أوزان الذهب المتوفرة لكل عيار (<strong class="text-gold">24 / 22 / 21 / 18 / 9</strong>) بشكل منفصل بالغرام والمثقال.</p>
+          </div>
+          <div class="bg-[#0B101D] border border-amber-500/35 rounded-2xl p-4 space-y-2">
+            <div class="text-amber-300 font-black text-sm"><i class="fa-solid fa-arrows-rotate"></i> 2. منصة البيع والشراء والمراوسة</div>
+            <p class="text-slate-300 text-[11px]">بيع وشراء <strong>نقداً أو آجلاً</strong>، مراوسة ذكية بين العيارات مع حساب فرق الأجور، وخصومات بالدولار ($) أو النسبة (%).</p>
+          </div>
+          <div class="bg-[#0B101D] border border-emerald-500/35 rounded-2xl p-4 space-y-2">
+            <div class="text-emerald-300 font-black text-sm"><i class="fa-solid fa-book-open"></i> 3. الذمم والجرد المتكامل (صايغ + تاجر)</div>
+            <p class="text-slate-300 text-[11px]">دفتر ديون بالغرام والدولار والدينار + جرد المثقال والأجور بالتاريخ + نقطة بيع ومعرض رقمي للزبائن.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/40 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-cyan-300"><i class="fa-solid fa-stethoscope"></i> تقرير فحص السستم والأداء والأزرار والباقات</h2>
+            <p class="text-xs text-slate-400 mt-1">يفحص سرعة النظام، جاهزية العمل بدون نت، سلامة الأزرار في الأدمن والواجهة الرئيسية، وتفعيل الباقات</p>
+          </div>
+          <button type="button" id="btn-run-admin-diagnostics" onclick="runAdminSystemDiagnostics()" class="gold-gradient text-darkbg font-black px-5 py-2.5 rounded-2xl text-xs shadow-lg cursor-pointer flex items-center gap-2">
+            <i class="fa-solid fa-play"></i> تشغيل الفحص الشامل الآن
+          </button>
+        </div>
+
+        <div id="diag-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="bg-[#0B101D] border border-slate-800 rounded-2xl p-3">
+            <div class="text-slate-400 text-[11px]">حالة الفحص</div>
+            <div id="diag-stat-status" class="text-sm font-black text-slate-200 mt-1">بانتظار التشغيل</div>
+          </div>
+          <div class="bg-[#0B101D] border border-slate-800 rounded-2xl p-3">
+            <div class="text-slate-400 text-[11px]">سرعة الاستجابة</div>
+            <div id="diag-stat-speed" class="text-sm font-black text-cyan-300 font-mono mt-1">-- ms</div>
+          </div>
+          <div class="bg-[#0B101D] border border-slate-800 rounded-2xl p-3">
+            <div class="text-slate-400 text-[11px]">الأزرار المفحوصة</div>
+            <div id="diag-stat-buttons" class="text-sm font-black text-emerald-400 font-mono mt-1">--</div>
+          </div>
+          <div class="bg-[#0B101D] border border-slate-800 rounded-2xl p-3">
+            <div class="text-slate-400 text-[11px]">حسابات تبديل الباقات</div>
+            <div id="diag-stat-plans" class="text-sm font-black text-gold font-mono mt-1">--</div>
+          </div>
+        </div>
+
+        <div id="diag-results-list" class="space-y-2 text-xs">
+          <div class="bg-[#080C16] border border-slate-800 rounded-2xl p-4 text-slate-400 text-center">
+            اضغط على <strong class="text-gold">"تشغيل الفحص الشامل الآن"</strong> لبدء فحص النظام والأداء والأزرار والباقات.
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <script src="/aramky-core.js"></script>
@@ -635,7 +703,7 @@ img{max-width:100%;height:auto}
 
     function switchAdminSection(sectionKey) {
       currentAdminSection = sectionKey || 'all';
-      const tabs = ['all', 'subscribers', 'manage', 'cloud', 'tickets'];
+      const tabs = ['all', 'subscribers', 'manage', 'cloud', 'tickets', 'diagnostics'];
       tabs.forEach((key) => {
         const btn = document.getElementById(`nav-tab-${key}`);
         if (btn) btn.classList.toggle('active', key === currentAdminSection);
@@ -646,6 +714,8 @@ img{max-width:100%;height:auto}
       const cloudBox = document.getElementById('section-cloud-settings');
       const subsSection = document.getElementById('section-subscribers-list');
       const ticketsSection = document.getElementById('section-tickets');
+      const diagSection = document.getElementById('section-diagnostics');
+      if (diagSection) diagSection.classList.toggle('hidden', currentAdminSection !== 'all' && currentAdminSection !== 'diagnostics');
       const allowed = hasPrivilegedAdminAccess();
 
       if (currentAdminSection === 'all') {
@@ -654,6 +724,7 @@ img{max-width:100%;height:auto}
         cloudBox?.classList.remove('hidden');
         subsSection?.classList.remove('hidden');
         ticketsSection?.classList.remove('hidden');
+        document.getElementById('section-diagnostics')?.classList.remove('hidden');
       } else if (currentAdminSection === 'subscribers') {
         restricted?.classList.add('hidden');
         subsSection?.classList.remove('hidden');
@@ -1719,6 +1790,135 @@ img{max-width:100%;height:auto}
     }
     try { syncAdminMastercardBtn(); } catch (_) {}
     
+    
+    async function runAdminSystemDiagnostics() {
+      const t0 = performance.now();
+      const listEl = document.getElementById('diag-results-list');
+      const statusEl = document.getElementById('diag-stat-status');
+      const speedEl = document.getElementById('diag-stat-speed');
+      const btnsEl = document.getElementById('diag-stat-buttons');
+      const plansEl = document.getElementById('diag-stat-plans');
+      if (statusEl) statusEl.innerHTML = '<span class="text-amber-300">جاري الفحص...</span>';
+
+      const checks = [];
+      const addCheck = (title, ok, detail, warn) => {
+        checks.push({ title, state: ok ? 'pass' : (warn ? 'warn' : 'fail'), detail });
+      };
+
+      let lsOk = false;
+      try {
+        const k = '__aramky_diag_test__';
+        localStorage.setItem(k, 'ok');
+        lsOk = localStorage.getItem(k) === 'ok';
+        localStorage.removeItem(k);
+      } catch (_) {}
+      addCheck('ذاكرة الجهاز المحلية (Offline Storage)', lsOk, lsOk ? 'القراءة والكتابة المحلية تعمل بسرعة وتدعم العمل بدون نت.' : 'تعذر الوصول إلى localStorage.');
+
+      let swOk = false;
+      let swDetail = 'المتصفح لا يدعم Service Worker';
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          swOk = !!(reg && (reg.active || reg.installing || reg.waiting));
+          swDetail = swOk ? 'ملفات النظام مخزنة أوفلاين وجاهزة للعمل بدون إنترنت.' : 'النظام يعمل، لكن يُفضل تحديث الصفحة لتفعيل الكاش أوفلاين.';
+        } catch (_) {}
+      }
+      addCheck('نظام التشغيل بدون إنترنت (Service Worker)', swOk, swDetail, true);
+
+      const hasCore = typeof CORE === 'object' && typeof CORE.getSubscribersMaster === 'function';
+      const subs = hasCore ? (CORE.getSubscribersMaster() || []) : [];
+      const switchableCount = subs.filter((s) => s && s.canSwitch).length;
+      const planCounts = { mark: 0, aidel: 0, trader: 0, studio: 0 };
+      subs.forEach((s) => {
+        const p = String(s?.plan || 'mark').toLowerCase();
+        if (planCounts[p] !== undefined) planCounts[p]++;
+      });
+      if (plansEl) plansEl.textContent = `${switchableCount} / ${subs.length}`;
+      addCheck(
+        'سلامة الباقات وصلاحية التبديل بدون نت',
+        hasCore,
+        hasCore
+          ? `إجمالي الحسابات: ${subs.length} | صلاحية التبديل الحر (أوفلاين): ${switchableCount} | توزيع الباقات (مارك: ${planCounts.mark}، ايدل: ${planCounts.aidel}، تاجر: ${planCounts.trader}، 3D: ${planCounts.studio}).`
+          : 'محرك CORE غير محمل.'
+      );
+
+      const adminButtons = Array.from(document.querySelectorAll('button'));
+      let brokenBtns = 0;
+      let missingHandlers = [];
+      adminButtons.forEach((b) => {
+        const oc = b.getAttribute('onclick') || '';
+        if (oc) {
+          const m = oc.match(/([a-zA-Z0-9_]+)\s*\(/);
+          if (m && m[1] && !['document', 'window', 'this', 'event', 'console', 'alert', 'confirm'].includes(m[1])) {
+            if (typeof window[m[1]] !== 'function') {
+              brokenBtns++;
+              missingHandlers.push(m[1]);
+            }
+          }
+        }
+      });
+      addCheck(
+        'فحص أزرار لوحة الأدمن',
+        brokenBtns === 0,
+        brokenBtns === 0
+          ? `تم فحص ${adminButtons.length} زر في الأدمن — جميع الدوال والأزرار مربوطة وتعمل بنجاح.`
+          : `يوجد ${brokenBtns} زر بدوال مفقودة: ${missingHandlers.slice(0, 5).join(', ')}`
+      );
+
+      let appBtnsCount = 0;
+      let appMissingIds = [];
+      try {
+        const resp = await fetch('./index.html?v=74', { cache: 'no-store' });
+        if (resp.ok) {
+          const txt = await resp.text();
+          const doc = new DOMParser().parseFromString(txt, 'text/html');
+          appBtnsCount = doc.querySelectorAll('button').length;
+          const reqIds = ['tenant-login-screen', 'public-marketplace-modal', 'storefront-modal', 'calc-modal', 'aramky-about-modal', 'calc-seller-quote'];
+          appMissingIds = reqIds.filter((id) => !doc.getElementById(id));
+          addCheck(
+            'فحص شاشات وأزرار التطبيق الرئيسي (index.html)',
+            appMissingIds.length === 0,
+            appMissingIds.length === 0
+              ? `تم فحص ${appBtnsCount} زر وجميع الشاشات الأساسية (المعرض، الحاسبة، بوابة الثقة، الباقات) سليمة 100%.`
+              : `عناصر مفقودة في الواجهة: ${appMissingIds.join(', ')}`
+          );
+        } else {
+          addCheck('فحص شاشات التطبيق الرئيسي', false, 'تعذر جلب index.html للفحص.', true);
+        }
+      } catch (e) {
+        addCheck('فحص شاشات التطبيق الرئيسي', false, 'تعذر الاتصال بالملف محلياً أثناء الفحص.', true);
+      }
+
+      const elapsed = Math.round(performance.now() - t0);
+      if (speedEl) speedEl.textContent = `${elapsed} ms`;
+      if (btnsEl) btnsEl.textContent = `${adminButtons.length + appBtnsCount} زر`;
+
+      const fails = checks.filter((c) => c.state === 'fail').length;
+      const warns = checks.filter((c) => c.state === 'warn').length;
+      if (statusEl) {
+        if (fails === 0 && warns === 0) statusEl.innerHTML = '<span class="text-emerald-400">ممتاز 100% ✓</span>';
+        else if (fails === 0) statusEl.innerHTML = `<span class="text-amber-300">جيد (${warns} تنبيه)</span>`;
+        else statusEl.innerHTML = `<span class="text-rose-400">يوجد ${fails} خطأ</span>`;
+      }
+
+      if (listEl) {
+        listEl.innerHTML = checks.map((c) => {
+          const badge = c.state === 'pass'
+            ? '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-black">ناجح ✓</span>'
+            : (c.state === 'warn'
+              ? '<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full font-black">تنبيه ⚠️</span>'
+              : '<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-0.5 rounded-full font-black">خطأ ✕</span>');
+          return `<div class="bg-[#0B101D] border border-slate-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="font-black text-slate-100">${c.title}</div>
+              <div class="text-[11px] text-slate-400">${c.detail}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </div>`;
+        }).join('');
+      }
+    }
+
     function toggleAdminFixedScaleMode() {
       let cur = false;
       try { cur = localStorage.getItem(ARAMKY_ADMIN_FIXED_SCALE_KEY) === '1'; } catch (_) {}

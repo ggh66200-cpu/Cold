@@ -11,9 +11,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=61">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=61">
-<link rel="apple-touch-icon" href="/icon.png?v=61">
+<link rel="icon" href="/favicon.ico?v=74">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=74">
+<link rel="apple-touch-icon" href="/icon.png?v=74">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -21,7 +21,28 @@ window.addEventListener('beforeinstallprompt', function(e) {
   window.__aramkyInstallPrompt = e;
 });
 </script>
-<title>ARAMKY Gold OS | نظام إدارة صياغة الذهب</title>
+<title>ARAMKY | أرامكي — نظام إدارة صياغة الذهب والمعرض الرقمي الموثوق</title>
+<meta name="description" content="ARAMKY (أرامكي) النظام العراقي الموثوق لصياغة وتجارة الذهب: حاسبة أرامكي للثقة، معارض الذهب المعتمدة، الفاتورة الرقمية، وإدارة محلات الصياغة والتجار (مارك، ايدل، تاجر).">
+<meta name="keywords" content="ARAMKY, أرامكي, حاسبة أرامكي, نظام صياغة الذهب, معارض الذهب العراق, حاسبة الذهب, فاتورة ذهب رقمية, ARAMKY Gold OS">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ARAMKY | أرامكي">
+<meta property="og:title" content="ARAMKY | أرامكي — لا تشتري ذهباً بدون ثقة وفاتورة رقمية">
+<meta property="og:description" content="نحن لا نبيعك ذهباً فحسب، بل نبيعك يقيناً وحسبةً عادلة. تصفح معارض أرامكي المعتمدة واستخدم حاسبة أرامكي للتحقق من الوزن والعيار والأجور.">
+<meta property="og:image" content="/icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ARAMKY | أرامكي — نظام الثقة الذهبي">
+<meta name="twitter:description" content="حاسبة أرامكي للثقة ومعارض الذهب المعتمدة ونظام إدارة الصياغة والتجار.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "ARAMKY",
+  "alternateName": "أرامكي",
+  "description": "نظام إدارة صياغة الذهب والمعرض الرقمي الموثوق وحاسبة أرامكي للتحقق من أسعار الذهب والعيارات والأجور.",
+  "logo": "/icon.png"
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" media="print" onload="this.media='all'">
@@ -841,14 +862,43 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <h2 id="i18n-login-title" class="text-3xl sm:text-4xl font-black text-gold tracking-tight">ARAMKY Gold OS</h2>
           <p id="i18n-login-desc" class="text-sm text-amber-200/80 font-bold">نظام إدارة صياغة الذهب والمعرض الرقمي الذكي</p>
         </div>
-        <div class="hidden lg:grid grid-cols-2 gap-3 pt-2 text-right text-xs">
-          <div class="bg-[#0B101D] border border-gold/25 rounded-2xl p-4 space-y-1">
-            <div class="text-gold font-black"><i class="fa-solid fa-bolt"></i> أداء فائق السلاسة</div>
-            <p class="text-slate-400 text-[11px]">يتأقلم تلقائياً مع الهاتف والتابلت وشاشات الكمبيوتر.</p>
+        <div class="bg-gradient-to-l from-[#120e05] via-[#0B101D] to-[#0B101D] border border-gold/40 rounded-2xl p-4 text-right space-y-2 shadow-lg">
+          <div class="flex items-center gap-2 text-gold font-black text-xs sm:text-sm">
+            <i class="fa-solid fa-shield-halved text-amber-300"></i>
+            <span>ميثاق ثقة ARAMKY: نحن لا نبيعك ذهباً فحسب... نبيعك يقيناً</span>
           </div>
-          <div class="bg-[#0B101D] border border-gold/25 rounded-2xl p-4 space-y-1">
-            <div class="text-amber-300 font-black"><i class="fa-solid fa-desktop"></i> وضع أرامكي ويندوز</div>
-            <p class="text-slate-400 text-[11px]">تفعيل فوري للنظام الذكي وشريط الاختصارات السريع.</p>
+          <p class="text-slate-300 text-[11px] leading-relaxed">لا تشتري ذهباً بدون ختم الفاتورة الرقمية وحاسبة <strong class="text-gold">ARAMKY</strong>. تأكد من العيار والوزن والأجور الحقيقية بضغطة زر قبل الدفع.</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 hover:bg-gold/25 border border-gold/50 text-gold font-black px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 cursor-pointer transition">
+              <i class="fa-solid fa-circle-info"></i> لماذا ARAMKY؟ (تعرف علينا)
+            </button>
+            <button type="button" onclick="toggleCalcModal()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 cursor-pointer transition">
+              <i class="fa-solid fa-calculator"></i> حاسبة أرامكي للثقة
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#080C16] border border-slate-800 rounded-2xl p-3.5 text-right space-y-2.5">
+          <div class="text-[11px] font-black text-amber-300 flex items-center justify-between">
+            <span><i class="fa-solid fa-layer-group text-gold"></i> اختر صفتك أو الباقة لاستعراض المواصفات:</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <button type="button" onclick="openPublicMarketplace()" class="bg-[#0E1629] hover:border-gold border border-emerald-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
+              <div class="text-emerald-400 font-black"><i class="fa-solid fa-bag-shopping"></i> زبون</div>
+              <div class="text-[10px] text-slate-400">المعرض والحاسبة</div>
+            </button>
+            <button type="button" onclick="openAramkyAboutModal('mark')" class="bg-[#0E1629] hover:border-gold border border-gold/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
+              <div class="text-gold font-black"><i class="fa-solid fa-gem"></i> وضع مارك</div>
+              <div class="text-[10px] text-slate-400">مواصفات MARK</div>
+            </button>
+            <button type="button" onclick="openAramkyAboutModal('aidel')" class="bg-[#0E1629] hover:border-cyan-400 border border-cyan-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
+              <div class="text-cyan-300 font-black"><i class="fa-solid fa-shield"></i> وضع ايدل</div>
+              <div class="text-[10px] text-slate-400">مواصفات AIDEL</div>
+            </button>
+            <button type="button" onclick="openAramkyAboutModal('trader')" class="bg-[#0E1629] hover:border-amber-400 border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
+              <div class="text-amber-300 font-black"><i class="fa-solid fa-scale-balanced"></i> وضع تاجر</div>
+              <div class="text-[10px] text-slate-400">مواصفات TRADER</div>
+            </button>
           </div>
         </div>
       </div>
@@ -890,7 +940,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<div id="luxury-karat-picker-modal" class="fixed inset-0 modal-overlay z-[280] flex items-center justify-center hidden p-4">
+<div id="luxury-karat-picker-modal" class="fixed inset-0 modal-overlay z-[340] flex items-center justify-center hidden p-4">
   <div class="luxury-modal-card p-6 rounded-3xl w-full max-w-md space-y-4 shadow-2xl text-center">
     <div class="w-16 h-16 rounded-full gold-gradient flex items-center justify-center text-darkbg font-black text-2xl mx-auto shadow-lg">
       <i class="fa-solid fa-crown"></i>
@@ -2606,7 +2656,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<div id="calc-modal" class="fixed inset-0 modal-overlay z-50 flex items-center justify-center hidden p-4">
+<div id="calc-modal" class="fixed inset-0 modal-overlay z-[320] flex items-center justify-center hidden p-4">
   <div class="system-card p-6 rounded-3xl border border-gold/50 w-full max-w-lg space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-slate-800 pb-2">
       <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-calculator"></i> حاسبة ARAMKY</h3>
@@ -2628,11 +2678,20 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
         <div><label class="text-slate-400 block mb-1">أجور الغرام:</label><input type="number" id="calc-making-rate" oninput="calcSmartGold()" placeholder="0" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-amber-300 font-bold outline-none"></div>
         <div><label class="text-slate-400 block mb-1">المثقال:</label><input type="number" id="calc-mithqal-price" oninput="this.dataset.manual='1'; calcSmartGold()" class="w-full bg-darkbg border border-slate-700 p-2.5 rounded-xl text-emerald-400 font-bold outline-none"></div>
       </div>
+      <div class="bg-gradient-to-l from-[#120e05] to-[#080c16] border border-gold/35 rounded-2xl p-3 text-[11px] text-amber-200/90 flex items-start gap-2">
+        <i class="fa-solid fa-shield-halved text-gold text-sm mt-0.5"></i>
+        <div><strong class="text-gold">حاسبة ARAMKY للثقة:</strong> تحسب لك السعر العادل بدقة (المثقال = 5 غرام) لتتأكد من الوزن والعيار والأجور قبل الشراء.</div>
+      </div>
       <div class="bg-darkbg p-4 rounded-2xl border border-gold/30 space-y-2">
         <div class="flex justify-between"><span class="text-slate-400">الصافي:</span><strong id="calc-res-net" class="text-white">0 د.ع</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">الصياغة:</span><strong id="calc-res-making" class="text-amber-300">0 د.ع</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">الإجمالي:</span><strong id="calc-res-total-iqd" class="text-gold text-sm font-black">0 د.ع</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">الإجمالي العادل:</span><strong id="calc-res-total-iqd" class="text-gold text-sm font-black">0 د.ع</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">الدولار (100$):</span><strong id="calc-res-total-usd" class="text-emerald-400 text-sm font-black">0 ورقة</strong></div>
+      </div>
+      <div class="bg-[#070B14] border border-slate-800 rounded-2xl p-3 space-y-2">
+        <label class="text-slate-300 font-bold block text-[11px]"><i class="fa-solid fa-scale-unbalanced text-amber-300"></i> قارن مع السعر المطلوب منك (اختياري - د.ع):</label>
+        <input type="number" id="calc-seller-quote" oninput="calcSmartGold()" placeholder="أدخل السعر الذي طلبه البائع للمقارنة..." class="w-full bg-darkbg border border-slate-700 focus:border-gold p-2.5 rounded-xl text-white font-bold outline-none text-xs">
+        <div id="calc-quote-diff" class="text-[11px] font-bold text-slate-400 hidden"></div>
       </div>
     </div>
     <button type="button" onclick="toggleCalcModal()" class="w-full bg-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold">إغلاق</button>
@@ -2788,6 +2847,14 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <span><i class="fa-solid fa-phone text-emerald-400"></i> <span id="sf-store-phone">--</span></span>
           <span><i class="fa-solid fa-clock text-cyan-300"></i> <span id="sf-store-hours">--</span></span>
         </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="toggleCalcModal()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-calculator"></i> حاسبة ARAMKY للثقة
+          </button>
+          <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 hover:bg-gold/25 border border-gold/45 text-gold font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-shield-halved"></i> لماذا تشتري من نظام ARAMKY؟
+          </button>
+        </div>
         <div id="sf-share-box" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
           <input type="text" id="sf-share-url-input" readonly class="flex-1 bg-cardbg border border-gold/40 rounded-xl px-3 py-2 text-[11px] font-mono text-gold outline-none min-w-0">
           <button type="button" onclick="copyStorefrontShareUrl()" class="gold-gradient text-darkbg font-black px-4 py-2 rounded-xl text-xs shadow whitespace-nowrap cursor-pointer">نسخ الرابط</button>
@@ -2835,11 +2902,11 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<script src="/aramky-core.js?v=61"></script>
-<script src="/aramky-i18n.js?v=61"></script>
-<script src="/aramky-studio.js?v=61"
+<script src="/aramky-core.js?v=74"></script>
+<script src="/aramky-i18n.js?v=74"></script>
+<script src="/aramky-studio.js?v=74"
 ></script>
-<script src="/app.js?v=61"></script>
+<script src="/app.js?v=74"></script>
 
 <div id="public-marketplace-modal" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -2851,8 +2918,29 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <p class="text-xs text-slate-400">شاهد جميع القطع المعروضة أو ابحث عن صايغ معين</p>
         </div>
       </div>
-      <button type="button" onclick="closePublicMarketplace()" class="bg-slate-800 border border-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
-        <i class="fa-solid fa-arrow-right"></i> رجوع
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="toggleCalcModal()" class="gold-gradient text-darkbg px-4 py-2.5 rounded-xl text-xs font-black shadow-lg flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-calculator"></i> حاسبة ARAMKY
+        </button>
+        <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 border border-gold/45 text-gold px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-shield-halved"></i> ميثاق الثقة
+        </button>
+        <button type="button" onclick="closePublicMarketplace()" class="bg-slate-800 border border-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-arrow-right"></i> رجوع
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-gradient-to-l from-[#141006] via-[#0B101D] to-[#0B101D] border border-gold/40 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="text-xs sm:text-sm font-black text-gold flex items-center gap-2">
+          <i class="fa-solid fa-certificate text-amber-300"></i>
+          <span>نحن لا نبيعك ذهباً فحسب... نبيعك يقيناً وفاتورةً لا تقبل الشك</span>
+        </div>
+        <p class="text-[11px] text-slate-300">لا تشتري قبل أن تتأكد بنفسك عبر <strong class="text-gold">حاسبة ARAMKY</strong>. جميع المعارض هنا تعتمد التسعير الشفاف والفاتورة الرقمية الموثقة.</p>
+      </div>
+      <button type="button" onclick="toggleCalcModal()" class="shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-black px-4 py-2 rounded-xl text-xs cursor-pointer">
+        احسب قطعتك الآن <i class="fa-solid fa-arrow-left"></i>
       </button>
     </div>
 
@@ -2912,6 +3000,154 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
     <div class="flex flex-col sm:flex-row gap-2">
       <button type="button" onclick="resolveSoldOutItemChoice(true)" class="flex-1 gold-gradient text-darkbg font-black py-3 rounded-xl cursor-pointer">إبقاء الصورة (نفذت الكمية)</button>
       <button type="button" onclick="resolveSoldOutItemChoice(false)" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-black py-3 rounded-xl cursor-pointer">حذف من المعرض</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="aramky-about-modal" class="fixed inset-0 bg-[#040508]/95 z-[310] overflow-y-auto hidden p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <div class="system-card rounded-3xl p-5 sm:p-6 border border-gold/40 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <img src="./icon.png" onerror="handleBrandImageError(this)" class="w-12 h-12 rounded-2xl object-contain bg-darkbg border border-gold p-1">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-gold">ARAMKY | أرامكي — معيار الثقة في سوق الذهب</h2>
+            <p class="text-xs text-amber-200/80">نحن لا نبيعك ذهباً فحسب... نحن نبيعك يقيناً وحسبةً عادلة</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAramkyAboutModal()" class="bg-rose-600/90 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-black cursor-pointer">
+          <i class="fa-solid fa-xmark"></i> إغلاق
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" id="about-tab-why" onclick="switchAramkyAboutTab('why')" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl cursor-pointer">لماذا ARAMKY؟ (المشاكل والحلول)</button>
+        <button type="button" id="about-tab-mark" onclick="switchAramkyAboutTab('mark')" class="bg-darkbg border border-gold/40 text-gold font-bold px-4 py-2 rounded-xl cursor-pointer">وضع مارك (MARK)</button>
+        <button type="button" id="about-tab-aidel" onclick="switchAramkyAboutTab('aidel')" class="bg-darkbg border border-cyan-500/40 text-cyan-300 font-bold px-4 py-2 rounded-xl cursor-pointer">وضع ايدل (AIDEL)</button>
+        <button type="button" id="about-tab-trader" onclick="switchAramkyAboutTab('trader')" class="bg-darkbg border border-amber-500/40 text-amber-300 font-bold px-4 py-2 rounded-xl cursor-pointer">وضع تاجر (TRADER)</button>
+        <button type="button" id="about-tab-customer" onclick="switchAramkyAboutTab('customer')" class="bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-4 py-2 rounded-xl cursor-pointer">للزبائن</button>
+      </div>
+
+      <div id="about-panel-why" class="space-y-4">
+        <div class="bg-gradient-to-l from-[#161105] to-[#080C16] border border-gold/40 rounded-2xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          <strong class="text-gold text-base block mb-1">لماذا يطلب الزبائن والصاغة نظام ARAMKY؟</strong>
+          في سوق الذهب، الثقة هي رأس المال الحقيقي. صممنا نظام <strong class="text-gold">ARAMKY</strong> ليقضي على الشك والغموض ويحمي حق الزبون وحق الصايغ بفاتورة رقمية واضحة وحاسبة دقيقة.
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="bg-[#0B101D] border border-rose-500/30 rounded-2xl p-4 space-y-2">
+            <div class="text-rose-400 font-black"><i class="fa-solid fa-triangle-exclamation"></i> المشكلة بالسوق: غموض الأجور والسعر</div>
+            <p class="text-slate-400">أحياناً لا يعرف المشتري كم دُفع مقابل الذهب الصافي وكم مقابل أجور الصياغة، مما يخلق شكاً أثناء الشراء.</p>
+            <div class="text-emerald-400 font-black pt-1"><i class="fa-solid fa-circle-check"></i> حل ARAMKY: حاسبة أرامكي للثقة</div>
+            <p class="text-slate-300">تفصل لك سعر الذهب الصافي عن أجور الصياغة بدقة (المثقال = 5 غرام)، وتسمح لك بمقارنة السعر المطلوب قبل أن تدفع.</p>
+          </div>
+          <div class="bg-[#0B101D] border border-rose-500/30 rounded-2xl p-4 space-y-2">
+            <div class="text-rose-400 font-black"><i class="fa-solid fa-triangle-exclamation"></i> المشكلة بالسوق: فواتير ورقية تضيع أو غير واضحة</div>
+            <p class="text-slate-400">الورقة المكتوبة باليد قد تضيع أو ينمسح خطها أو تخلو من تفاصيل العيار والوزن الدقيق عند البيع مستقبلاً.</p>
+            <div class="text-emerald-400 font-black pt-1"><i class="fa-solid fa-circle-check"></i> حل ARAMKY: فاتورة رقمية موثقة</div>
+            <p class="text-slate-300">فاتورة مطبوعة ومؤرشفة سحابياً تحمل اسم المحل وختم النظام، مسجل فيها الوزن حتى 0.001 غرام والعيار والأجور.</p>
+          </div>
+          <div class="bg-[#0B101D] border border-rose-500/30 rounded-2xl p-4 space-y-2">
+            <div class="text-rose-400 font-black"><i class="fa-solid fa-triangle-exclamation"></i> المشكلة بالسوق: تشتت الحسابات بين الدولار والدينار</div>
+            <p class="text-slate-400">تغيّر سعر الصرف والمثقال قد يسبب أخطاء بالحساب اليدوي أو سوء فهم بين الزبون والبائع.</p>
+            <div class="text-emerald-400 font-black pt-1"><i class="fa-solid fa-circle-check"></i> حل ARAMKY: تسعير لحظي متكامل</div>
+            <p class="text-slate-300">تحويل فوري ودقيق بين الدينار العراقي والدولار (بالورقة) ولكل العيارات (24، 22، 21، 18، 9).</p>
+          </div>
+          <div class="bg-[#0B101D] border border-rose-500/30 rounded-2xl p-4 space-y-2">
+            <div class="text-rose-400 font-black"><i class="fa-solid fa-triangle-exclamation"></i> المشكلة بالسوق: صعوبة التأكد من المحلات الموثوقة</div>
+            <p class="text-slate-400">الزبون يبحث عن صايغ يضمن له العيار الحقيقي والشفافية الكاملة عند الشراء أو التبديل (المراوسة).</p>
+            <div class="text-emerald-400 font-black pt-1"><i class="fa-solid fa-circle-check"></i> حل ARAMKY: شبكة المعارض المعتمدة</div>
+            <p class="text-slate-300">معرض رقمي عام يجمع الصاغة المعتمدين بنظام ARAMKY، لتتصفح القطع وتقارن وتشتري وأنت مطمئن.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="about-panel-mark" class="hidden space-y-3 text-xs">
+        <div class="bg-[#0B101D] border border-gold/40 rounded-2xl p-5 space-y-2">
+          <h3 class="text-lg font-black text-gold"><i class="fa-solid fa-gem"></i> باقة مارك (MARK) — للمعارض ومحلات الصياغة الحديثة</h3>
+          <p class="text-slate-300">مصممة للمحل الذي يريد بناء ثقة عالية مع زبائنه عبر معرض رقمي أنيق وفاتورة احترافية.</p>
+          <ul class="space-y-1.5 text-slate-200 list-disc pr-5 pt-2">
+            <li>معرض رقمي احترافي للزبائن برابط مشاركة خاص وفلترة حسب العيار والحالة (جديد / مستخدم).</li>
+            <li>نقطة بيع سريعة (POS) مع طباعة فواتير 58mm و80mm وA5 بوضوح تام.</li>
+            <li>إدارة المخزون، المشتريات، والصيانة، مع أرشفة سحابية آمنة للبيانات.</li>
+            <li>حاسبة ARAMKY الذكية مدمجة بالمعرض لتعزيز مصداقية المحل أمام المشتري.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="about-panel-aidel" class="hidden space-y-3 text-xs">
+        <div class="bg-[#0B101D] border border-cyan-500/40 rounded-2xl p-5 space-y-2">
+          <h3 class="text-lg font-black text-cyan-300"><i class="fa-solid fa-shield"></i> باقة ايدل (AIDEL) — للحماية والإدارة المحكمة</h3>
+          <p class="text-slate-300">تمنح صاحب المحل تحكماً وأماناً إضافياً داخل الصالة ومع الموظفين.</p>
+          <ul class="space-y-1.5 text-slate-200 list-disc pr-5 pt-2">
+            <li>قفل الشاشة الذكي لحماية الحسابات وأسعار التكلفة من الاطلاع غير المصرح به.</li>
+            <li>إدارة دقيقة لصلاحيات العرض والبيع دون كشف تفاصيل الصافي الحساسة.</li>
+            <li>تكامل كامل مع نظام الفوترة والمخزون والمعرض العام.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="about-panel-trader" class="hidden space-y-4 text-xs">
+        <div class="bg-gradient-to-l from-[#181205] via-[#0B101D] to-[#0B101D] border border-amber-500/45 rounded-2xl p-5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown text-gold"></i> باقة التاجر الشاملة (TRADER PRO)</h3>
+            <span class="text-[10px] bg-gold/20 text-gold border border-gold/40 px-3 py-1 rounded-full font-black">تجمع الصايغ + تاجر الجملة</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">إدارة متكاملة تجمع بين <strong class="text-gold">صالة الصايغ ومعرضه</strong> وبين <strong class="text-amber-300">خزنة وحسابات تاجر الجملة</strong> في نظام واحد فخم وسريع.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-[#0B101D] border border-gold/35 rounded-2xl p-4 space-y-2">
+            <div class="text-gold font-black text-sm"><i class="fa-solid fa-vault"></i> 1. خزنة الأوزان المعزولة</div>
+            <p class="text-slate-300 text-[11px]">رصيد حي ومفصول لكل عيار على حدة حتى لا يختلط الصافي بالعيارات الأخرى:</p>
+            <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-black">
+              <span class="bg-gold/15 text-gold px-2 py-0.5 rounded-lg border border-gold/30">24K</span>
+              <span class="bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-lg border border-amber-500/30">22K</span>
+              <span class="bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-lg border border-emerald-500/30">21K</span>
+              <span class="bg-cyan-500/15 text-cyan-300 px-2 py-0.5 rounded-lg border border-cyan-500/30">18K</span>
+              <span class="bg-slate-700/60 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600">9K</span>
+            </div>
+          </div>
+          <div class="bg-[#0B101D] border border-amber-500/35 rounded-2xl p-4 space-y-2">
+            <div class="text-amber-300 font-black text-sm"><i class="fa-solid fa-arrows-rotate"></i> 2. منصة البيع والمراوسة</div>
+            <p class="text-slate-300 text-[11px] leading-relaxed">إدارة حركة السوق اليومية بمرونة عالية:</p>
+            <ul class="space-y-1 text-[11px] text-slate-300 list-disc pr-4">
+              <li>بيع وشراء <strong>نقداً أو آجلاً</strong> بضغطة زر.</li>
+              <li><strong>المراوسة الذكية</strong> (تبديل عيار بعيار مع حساب فرق الأجور).</li>
+              <li>خصم مرن على الأجور بالدولار ($) أو النسبة (%).</li>
+            </ul>
+          </div>
+          <div class="bg-[#0B101D] border border-emerald-500/35 rounded-2xl p-4 space-y-2">
+            <div class="text-emerald-300 font-black text-sm"><i class="fa-solid fa-book-open"></i> 3. الذمم والجرد المتكامل</div>
+            <p class="text-slate-300 text-[11px] leading-relaxed">ربط كامل بين الصايغ والتاجر:</p>
+            <ul class="space-y-1 text-[11px] text-slate-300 list-disc pr-4">
+              <li>دفتر ديون يدعم <strong>الذهب بالغرام + الدولار + الدينار</strong>.</li>
+              <li>جرد المثقال وأجور الصياغة حسب التاريخ.</li>
+              <li>معرض رقمي وفواتير POS متكاملة لزبائن الصالة.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="about-panel-customer" class="hidden space-y-3 text-xs">
+        <div class="bg-[#0B101D] border border-emerald-500/40 rounded-2xl p-5 space-y-2">
+          <h3 class="text-lg font-black text-emerald-300"><i class="fa-solid fa-bag-shopping"></i> للزبائن — اشتري بثقة مع ARAMKY</h3>
+          <p class="text-slate-300">تقدر تتصفح معارض الصاغة المعتمدين وتتحقق من السعر العادل لأي قطعة قبل الشراء.</p>
+          <ul class="space-y-1.5 text-slate-200 list-disc pr-5 pt-2">
+            <li>استخدم <strong>حاسبة ARAMKY</strong> لمعرفة سعر الذهب الصافي وأجور الصياغة ومقارنتها مع السعر المعروض عليك.</li>
+            <li>تصفح القطع المتوفرة حسب العيار (24، 22، 21، 18، 9) وتواصل مع الصايغ مباشرة.</li>
+            <li>اطلب دائماً فاتورتك من نظام <strong>ARAMKY</strong> لضمان حقك بالوزن والعيار.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeAramkyAboutModal(); openPublicMarketplace();" class="gold-gradient text-darkbg font-black px-5 py-3 rounded-2xl text-xs cursor-pointer">
+          <i class="fa-solid fa-store"></i> تصفح المعارض العامة الآن
+        </button>
+        <button type="button" onclick="toggleCalcModal()" class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black px-5 py-3 rounded-2xl text-xs cursor-pointer">
+          <i class="fa-solid fa-calculator"></i> افتح حاسبة أرامكي
+        </button>
+      </div>
     </div>
   </div>
 </div>
