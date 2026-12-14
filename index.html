@@ -11,9 +11,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=74">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=74">
-<link rel="apple-touch-icon" href="/icon.png?v=74">
+<link rel="icon" href="/favicon.ico?v=75">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=75">
+<link rel="apple-touch-icon" href="/icon.png?v=75">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -854,8 +854,12 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   <div class="w-full max-w-6xl mx-auto flex-1 flex items-center justify-center px-4 sm:px-8 py-6 sm:py-10">
     <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
       <div class="lg:col-span-6 text-center lg:text-right space-y-4 sm:space-y-5">
-        <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl gold-gradient flex items-center justify-center text-darkbg font-black text-3xl mx-auto lg:mx-0 shadow-2xl overflow-hidden border-2 border-gold p-1.5" style="box-shadow:0 0 36px rgba(212,175,55,0.32);">
-          <img src="./icon.png" onerror="handleBrandImageError(this)" alt="ARAMKY Logo" class="w-full h-full object-contain rounded-2xl bg-darkbg aramky-live-icon">
+        <div class="relative w-32 h-32 sm:w-40 sm:h-40 mx-auto lg:mx-0">
+          <div class="absolute -inset-1.5 rounded-[2rem] gold-gradient opacity-55 blur-md"></div>
+          <div class="relative w-full h-full rounded-[1.8rem] gold-gradient flex items-center justify-center text-darkbg font-black text-3xl shadow-2xl overflow-hidden border-2 border-amber-200/80 p-1.5" style="box-shadow:0 0 42px rgba(212,175,55,0.42);">
+            <img src="./icon.png" onerror="handleBrandImageError(this)" alt="ARAMKY Logo" class="w-full h-full object-contain rounded-2xl bg-[#05070d] aramky-live-icon">
+          </div>
+          <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#070A12] border border-gold text-gold text-[10px] font-black px-3 py-0.5 rounded-full shadow-lg whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
         <div class="space-y-2">
           <span class="inline-block text-[11px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/40">⚜️ بوابة الدخول الفاخرة</span>
@@ -896,8 +900,8 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
               <div class="text-[10px] text-slate-400">مواصفات AIDEL</div>
             </button>
             <button type="button" onclick="openAramkyAboutModal('trader')" class="bg-[#0E1629] hover:border-amber-400 border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
-              <div class="text-amber-300 font-black"><i class="fa-solid fa-scale-balanced"></i> وضع تاجر</div>
-              <div class="text-[10px] text-slate-400">مواصفات TRADER</div>
+              <div class="text-amber-300 font-black"><i class="fa-solid fa-scale-balanced"></i> تاجر أوزان</div>
+              <div class="text-[10px] text-slate-400">باقة TRADER</div>
             </button>
           </div>
         </div>
@@ -930,6 +934,9 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           </button>
           <button type="button" onclick="openPublicMarketplace()" class="w-full bg-[#0B1221] border border-gold/45 hover:border-gold text-gold font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer">
             <i class="fa-solid fa-store"></i> <span>تصفح المعارض والقطع للزبائن (البحث عن صايغ)</span>
+          </button>
+          <button type="button" onclick="if(typeof installAramkyPwa==='function'){installAramkyPwa();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black py-3 rounded-2xl text-xs flex items-center justify-center gap-2 cursor-pointer transition">
+            <i class="fa-solid fa-mobile-screen-button"></i> <span>تحميل وتثبيت تطبيق ARAMKY على الهاتف 📱</span>
           </button>
         </div>
       </div>
@@ -1460,9 +1467,17 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-black text-emerald-300 text-sm"><i class="fa-solid fa-file-invoice-dollar"></i> حساب التاجر ويه الصائغ (ذهب مقابل ذهب + أجرة)</h4>
             <div class="flex flex-wrap items-center gap-1.5">
+              <input type="hidden" id="trd-currency-mode" value="usd">
+              <button type="button" id="btn-trd-curr-usd" onclick="setTraderCurrencyMode('usd')" class="bg-emerald-500 text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer">دولار ($)</button>
+              <button type="button" id="btn-trd-curr-iqd" onclick="setTraderCurrencyMode('iqd')" class="bg-cardbg border border-cyan-500/40 text-cyan-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer">دينار (د.ع)</button>
+              <span class="text-slate-700">|</span>
+              <input type="hidden" id="trd-pay-method" value="cash">
+              <button type="button" id="btn-trd-method-cash" onclick="setTraderPayMethod('cash')" class="bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer">💵 كاش</button>
+              <button type="button" id="btn-trd-method-elec" onclick="setTraderPayMethod('electronic')" class="bg-cardbg border border-cyan-500/40 text-cyan-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer">💳 إلكتروني</button>
+              <span class="text-slate-700">|</span>
               <input type="hidden" id="trd-pay-mode" value="debt">
               <button type="button" id="btn-trd-pay-debt" onclick="setTraderPayMode('debt')" class="bg-amber-500 text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] shadow cursor-pointer">آجل / دين على الصائغ</button>
-              <button type="button" id="btn-trd-pay-cash" onclick="setTraderPayMode('cash')" class="bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">نقداً (سداد كامل)</button>
+              <button type="button" id="btn-trd-pay-cash" onclick="setTraderPayMode('cash')" class="bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">سداد كامل</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1472,7 +1487,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">ذهب انطيته للصائغ (عيار 21):</label><input type="number" step="0.01" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
-            <div><label class="text-emerald-300 font-bold block mb-1">الأجرة للغرام ($):</label><input type="number" step="0.1" id="trd-fee-per-gram-usd" oninput="updateTraderInvoicePreview()" placeholder="3" class="w-full bg-cardbg border border-emerald-500/40 rounded-xl p-2.5 text-emerald-300 font-black outline-none"></div>
+            <div><label id="trd-lbl-fee-curr" class="text-emerald-300 font-bold block mb-1">الأجرة للغرام ($):</label><input type="number" step="0.1" id="trd-fee-per-gram-usd" oninput="updateTraderInvoicePreview()" placeholder="3" class="w-full bg-cardbg border border-emerald-500/40 rounded-xl p-2.5 text-emerald-300 font-black outline-none"></div>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label id="trd-lbl-recv-w" class="text-amber-300 font-bold">ذهب استلمته (مراوسة):</label>
@@ -1498,7 +1513,7 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
               </div>
               <input type="number" step="0.1" id="trd-fee-discount" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-rose-500/40 rounded-xl p-2.5 text-rose-300 font-black outline-none">
             </div>
-            <div><label class="text-cyan-300 font-bold block mb-1">فلوس أجرة استلمتها ($):</label><input type="number" step="0.1" id="trd-recv-usd" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-cyan-500/40 rounded-xl p-2.5 text-cyan-300 font-black outline-none"></div>
+            <div><label id="trd-lbl-recv-curr" class="text-cyan-300 font-bold block mb-1">فلوس أجرة استلمتها ($):</label><input type="number" step="0.1" id="trd-recv-usd" oninput="updateTraderInvoicePreview()" placeholder="0" class="w-full bg-cardbg border border-cyan-500/40 rounded-xl p-2.5 text-cyan-300 font-black outline-none"></div>
           </div>
           <div id="trd-exchange-breakdown" class="bg-cardbg/90 border border-gold/30 px-3.5 py-2 rounded-xl text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
             <span>أدخل الأوزان لعرض تفاصيل المراوسة وصافي الاتفاق</span>
@@ -2902,11 +2917,11 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
   </div>
 </div>
 
-<script src="/aramky-core.js?v=74"></script>
-<script src="/aramky-i18n.js?v=74"></script>
-<script src="/aramky-studio.js?v=74"
+<script src="/aramky-core.js?v=75"></script>
+<script src="/aramky-i18n.js?v=75"></script>
+<script src="/aramky-studio.js?v=75"
 ></script>
-<script src="/app.js?v=74"></script>
+<script src="/app.js?v=75"></script>
 
 <div id="public-marketplace-modal" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -3025,7 +3040,8 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
         <button type="button" id="about-tab-why" onclick="switchAramkyAboutTab('why')" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl cursor-pointer">لماذا ARAMKY؟ (المشاكل والحلول)</button>
         <button type="button" id="about-tab-mark" onclick="switchAramkyAboutTab('mark')" class="bg-darkbg border border-gold/40 text-gold font-bold px-4 py-2 rounded-xl cursor-pointer">وضع مارك (MARK)</button>
         <button type="button" id="about-tab-aidel" onclick="switchAramkyAboutTab('aidel')" class="bg-darkbg border border-cyan-500/40 text-cyan-300 font-bold px-4 py-2 rounded-xl cursor-pointer">وضع ايدل (AIDEL)</button>
-        <button type="button" id="about-tab-trader" onclick="switchAramkyAboutTab('trader')" class="bg-darkbg border border-amber-500/40 text-amber-300 font-bold px-4 py-2 rounded-xl cursor-pointer">وضع تاجر (TRADER)</button>
+        <button type="button" id="about-tab-trader" onclick="switchAramkyAboutTab('trader')" class="bg-darkbg border border-amber-500/40 text-amber-300 font-bold px-4 py-2 rounded-xl cursor-pointer">باقة التاجر (TRADER)</button>
+        <button type="button" id="about-tab-pro" onclick="switchAramkyAboutTab('pro')" class="bg-darkbg border border-gold/50 text-gold font-bold px-4 py-2 rounded-xl cursor-pointer">الصايغ والتاجر (ARAMKY PRO)</button>
         <button type="button" id="about-tab-customer" onclick="switchAramkyAboutTab('customer')" class="bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-4 py-2 rounded-xl cursor-pointer">للزبائن</button>
       </div>
 
@@ -3090,40 +3106,43 @@ body.aramky-aidel-ipad input, body.aramky-aidel-ipad select { min-height: 46px !
       <div id="about-panel-trader" class="hidden space-y-4 text-xs">
         <div class="bg-gradient-to-l from-[#181205] via-[#0B101D] to-[#0B101D] border border-amber-500/45 rounded-2xl p-5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-crown text-gold"></i> باقة التاجر الشاملة (TRADER PRO)</h3>
-            <span class="text-[10px] bg-gold/20 text-gold border border-gold/40 px-3 py-1 rounded-full font-black">تجمع الصايغ + تاجر الجملة</span>
+            <h3 class="text-lg font-black text-amber-300"><i class="fa-solid fa-scale-balanced text-gold"></i> باقة التاجر المستقل (TRADER) — أوزان ومراوسة فقط</h3>
+            <span class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full font-black">دورة عمل مترابطة 1 ← 2 ← 3</span>
           </div>
-          <p class="text-slate-300 leading-relaxed">إدارة متكاملة تجمع بين <strong class="text-gold">صالة الصايغ ومعرضه</strong> وبين <strong class="text-amber-300">خزنة وحسابات تاجر الجملة</strong> في نظام واحد فخم وسريع.</p>
+          <p class="text-slate-300 leading-relaxed">مصممة خصيصاً لتاجر الذهب والجملة (بدون زحمة كاشير المفرد)، حيث تترابط خطواته تلقائياً من الخزنة إلى المراوسة وحتى الفاتورة والدفع:</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-[#0B101D] border border-gold/35 rounded-2xl p-4 space-y-2">
-            <div class="text-gold font-black text-sm"><i class="fa-solid fa-vault"></i> 1. خزنة الأوزان المعزولة</div>
-            <p class="text-slate-300 text-[11px]">رصيد حي ومفصول لكل عيار على حدة حتى لا يختلط الصافي بالعيارات الأخرى:</p>
-            <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-black">
-              <span class="bg-gold/15 text-gold px-2 py-0.5 rounded-lg border border-gold/30">24K</span>
-              <span class="bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-lg border border-amber-500/30">22K</span>
-              <span class="bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-lg border border-emerald-500/30">21K</span>
-              <span class="bg-cyan-500/15 text-cyan-300 px-2 py-0.5 rounded-lg border border-cyan-500/30">18K</span>
-              <span class="bg-slate-700/60 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600">9K</span>
-            </div>
+            <div class="text-gold font-black text-sm">1️⃣ الخزنة الحية للعيارات</div>
+            <p class="text-slate-300 text-[11px]">خزنة معزولة لكل عيار (24 / 22 / 21 / 18 / 9) تحفظ رصيدك بالغرام، وتتحدث فوراً مع كل عملية بيع أو شراء.</p>
           </div>
           <div class="bg-[#0B101D] border border-amber-500/35 rounded-2xl p-4 space-y-2">
-            <div class="text-amber-300 font-black text-sm"><i class="fa-solid fa-arrows-rotate"></i> 2. منصة البيع والمراوسة</div>
-            <p class="text-slate-300 text-[11px] leading-relaxed">إدارة حركة السوق اليومية بمرونة عالية:</p>
-            <ul class="space-y-1 text-[11px] text-slate-300 list-disc pr-4">
-              <li>بيع وشراء <strong>نقداً أو آجلاً</strong> بضغطة زر.</li>
-              <li><strong>المراوسة الذكية</strong> (تبديل عيار بعيار مع حساب فرق الأجور).</li>
-              <li>خصم مرن على الأجور بالدولار ($) أو النسبة (%).</li>
-            </ul>
+            <div class="text-amber-300 font-black text-sm">2️⃣ المراوسة والتحويل الفوري</div>
+            <p class="text-slate-300 text-[11px]">تحويل أي وزن بين العيارات مع خصم اللحام/الفصوص ونقل الناتج الصافي مباشرةً إلى الفاتورة بضغطة زر.</p>
           </div>
           <div class="bg-[#0B101D] border border-emerald-500/35 rounded-2xl p-4 space-y-2">
-            <div class="text-emerald-300 font-black text-sm"><i class="fa-solid fa-book-open"></i> 3. الذمم والجرد المتكامل</div>
-            <p class="text-slate-300 text-[11px] leading-relaxed">ربط كامل بين الصايغ والتاجر:</p>
-            <ul class="space-y-1 text-[11px] text-slate-300 list-disc pr-4">
-              <li>دفتر ديون يدعم <strong>الذهب بالغرام + الدولار + الدينار</strong>.</li>
-              <li>جرد المثقال وأجور الصياغة حسب التاريخ.</li>
-              <li>معرض رقمي وفواتير POS متكاملة لزبائن الصالة.</li>
-            </ul>
+            <div class="text-emerald-300 font-black text-sm">3️⃣ التسديد والذمم المرنة</div>
+            <p class="text-slate-300 text-[11px]">يدعم الأجور بـ <strong>الدولار ($) أو الدينار (د.ع)</strong>، وطريقة السداد <strong>كاش أو دفع إلكتروني أو آجل</strong> مع دفتر ديون متكامل.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="about-panel-pro" class="hidden space-y-4 text-xs">
+        <div class="bg-gradient-to-l from-[#181205] via-[#0B101D] to-[#0B101D] border border-gold/50 rounded-2xl p-5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-black text-gold"><i class="fa-solid fa-crown"></i> باقة الصايغ والتاجر (ARAMKY PRO)</h3>
+            <span class="text-[10px] bg-gold/20 text-gold border border-gold/40 px-3 py-1 rounded-full font-black">النظام الشامل: صالة + جملة</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">تجمع بين <strong class="text-emerald-300">إدارة محل الصياغة والمعرض (مارك + ايدل)</strong> وبين <strong class="text-amber-300">حسابات تاجر الجملة والمراوسة</strong> في حساب واحد مترابط.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-[#0B101D] border border-gold/35 rounded-2xl p-4 space-y-1.5">
+            <div class="text-gold font-black">🏪 قسم الصايغ والمعرض</div>
+            <p class="text-slate-300 text-[11px]">نقطة بيع POS، فواتير 58mm/80mm/A5، معرض رقمي بأسعار تتحدث تلقائياً، حاسبة الثقة، وصيانة ومشتريات.</p>
+          </div>
+          <div class="bg-[#0B101D] border border-amber-500/35 rounded-2xl p-4 space-y-1.5">
+            <div class="text-amber-300 font-black">⚖️ قسم تاجر الأوزان والجملة</div>
+            <p class="text-slate-300 text-[11px]">خزنة عيارات معزولة، مراوسة بين العيارات، فاتورة جملة بالدولار والدينار (كاش / إلكتروني / آجل)، ودفتر ذمم الصاغة.</p>
           </div>
         </div>
       </div>
