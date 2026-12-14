@@ -4427,7 +4427,7 @@ async function openPublicMarketplace() {
       if (data && Array.isArray(data.inventory)) {
         const storeName = data.storeSettings?.name || sub.storeName || code;
         const published = data.inventory.filter((it) => it && it.publish !== false);
-        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', items: published });
+        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', prices: data.prices || DEFAULT_PRICES, items: published });
       }
     }
     __pubMarketCache = stores;
@@ -4472,6 +4472,16 @@ function renderPublicMarketplace() {
       const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''}`.toLowerCase();
       if (iQuery && !hay.includes(iQuery)) return;
       const thumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+      const sp = s.prices || DEFAULT_PRICES;
+      const kStr = String(it.karat || '21');
+      const mqP = Number(sp['m' + kStr] || (kStr === '24' ? sp.m24 : kStr === '22' ? sp.m22 : kStr === '18' ? sp.m18 : kStr === '9' ? sp.m9 : sp.m21) || DEFAULT_PRICES.m21);
+      const wNum = Number(it.weight || 0);
+      const mkNum = Number(it.making || 0);
+      const pieceIqd = it.priceMode === 'fixed' && Number(it.fixedPrice) > 0
+        ? Math.round(Number(it.fixedPrice))
+        : Math.round(wNum * (mqP / 5) + wNum * mkNum);
+      const usdRate = Math.max(1, Number(sp.usd || DEFAULT_PRICES.usd || 150000));
+      const pieceUsd = Math.round((pieceIqd / usdRate) * 100);
       allCards.push(`
         <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 space-y-3 flex flex-col justify-between">
           <div class="bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-2 cursor-zoom-in" onclick="openFullImageZoom('${escapeHtml(thumb)}')">
@@ -4486,7 +4496,11 @@ function renderPublicMarketplace() {
               <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="text-right hover:underline cursor-pointer truncate">الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong> <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gold"></i></button>
               <span class="shrink-0 font-bold text-slate-200">${Number(it.weight || 0)} غرام</span>
             </div>
-            <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-800/80">
+              <span class="font-black text-emerald-400">${pieceIqd.toLocaleString()} د.ع</span>
+              <span class="font-mono font-bold text-cyan-300">$${pieceUsd.toLocaleString('en-US')}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
               <span class="text-slate-400">العدد المتوفر:</span>
               <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black">${Number(it.qty || 0)} قطعة</span>
             </div>
@@ -5256,29 +5270,69 @@ function setTraderPrintSize(sz) {
   if (bA5) bA5.className = s === 'a5' ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-lg text-[11px] cursor-pointer' : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer';
 }
 
+function setTraderCurrencyMode(mode) {
+  const m = mode === 'iqd' ? 'iqd' : 'usd';
+  const inp = document.getElementById('trd-currency-mode');
+  if (inp) inp.value = m;
+  const bU = document.getElementById('btn-trd-curr-usd');
+  const bI = document.getElementById('btn-trd-curr-iqd');
+  if (bU) bU.className = m === 'usd' ? 'bg-emerald-500 text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  if (bI) bI.className = m === 'iqd' ? 'bg-cyan-400 text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-cyan-500/40 text-cyan-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  const lblF = document.getElementById('trd-lbl-fee-curr');
+  const lblR = document.getElementById('trd-lbl-recv-curr');
+  if (lblF) lblF.textContent = m === 'iqd' ? 'الأجرة للغرام (د.ع):' : 'الأجرة للغرام ($):';
+  if (lblR) lblR.textContent = m === 'iqd' ? 'فلوس أجرة استلمتها (د.ع):' : 'فلوس أجرة استلمتها ($):';
+  updateTraderInvoicePreview();
+}
+
+function setTraderPayMethod(method) {
+  const m = method === 'electronic' ? 'electronic' : 'cash';
+  const inp = document.getElementById('trd-pay-method');
+  if (inp) inp.value = m;
+  const bC = document.getElementById('btn-trd-method-cash');
+  const bE = document.getElementById('btn-trd-method-elec');
+  if (bC) bC.className = m === 'cash' ? 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-gold/40 text-gold font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  if (bE) bE.className = m === 'electronic' ? 'bg-cyan-400 text-darkbg font-black px-2.5 py-1.5 rounded-xl text-[11px] shadow cursor-pointer' : 'bg-cardbg border border-cyan-500/40 text-cyan-300 font-bold px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer';
+  updateTraderInvoicePreview();
+}
+
 function updateTraderInvoicePreview() {
   const tgtK = Math.max(1, Number(document.getElementById('trd-target-karat')?.value) || 21);
   const recvK = Math.max(1, Number(document.getElementById('trd-recv-karat')?.value) || tgtK);
   const payMode = document.getElementById('trd-pay-mode')?.value === 'cash' ? 'cash' : 'debt';
+  const currMode = document.getElementById('trd-currency-mode')?.value === 'iqd' ? 'iqd' : 'usd';
+  const payMethod = document.getElementById('trd-pay-method')?.value === 'electronic' ? 'electronic' : 'cash';
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd || DEFAULT_PRICES.usd || 150000));
+  const iqdPerDollar = usdRate / 100;
+
   const saleW = Math.max(0, Number(document.getElementById('trd-sale-weight21')?.value) || 0);
-  const feeG = Math.max(0, Number(document.getElementById('trd-fee-per-gram-usd')?.value) || 0);
+  const rawFeeG = Math.max(0, Number(document.getElementById('trd-fee-per-gram-usd')?.value) || 0);
+  const feeG = currMode === 'iqd' ? Number((rawFeeG / iqdPerDollar).toFixed(4)) : rawFeeG;
   const recvW = Math.max(0, Number(document.getElementById('trd-recv-gold21')?.value) || 0);
   const recvEquivW = Number((recvW * recvK / tgtK).toFixed(3));
   const rawFeeDisc = Math.max(0, Number(document.getElementById('trd-fee-discount')?.value) || 0);
   const feeDiscMode = document.getElementById('trd-fee-disc-mode')?.value === 'pct' ? 'pct' : 'usd';
   const grossFeeUsd = saleW * feeG;
+  const discValUsd = (currMode === 'iqd' && feeDiscMode !== 'pct') ? (rawFeeDisc / iqdPerDollar) : rawFeeDisc;
   const discountUsd = feeDiscMode === 'pct'
     ? Math.min(grossFeeUsd, Number((grossFeeUsd * Math.min(100, rawFeeDisc) / 100).toFixed(2)))
-    : Math.min(grossFeeUsd, rawFeeDisc);
+    : Math.min(grossFeeUsd, discValUsd);
   const totalFeeUsd = Math.max(0, Number((grossFeeUsd - discountUsd).toFixed(2)));
-  const recvUsd = Math.max(0, Number(document.getElementById('trd-recv-usd')?.value) || 0);
+  const rawRecvMoney = Math.max(0, Number(document.getElementById('trd-recv-usd')?.value) || 0);
+  const recvUsd = currMode === 'iqd' ? Number((rawRecvMoney / iqdPerDollar).toFixed(2)) : rawRecvMoney;
   const netGold = payMode === 'cash' ? 0 : Number((saleW - recvEquivW).toFixed(3));
   const netUsd = payMode === 'cash' ? 0 : Number((totalFeeUsd - recvUsd).toFixed(2));
+  const netIqd = Math.round(netUsd * iqdPerDollar);
 
   const gEl = document.getElementById('trd-net-gold-due');
   const uEl = document.getElementById('trd-net-usd-due');
+  const methodLabel = payMethod === 'electronic' ? 'دفع إلكتروني' : 'كاش';
   if (gEl) gEl.textContent = payMode === 'cash' ? '0.00 غ (سداد كامل)' : `${netGold.toFixed(2)} غ`;
-  if (uEl) uEl.textContent = payMode === 'cash' ? '$0.00 (مدفوعة)' : `$${netUsd.toFixed(2)}`;
+  if (uEl) {
+    uEl.textContent = payMode === 'cash'
+      ? `مدفوعة (${methodLabel})`
+      : (currMode === 'iqd' ? `${netIqd.toLocaleString()} د.ع ($${netUsd.toFixed(2)})` : `$${netUsd.toFixed(2)} (${netIqd.toLocaleString()} د.ع)`);
+  }
 
   const exBd = document.getElementById('trd-exchange-breakdown');
   if (exBd) {
@@ -5431,7 +5485,7 @@ function closeAramkyAboutModal() {
 }
 
 function switchAramkyAboutTab(tab) {
-  const tabs = ['why', 'mark', 'aidel', 'trader', 'customer'];
+  const tabs = ['why', 'mark', 'aidel', 'trader', 'pro', 'customer'];
   const active = tabs.includes(tab) ? tab : 'why';
   for (const t of tabs) {
     const btn = document.getElementById(`about-tab-${t}`);
