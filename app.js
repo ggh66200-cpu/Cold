@@ -2593,12 +2593,12 @@ function renderStorefrontItems() {
     const m = computeItemUsdAndDelta(item, p);
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
     const qtyRem = Number(item.qty) || 0;
-    const stockBadge = qtyRem > 0
-      ? `<span class="absolute top-2 right-2 bg-emerald-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">المتبقي: ${qtyRem}</span>`
-      : `<span class="absolute top-2 right-2 bg-rose-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">نفذت الكمية</span>`;
-    const badge3d = ((item.model_3d_url || getEffectivePlanMode() === 'studio')
+    const stockPill = qtyRem > 0
+      ? `<span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">المتوفر: ${qtyRem} قطعة</span>`
+      : `<span class="bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">نفذت الكمية</span>`;
+    const badge3d = (item.model_3d_url || getEffectivePlanMode() === 'studio')
       ? '<span class="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">3D</span>'
-      : '') + stockBadge;
+      : '';
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
         <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
@@ -2606,8 +2606,12 @@ function renderStorefrontItems() {
           <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
           <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
         </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-slate-300">${item.weight} غرام</span>
+        <div class="flex items-center justify-between gap-2 text-xs bg-[#080C16] border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="text-slate-200 font-bold">${item.weight} غرام</span>
+          ${stockPill}
+        </div>
+        <div class="flex items-center justify-between text-xs px-0.5">
+          <span class="text-slate-400 text-[11px]">السعر التقديري:</span>
           <span class="font-black text-emerald-400">${formatIQD(m.totalIqd)}</span>
         </div>
         <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
@@ -3285,6 +3289,29 @@ function calcSmartGold() {
   if (document.getElementById('calc-res-making')) document.getElementById('calc-res-making').textContent = formatIQD(makingIqd);
   if (document.getElementById('calc-res-total-iqd')) document.getElementById('calc-res-total-iqd').textContent = formatIQD(totalIqd);
   if (document.getElementById('calc-res-total-usd')) document.getElementById('calc-res-total-usd').textContent = usdBd.shortText;
+
+  const quoteInp = document.getElementById('calc-seller-quote');
+  const diffEl = document.getElementById('calc-quote-diff');
+  if (quoteInp && diffEl) {
+    const q = Math.max(0, Number(quoteInp.value) || 0);
+    if (q > 0 && totalIqd > 0) {
+      const diff = q - totalIqd;
+      diffEl.classList.remove('hidden', 'text-emerald-400', 'text-rose-400', 'text-amber-300');
+      if (Math.abs(diff) <= 5000) {
+        diffEl.classList.add('text-emerald-400');
+        diffEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> السعر مطابق وعادل جداً (الفرق ${Math.abs(diff).toLocaleString()} د.ع فقط).`;
+      } else if (diff > 0) {
+        diffEl.classList.add('text-rose-400');
+        diffEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> السعر المطلوب أعلى من الحسبة العادلة بـ <strong>${diff.toLocaleString()} د.ع</strong> — اسأل عن سبب الفرق بالأجور.`;
+      } else {
+        diffEl.classList.add('text-amber-300');
+        diffEl.innerHTML = `<i class="fa-solid fa-tag"></i> السعر المطلوب أقل من الحسبة بـ <strong>${Math.abs(diff).toLocaleString()} د.ع</strong> (تأكد من العيار والوزن الصافي).`;
+      }
+    } else {
+      diffEl.classList.add('hidden');
+      diffEl.textContent = '';
+    }
+  }
 }
 
 function openLuxuryKaratPicker(inputId, labelId, onSelectFn) {
@@ -4455,9 +4482,13 @@ function renderPublicMarketplace() {
               <strong class="text-gold text-sm truncate">${escapeHtml(it.name || 'قطعة ذهب')}</strong>
               <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(it.karat || '21')}K</span>
             </div>
-            <div class="flex items-center justify-between text-xs text-slate-300">
-              <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="text-right hover:underline cursor-pointer">الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong> <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gold"></i></button>
-              <span>${Number(it.weight || 0)} غرام</span>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-300">
+              <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="text-right hover:underline cursor-pointer truncate">الصايغ: <strong class="text-amber-200">${escapeHtml(s.storeName)}</strong> <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gold"></i></button>
+              <span class="shrink-0 font-bold text-slate-200">${Number(it.weight || 0)} غرام</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
+              <span class="text-slate-400">العدد المتوفر:</span>
+              <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black">${Number(it.qty || 0)} قطعة</span>
             </div>
           </div>
         </div>
@@ -5385,4 +5416,35 @@ function completeTraderWholesaleInvoice() {
   });
   updateTraderInvoicePreview();
   showToast(`تم تسجيل فاتورة الجملة ${trdCode} (${calc.payMode === 'cash' ? 'نقداً' : 'آجل'}) ✅`, 'success');
+}
+
+
+function openAramkyAboutModal(tab) {
+  const modal = document.getElementById('aramky-about-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  switchAramkyAboutTab(tab || 'why');
+}
+
+function closeAramkyAboutModal() {
+  document.getElementById('aramky-about-modal')?.classList.add('hidden');
+}
+
+function switchAramkyAboutTab(tab) {
+  const tabs = ['why', 'mark', 'aidel', 'trader', 'customer'];
+  const active = tabs.includes(tab) ? tab : 'why';
+  for (const t of tabs) {
+    const btn = document.getElementById(`about-tab-${t}`);
+    const panel = document.getElementById(`about-panel-${t}`);
+    if (panel) panel.classList.toggle('hidden', t !== active);
+    if (btn) {
+      if (t === active) {
+        btn.classList.add('bg-gold', 'text-darkbg', 'font-black');
+        btn.classList.remove('bg-darkbg', 'font-bold');
+      } else {
+        btn.classList.remove('bg-gold', 'text-darkbg', 'font-black');
+        btn.classList.add('bg-darkbg', 'font-bold');
+      }
+    }
+  }
 }
