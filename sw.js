@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v80";
+const CACHE_NAME = "aramky-gold-os-v81";
 const ASSETS = [
   "./",
   "./index.html",
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const baseName = url.pathname.split("/").pop() || "";
-  const isCodeFile = /\.(html|js|json)$/i.test(baseName);
+  const isCodeFile = /\.(html|js|json|png|ico)$/i.test(baseName);
   if (isCodeFile) {
     event.respondWith(
       fetch(event.request, { cache: "no-cache" }).then((res) => {
