@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v86";
+const CACHE_NAME = "aramky-gold-os-v88";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,20 @@ const ASSETS = [
 ];
 
 const ASSET_NAMES = new Set(ASSETS.map((p) => p.replace(/^\.\//, "")).filter(Boolean));
+const ALLOWED_CDN_HOSTS = new Set(["cdn.tailwindcss.com", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"]);
+
+function fetchWithTimeout(request, ms = 2500) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    fetch(request, { cache: "no-cache" }).then((res) => {
+      clearTimeout(timer);
+      resolve(res);
+    }).catch((err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -55,13 +69,31 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+
+  if (url.origin !== self.location.origin) {
+    if (ALLOWED_CDN_HOSTS.has(url.hostname)) {
+      event.respondWith(
+        caches.match(event.request).then((cached) => {
+          const netFetch = fetch(event.request).then((res) => {
+            if (res && (res.ok || res.type === "opaque")) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+            }
+            return res;
+          }).catch(() => cached);
+          return cached || netFetch;
+        })
+      );
+    }
+    return;
+  }
+
   if (url.pathname.startsWith("/api/") || url.pathname === "/health" || url.pathname === "/healthz") return;
 
   if (event.request.mode === "navigate") {
     const fallbackTarget = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
     event.respondWith(
-      fetch(event.request, { cache: "no-cache" }).then((res) => {
+      fetchWithTimeout(event.request, 2500).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
@@ -76,7 +108,7 @@ self.addEventListener("fetch", (event) => {
   const isCodeFile = /\.(html|js|json|png|ico)$/i.test(baseName);
   if (isCodeFile) {
     event.respondWith(
-      fetch(event.request, { cache: "no-cache" }).then((res) => {
+      fetchWithTimeout(event.request, 2500).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
