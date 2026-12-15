@@ -134,7 +134,7 @@ function formatUSD100Breakdown(totalIqd, usdRate) {
 }
 
 function getMithqalPriceByKarat(karat, pricesObj) {
-  const p = pricesObj || tenantDb.prices || DEFAULT_PRICES;
+  const p = pricesObj || tenantDb?.prices || DEFAULT_PRICES;
   const map = { '24': Number(p.m24), '22': Number(p.m22), '21': Number(p.m21), '18': Number(p.m18), '9': Number(p.m9) };
   if (map[karat] && map[karat] > 0) return map[karat];
   const base24 = Number(p.m24) || DEFAULT_PRICES.m24;
@@ -823,7 +823,7 @@ function switchTab(tabName) {
 }
 
 function switchWorkspacePlanMode(mode) {
-  const targetMode = mode === 'studio' ? 'studio' : (mode === 'aidel' ? 'aidel' : (mode === 'trader' ? 'trader' : 'mark'));
+  const targetMode = mode === 'studio' ? 'studio' : (mode === 'aidel' ? 'aidel' : (mode === 'trader' ? 'trader' : (mode === 'pro' ? 'pro' : 'mark')));
   const effPlan = targetMode === 'studio' ? 'studio' : 'mark';
   if (!tenantDb.meta.canSwitch && effPlan !== tenantDb.meta.plan && targetMode !== tenantDb.meta.plan) {
     showToast('تبديل الباقة مقفل لهذا الحساب من الإدارة', 'warning');
@@ -2512,6 +2512,7 @@ function openStorefrontView() {
   if (document.getElementById('sf-store-address')) document.getElementById('sf-store-address').textContent = s.address || '--';
   if (document.getElementById('sf-store-phone')) document.getElementById('sf-store-phone').textContent = s.phone || '--';
   if (document.getElementById('sf-store-hours')) document.getElementById('sf-store-hours').textContent = `${s.openTime || '09:00'} - ${s.closeTime || '22:00'}`;
+  const sfUsdEl = document.getElementById('sf-store-usd-rate'); if (sfUsdEl) sfUsdEl.textContent = `${Number((__activePublicStorePrices?.usd || tenantDb?.prices?.usd || DEFAULT_PRICES.usd || 150000)).toLocaleString()} د.ع / 100$`;
 
   const badge = document.getElementById('sf-view-mode-badge');
   if (badge) {
@@ -3264,6 +3265,19 @@ function savePrices() {
   showToast('تم حفظ الأسعار', 'success');
 }
 
+let __activePublicStorePrices = null;
+
+function setCalcPriceMode(mode) {
+  const m = mode === 'usd' ? 'usd' : 'iqd';
+  const inp = document.getElementById('calc-price-mode');
+  if (inp) inp.value = m;
+  const bI = document.getElementById('btn-calc-mode-iqd');
+  const bU = document.getElementById('btn-calc-mode-usd');
+  if (bI) bI.className = m === 'iqd' ? 'bg-gold text-darkbg px-3 py-1 rounded-xl text-[11px] font-black cursor-pointer' : 'bg-cardbg border border-gold/40 text-gold px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer';
+  if (bU) bU.className = m === 'usd' ? 'bg-emerald-500 text-darkbg px-3 py-1 rounded-xl text-[11px] font-black cursor-pointer' : 'bg-cardbg border border-emerald-500/40 text-emerald-300 px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer';
+  calcSmartGold();
+}
+
 function toggleCalcModal() {
   const m = document.getElementById('calc-modal');
   if (!m) return;
@@ -3272,23 +3286,41 @@ function toggleCalcModal() {
 }
 
 function calcSmartGold() {
+  const activePrices = __activePublicStorePrices || tenantDb?.prices || DEFAULT_PRICES;
   const karat = String(document.getElementById('calc-karat')?.value || '21');
   const weight = Math.max(0, Number(document.getElementById('calc-weight')?.value) || 0);
   const makingRate = Math.max(0, Number(document.getElementById('calc-making-rate')?.value) || 0);
+  const priceMode = document.getElementById('calc-price-mode')?.value === 'usd' ? 'usd' : 'iqd';
+
   const mqInp = document.getElementById('calc-mithqal-price');
   if (mqInp && mqInp.dataset.manual !== '1') {
-    mqInp.value = String(getMithqalPriceByKarat(karat));
+    mqInp.value = String(getMithqalPriceByKarat(karat, activePrices));
   }
-  const mqPrice = Math.max(0, Number(mqInp?.value) || getMithqalPriceByKarat(karat));
+  const usdInp = document.getElementById('calc-usd-rate');
+  const defaultUsd = Number(activePrices?.usd || DEFAULT_PRICES.usd || 150000);
+  if (usdInp && usdInp.dataset.manual !== '1') {
+    usdInp.value = String(defaultUsd);
+  }
+  const customUsdRate = Math.max(1, Number(usdInp?.value) || defaultUsd);
+  const mqPrice = Math.max(0, Number(mqInp?.value) || getMithqalPriceByKarat(karat, activePrices));
   const netIqd = Math.round(weight * (mqPrice / MITHQAL_GRAMS));
   const makingIqd = Math.round(weight * makingRate);
   const totalIqd = netIqd + makingIqd;
-  const usdBd = formatUSD100Breakdown(totalIqd, tenantDb.prices.usd);
+  const usdBd = formatUSD100Breakdown(totalIqd, customUsdRate);
+  const totalUsdVal = (totalIqd / customUsdRate) * 100;
 
   if (document.getElementById('calc-res-net')) document.getElementById('calc-res-net').textContent = formatIQD(netIqd);
   if (document.getElementById('calc-res-making')) document.getElementById('calc-res-making').textContent = formatIQD(makingIqd);
-  if (document.getElementById('calc-res-total-iqd')) document.getElementById('calc-res-total-iqd').textContent = formatIQD(totalIqd);
-  if (document.getElementById('calc-res-total-usd')) document.getElementById('calc-res-total-usd').textContent = usdBd.shortText;
+  if (document.getElementById('calc-res-total-iqd')) {
+    document.getElementById('calc-res-total-iqd').textContent = priceMode === 'usd'
+      ? `$${totalUsdVal.toFixed(2)} (${formatIQD(totalIqd)})`
+      : formatIQD(totalIqd);
+  }
+  if (document.getElementById('calc-res-total-usd')) {
+    document.getElementById('calc-res-total-usd').textContent = priceMode === 'usd'
+      ? `${usdBd.shortText} — بسعر صرف ${customUsdRate.toLocaleString()} د.ع`
+      : usdBd.shortText;
+  }
 
   const quoteInp = document.getElementById('calc-seller-quote');
   const diffEl = document.getElementById('calc-quote-diff');
@@ -3314,6 +3346,10 @@ function calcSmartGold() {
   }
 }
 
+
+window.toggleCalcModal = toggleCalcModal;
+window.calcSmartGold = calcSmartGold;
+window.setCalcPriceMode = setCalcPriceMode;
 function openLuxuryKaratPicker(inputId, labelId, onSelectFn) {
   activeKaratPickerTarget = { inputId, labelId, onSelectFn: onSelectFn || null };
   document.getElementById('luxury-karat-picker-modal')?.classList.remove('hidden');
@@ -4070,10 +4106,17 @@ function renderAll() {
   const bAidel = document.getElementById('btn-mode-aidel');
   const bTrader = document.getElementById('btn-mode-trader');
   if (bTrader) bTrader.className = isTrader ? 'bg-emerald-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
+  const isPro = rawMode === 'pro';
+  const showTraderTab = isTrader || isPro;
+  const showJewelerTabs = !isTrader; // In pure Trader mode, hide retail jeweler tabs
   const tabTrader = document.getElementById('btn-tab-trader');
-  if (tabTrader) tabTrader.classList.toggle('hidden', !isTrader);
-  const tabScrap = document.getElementById('btn-tab-scrap');
-  if (tabScrap) tabScrap.classList.remove('hidden');
+  if (tabTrader) tabTrader.classList.toggle('hidden', !showTraderTab);
+  ['btn-tab-pos', 'btn-tab-scrap', 'btn-tab-inventory', 'btn-tab-store-settings'].forEach((tid) => {
+    const el = document.getElementById(tid);
+    if (el) el.classList.toggle('hidden', !showJewelerTabs);
+  });
+  const bPro = document.getElementById('btn-mode-pro');
+  if (bPro) bPro.className = isPro ? 'gold-gradient text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-gold border border-gold/50 font-black px-4 py-2 rounded-xl cursor-pointer';
   if (bAidel) bAidel.className = isAidel ? 'bg-cyan-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   if (bStudio) bStudio.className = isStudio ? 'bg-amber-400 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer';
 
@@ -4427,7 +4470,7 @@ async function openPublicMarketplace() {
       if (data && Array.isArray(data.inventory)) {
         const storeName = data.storeSettings?.name || sub.storeName || code;
         const published = data.inventory.filter((it) => it && it.publish !== false);
-        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', prices: data.prices || DEFAULT_PRICES, items: published });
+        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', storeSettings: data.storeSettings || null, prices: data.prices || DEFAULT_PRICES, items: published });
       }
     }
     __pubMarketCache = stores;
@@ -4461,8 +4504,38 @@ function renderPublicMarketplace() {
   if (bar) {
     bar.innerHTML = [
       `<button type="button" onclick="selectPublicJeweler('ALL')" class="${__pubSelectedJeweler === 'ALL' ? 'bg-gold text-darkbg' : 'bg-cardbg text-gold border border-gold/40'} px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap shrink-0 cursor-pointer">كل الصاغة (${matchingStores.length})</button>`,
-      ...matchingStores.map((s) => `<button type="button" onclick="selectPublicJeweler('${escapeHtml(s.code)}')" class="${__pubSelectedJeweler === s.code ? 'bg-gold text-darkbg' : 'bg-cardbg text-slate-200 border border-slate-700'} px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">${escapeHtml(s.storeName)} (${s.items.length})</button>`)
+      ...matchingStores.map((s) => `<button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="bg-cardbg hover:border-gold text-slate-100 border border-gold/35 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition flex items-center gap-1.5"><i class="fa-solid fa-store text-gold text-[10px]"></i><span>${escapeHtml(s.storeName)}</span><span class="text-amber-300 text-[10px]">(${s.items.length})</span></button>`)
     ].join('');
+  }
+
+  const storesCardsEl = document.getElementById('pub-mkt-stores-cards');
+  if (storesCardsEl) {
+    if (!matchingStores.length) {
+      storesCardsEl.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-4 bg-cardbg/50 border border-slate-800 rounded-2xl">لا يوجد صايغ مطابق للبحث حالياً.</div>';
+    } else {
+      storesCardsEl.innerHTML = matchingStores.map((s) => {
+        const sLogo = s.logo || s.storeSettings?.logo || './icon.png';
+        const sUsd = Number(s.prices?.usd || DEFAULT_PRICES.usd || 150000);
+        const sAddr = s.address || s.storeSettings?.address || 'العراق';
+        const sHours = (s.openTime && s.closeTime) ? `${s.openTime} - ${s.closeTime}` : '09:00 - 21:00';
+        return `
+          <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="text-right bg-gradient-to-l from-[#120e05] via-[#0B101D] to-[#0B101D] hover:border-gold border border-gold/35 rounded-2xl p-3.5 flex items-center gap-3 transition shadow-lg cursor-pointer group">
+            <img src="${escapeHtml(sLogo)}" onerror="handleBrandImageError(this)" class="w-14 h-14 rounded-2xl object-contain bg-[#04060c] border border-gold/60 p-1 shrink-0">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <strong class="text-gold text-sm font-black truncate group-hover:underline">${escapeHtml(s.storeName)}</strong>
+                <span class="text-[10px] bg-gold/15 text-gold border border-gold/30 px-2 py-0.5 rounded-full font-bold shrink-0">${s.items.length} قطعة</span>
+              </div>
+              <div class="text-[11px] text-slate-300 truncate"><i class="fa-solid fa-location-dot text-gold"></i> ${escapeHtml(sAddr)} • <i class="fa-solid fa-clock text-cyan-300"></i> ${escapeHtml(sHours)}</div>
+              <div class="flex items-center justify-between gap-2 text-[10px]">
+                <span class="text-emerald-300 font-bold">الدولار: ${sUsd.toLocaleString()} د.ع</span>
+                <span class="text-amber-300 font-black">فتح المعرض الخاص <i class="fa-solid fa-arrow-left"></i></span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
   }
 
   const allCards = [];
@@ -4535,9 +4608,17 @@ async function openPublicJewelerStorefront(code) {
   if (!clean) return;
   const store = __pubMarketCache.find((s) => s.code === clean);
   if (!store) return;
-  __pubSelectedJeweler = clean;
-  renderPublicMarketplace();
-  document.getElementById('pub-mkt-items-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  __activePublicStorePrices = store.prices || DEFAULT_PRICES;
+  const mqCalcInp = document.getElementById('calc-mithqal-price');
+  if (mqCalcInp) mqCalcInp.dataset.manual = '0';
+  const usdCalcInp = document.getElementById('calc-usd-rate');
+  if (usdCalcInp) usdCalcInp.dataset.manual = '0';
+  if (!tenantDb) tenantDb = JSON.parse(JSON.stringify(DEFAULT_DB || {}));
+  tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '', openTime: store.openTime || '09:00', closeTime: store.closeTime || '21:00', cover: store.cover || './icon.png', logo: store.logo || './icon.png' };
+  tenantDb.inventory = Array.isArray(store.items) ? store.items : [];
+  tenantDb.prices = store.prices || DEFAULT_PRICES;
+  publicStorefrontMode = true;
+  openStorefrontView();
 }
 window.openPublicJewelerStorefront = openPublicJewelerStorefront;
 window.openPublicMarketplace = openPublicMarketplace;
