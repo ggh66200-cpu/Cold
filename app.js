@@ -3290,8 +3290,15 @@ function setCalcPriceMode(mode) {
 function toggleCalcModal() {
   const m = document.getElementById('calc-modal');
   if (!m) return;
+  const willOpen = m.classList.contains('hidden');
   m.classList.toggle('hidden');
-  if (!m.classList.contains('hidden')) calcSmartGold();
+  if (willOpen) {
+    m.style.zIndex = '999';
+    m.style.display = 'flex';
+    calcSmartGold();
+  } else {
+    m.style.display = '';
+  }
 }
 
 function calcSmartGold() {
