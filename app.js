@@ -1419,7 +1419,7 @@ function updatePosPreview() {
   const photoCard = document.getElementById('pos-preview-photo-card');
   if (!item) {
     if (photoCard) photoCard.classList.add('hidden');
-    ['prev-gram-net', 'prev-making-mithqal', 'prev-making-total', 'prev-piece-iqd', 'prev-piece-alt'].forEach((id) => {
+    ['prev-gram-net', 'prev-gram-with-making', 'prev-making-mithqal', 'prev-making-total', 'prev-piece-iqd', 'prev-piece-alt'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = '0';
     });
@@ -1437,11 +1437,13 @@ function updatePosPreview() {
   }
   const p = computePiecePricing(item);
   const gNet = document.getElementById('prev-gram-net');
+  const gWithM = document.getElementById('prev-gram-with-making');
   const mMq = document.getElementById('prev-making-mithqal');
   const mTot = document.getElementById('prev-making-total');
   const pIqd = document.getElementById('prev-piece-iqd');
   const pAlt = document.getElementById('prev-piece-alt');
   if (gNet) gNet.textContent = formatIQD(p.gramPrice);
+  if (gWithM) gWithM.textContent = formatIQD(Math.round(p.gramPrice + p.makingPerGram));
   if (mMq) mMq.textContent = formatIQD(p.makingPerMithqal);
   if (mTot) mTot.textContent = formatIQD(p.makingTotalIqd);
   if (pIqd) pIqd.textContent = formatIQD(p.totalIqd);
@@ -1614,6 +1616,25 @@ function renderCart() {
   const totAlt = document.getElementById('cart-total-alt');
   if (totPrice) totPrice.textContent = formatIQD(totalIqd);
   if (totAlt) totAlt.textContent = usdBreakdown.fullText;
+  if (cart.length > 0) {
+    let sumMaking = 0;
+    let lastP = null;
+    cart.forEach((entry) => {
+      const it = tenantDb.inventory[entry.invIndex];
+      if (!it) return;
+      const cp = computePiecePricing({ ...it, weight: entry.unitWeight || it.weight, qty: entry.qty });
+      sumMaking += Number(cp.makingTotalIqd) || 0;
+      lastP = cp;
+    });
+    if (lastP) {
+      if (document.getElementById('prev-gram-net')) document.getElementById('prev-gram-net').textContent = formatIQD(lastP.gramPrice);
+      if (document.getElementById('prev-gram-with-making')) document.getElementById('prev-gram-with-making').textContent = formatIQD(Math.round(lastP.gramPrice + lastP.makingPerGram));
+      if (document.getElementById('prev-making-mithqal')) document.getElementById('prev-making-mithqal').textContent = formatIQD(lastP.makingPerMithqal);
+    }
+    if (document.getElementById('prev-making-total')) document.getElementById('prev-making-total').textContent = formatIQD(sumMaking);
+    if (document.getElementById('prev-piece-iqd')) document.getElementById('prev-piece-iqd').textContent = formatIQD(totalIqd);
+    if (document.getElementById('prev-piece-alt')) document.getElementById('prev-piece-alt').textContent = usdBreakdown.shortText;
+  }
   updateMixedUsd100Preview();
   updateCustomerDisplayScreen();
 }
@@ -1771,14 +1792,26 @@ function openInvoiceModalWithData(model) {
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
 
   const displayItems = groupInvoiceItemsIfEnabled(model.items || []);
-  const rowsHtml = displayItems.map((it, i) => `
+  const rowsHtml = displayItems.map((it, i) => {
+    const w = Math.max(0.01, Number(it.weight || 0));
+    const tot = Math.round(Number(it.totalIqd || 0));
+    const gramNet = Math.round(Number(it.gramPrice) || getGramPriceByKarat(String(it.karat || '21')));
+    const makingPerG = it.makingPerGram !== undefined ? Math.round(Number(it.makingPerGram) || 0) : Math.max(0, Math.round((tot / w) - gramNet));
+    const makingTot = it.makingTotalIqd !== undefined ? Math.round(Number(it.makingTotalIqd) || 0) : Math.max(0, Math.round(makingPerG * w));
+    const gramWithMaking = gramNet + makingPerG;
+    return `
     <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#fffdf7;' : ''}">
-      <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">${escapeHtml(it.name)}</td>
+      <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">
+        <div>${escapeHtml(it.name)}</div>
+        <div style="font-size:${is80 ? '9px' : '10px'};font-weight:600;color:#475569;margin-top:2px;">
+          غرام صافي: <span style="color:#0f172a;">${formatIQD(gramNet)}</span> • أجور الصياغة: <span style="color:#b45309;">${formatIQD(makingTot)}</span> (${formatIQD(makingPerG)}/غ) • غرام مع الصياغة: <span style="color:#0369a1;">${formatIQD(gramWithMaking)}</span>
+        </div>
+      </td>
       <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:center;color:#92400e;font-weight:700;">${escapeHtml(it.karat)}K</td>
       <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:center;font-weight:700;">${Number(it.weight || 0).toFixed(2)} غ</td>
       <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:left;font-weight:900;color:#0f172a;">${formatIQD(it.totalIqd)}</td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
 
   const customerLine = model.pieceOnly
     ? `<span>نوع الفاتورة: <strong>مبيع قطعة مباشر</strong></span>`
