@@ -5331,8 +5331,37 @@ function renderScrapCart() {
 }
 
 
+
+let __aramkyConfirmCb = null;
+function openAramkyConfirm(title, message, onConfirm) {
+  const modal = document.getElementById('aramky-luxury-confirm-modal');
+  if (!modal) {
+    if (typeof onConfirm === 'function') onConfirm();
+    return;
+  }
+  if (document.getElementById('aramky-confirm-title')) document.getElementById('aramky-confirm-title').textContent = title || 'تأكيد الإجراء';
+  if (document.getElementById('aramky-confirm-msg')) document.getElementById('aramky-confirm-msg').textContent = message || '';
+  __aramkyConfirmCb = typeof onConfirm === 'function' ? onConfirm : null;
+  const yesBtn = document.getElementById('aramky-confirm-yes-btn');
+  if (yesBtn) {
+    yesBtn.onclick = () => {
+      const cb = __aramkyConfirmCb;
+      closeAramkyConfirm();
+      if (cb) cb();
+    };
+  }
+  modal.style.zIndex = '1020';
+  modal.classList.remove('hidden');
+}
+function closeAramkyConfirm() {
+  __aramkyConfirmCb = null;
+  document.getElementById('aramky-luxury-confirm-modal')?.classList.add('hidden');
+}
+window.openAramkyConfirm = openAramkyConfirm;
+window.closeAramkyConfirm = closeAramkyConfirm;
+
 function quickResetDashboardVault() {
-  if (!confirm('هل تريد تصفير جميع صناديق الخزنة (الكاش والدولار وزين كاش وأرباح الصياغة) إلى صفر؟')) return;
+  openAramkyConfirm('تصفير الخزنة والصناديق', 'هل تريد تصفير جميع صناديق الخزنة (الكاش والدولار وزين كاش وأرباح الصياغة) إلى صفر؟', () => {
   tenantDb.vault.cash = 0;
   tenantDb.vault.usd = 0;
   tenantDb.vault.zain = 0;
@@ -5347,11 +5376,11 @@ function quickResetDashboardVault() {
   saveTenantDb(true);
   renderAll();
   showToast('تم تصفير الخزنة بالكامل إلى 0 ✅', 'success');
+  });
 }
 
 let posWholesaleMode = false;
 let invoiceGroupedMode = false;
-
 function togglePosWholesaleMode() {
   posWholesaleMode = !posWholesaleMode;
   invoiceGroupedMode = posWholesaleMode;
