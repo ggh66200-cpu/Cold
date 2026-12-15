@@ -540,7 +540,7 @@ img{max-width:100%;height:auto}
             <button type="button" id="filter-plan-trader" onclick="setSubscriberFilter('trader')" class="px-2.5 py-1 rounded-lg text-emerald-300 hover:text-white font-bold cursor-pointer">التاجر</button>
             <button type="button" id="filter-plan-studio" onclick="setSubscriberFilter('studio')" class="px-2.5 py-1 rounded-lg text-amber-300 hover:text-white font-bold cursor-pointer">STUDIO</button>
           </div>
-          <input id="sub-search-input" type="search" oninput="renderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل أو واتساب..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-64" />
+          <input id="sub-search-input" type="search" oninput="debouncedRenderSubscribersTable()" placeholder="بحث بالكود أو اسم المحل أو واتساب..." class="bg-darkbg border border-slate-700 focus:border-gold rounded-xl px-3.5 py-2 text-xs outline-none text-white w-full sm:w-64" />
         </div>
       </div>
 
@@ -1441,7 +1441,16 @@ img{max-width:100%;height:auto}
       showAdminToast('تم حذف المشترك ومزامنة الحذف', 'warning');
     }
 
-    function renderSubscribersTable() {
+    
+let __subSearchTimer = null;
+function debouncedRenderSubscribersTable() {
+  clearTimeout(__subSearchTimer);
+  __subSearchTimer = setTimeout(() => {
+    if (typeof renderSubscribersTable === 'function') renderSubscribersTable();
+  }, 180);
+}
+
+function renderSubscribersTable() {
       const tbody = document.getElementById('subscribers-table-body');
       if (!tbody) return;
       const query = (document.getElementById('sub-search-input')?.value || '').trim().toLowerCase();
@@ -1868,7 +1877,7 @@ img{max-width:100%;height:auto}
       let appBtnsCount = 0;
       let appMissingIds = [];
       try {
-        const resp = await fetch('./index.html?v=75', { cache: 'no-store' });
+        const resp = await fetch('./index.html?v=76', { cache: 'no-store' });
         if (resp.ok) {
           const txt = await resp.text();
           const doc = new DOMParser().parseFromString(txt, 'text/html');
