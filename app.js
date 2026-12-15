@@ -784,6 +784,9 @@ function dismissSplashScreen() {
 }
 
 function switchTab(tabName) {
+  if (tenantDb?.meta?.activeMode === 'trader' && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
+    tabName = 'trader';
+  }
   activeMainTab = tabName || 'dashboard';
   const tabs = ['dashboard', 'trader', 'pos', 'scrap', 'studio3d', 'inventory', 'store-settings', 'debts', 'logs', 'support'];
   tabs.forEach((t) => {
@@ -901,7 +904,7 @@ function applySavedUiPrefs() {
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
     if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
     if (p.traderDeductMode) setTraderDeductMode(p.traderDeductMode, true);
-    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
+    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'pro', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
       tenantDb.meta.activeMode = p.activeMode;
     }
   } finally {
@@ -2524,7 +2527,7 @@ function openStorefrontView() {
 
   const closeBtn = document.getElementById('sf-close-btn');
   const shareBox = document.getElementById('sf-share-box');
-  if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode);
+  if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode && !__openedFromPublicMarketplace);
   if (shareBox) shareBox.classList.toggle('hidden', publicStorefrontMode);
 
   const shareDisplay = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
@@ -2534,7 +2537,12 @@ function openStorefrontView() {
 }
 
 function closeStorefrontView() {
-  if (publicStorefrontMode) return;
+  if (publicStorefrontMode && !__openedFromPublicMarketplace) return;
+  if (__openedFromPublicMarketplace) {
+    __openedFromPublicMarketplace = false;
+    publicStorefrontMode = false;
+    __activePublicStorePrices = null;
+  }
   document.getElementById('storefront-modal')?.classList.add('hidden');
 }
 
@@ -3266,6 +3274,7 @@ function savePrices() {
 }
 
 let __activePublicStorePrices = null;
+let __openedFromPublicMarketplace = false;
 
 function setCalcPriceMode(mode) {
   const m = mode === 'usd' ? 'usd' : 'iqd';
@@ -4108,13 +4117,18 @@ function renderAll() {
   if (bTrader) bTrader.className = isTrader ? 'bg-emerald-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   const isPro = rawMode === 'pro';
   const showTraderTab = isTrader || isPro;
-  const showJewelerTabs = !isTrader; // In pure Trader mode, hide retail jeweler tabs
+  const showJewelerTabs = !isTrader; // In pure Trader mode, hide retail jeweler tabs & dashboard
   const tabTrader = document.getElementById('btn-tab-trader');
   if (tabTrader) tabTrader.classList.toggle('hidden', !showTraderTab);
-  ['btn-tab-pos', 'btn-tab-scrap', 'btn-tab-inventory', 'btn-tab-store-settings'].forEach((tid) => {
+  ['btn-tab-dashboard', 'btn-tab-pos', 'btn-tab-scrap', 'btn-tab-inventory', 'btn-tab-store-settings', 'header-storefront-btn'].forEach((tid) => {
     const el = document.getElementById(tid);
     if (el) el.classList.toggle('hidden', !showJewelerTabs);
   });
+  if (isTrader && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(activeMainTab)) {
+    activeMainTab = 'trader';
+    document.querySelectorAll('.tab-content').forEach((c) => c.classList.add('hidden'));
+    document.getElementById('tab-trader')?.classList.remove('hidden');
+  }
   const bPro = document.getElementById('btn-mode-pro');
   if (bPro) bPro.className = isPro ? 'gold-gradient text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-gold border border-gold/50 font-black px-4 py-2 rounded-xl cursor-pointer';
   if (bAidel) bAidel.className = isAidel ? 'bg-cyan-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
@@ -4618,6 +4632,7 @@ async function openPublicJewelerStorefront(code) {
   tenantDb.inventory = Array.isArray(store.items) ? store.items : [];
   tenantDb.prices = store.prices || DEFAULT_PRICES;
   publicStorefrontMode = true;
+  __openedFromPublicMarketplace = true;
   openStorefrontView();
 }
 window.openPublicJewelerStorefront = openPublicJewelerStorefront;
