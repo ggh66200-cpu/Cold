@@ -296,6 +296,10 @@ function broadcastBridgeEvent(payload = {}) {
 function isCurrentUserAdminPrivileged() {
   try {
     return Boolean(
+      isAuthenticatedUser &&
+      currentTenant &&
+      typeof CORE.isMasterCode === 'function' &&
+      CORE.isMasterCode(currentTenant) &&
       typeof CORE.hasAdminSession === 'function' &&
       CORE.hasAdminSession() &&
       typeof CORE.isMasterAdminAccountActive === 'function' &&
@@ -580,8 +584,12 @@ function restoreAuthSessionIfValid() {
     if (!subExists && !localExists) return false;
   }
 
+  if (!isMaster && typeof CORE.setAdminSession === 'function') {
+    CORE.setAdminSession(false);
+  }
   loadTenantDb(savedCode);
   isAuthenticatedUser = true;
+  syncAdminAccessElements();
   return true;
 }
 
@@ -784,6 +792,11 @@ function dismissSplashScreen() {
 }
 
 function switchTab(tabName) {
+  const isExpOrSusp = !publicStorefrontMode && isAuthenticatedUser && (tenantDb?.meta?.status === 'expired' || tenantDb?.meta?.status === 'suspended');
+  if (isExpOrSusp && tabName !== 'support') {
+    tabName = 'support';
+    showToast('الاشتراك منتهي أو متوقف — تم قفل جميع الأقسام وفتح الدعم فقط', 'warning');
+  }
   if (tenantDb?.meta?.activeMode === 'trader' && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
     tabName = 'trader';
   }
@@ -1136,7 +1149,16 @@ function payFullAction(method) {
   updateMixedUsd100Preview();
 }
 
-function addToCart(invIndex, unitBarcode = '') {
+
+function getAvailableItemUnits(item) {
+  if (!item) return [];
+  const units = Array.isArray(item.units) ? item.units.filter((u) => u && u.status !== 'sold' && Number(u.weight) > 0) : [];
+  if (units.length) return units;
+  const baseW = Number(item.weight) || 0;
+  return baseW > 0 ? [{ barcode: item.barcode_id || '', weight: baseW, status: 'available' }] : [];
+}
+
+function addToCart(invIndex, unitBarcode = '', chosenWeight = 0) {
   const item = tenantDb.inventory[invIndex];
   if (!item) return;
   const maxQty = Math.max(0, Number(item.qty) || 0);
@@ -1153,7 +1175,12 @@ function addToCart(invIndex, unitBarcode = '') {
       return;
     }
   }
-  const unitWeight = unitObj && Number(unitObj.weight) > 0 ? Number(unitObj.weight) : Number(item.weight) || 0;
+  const cw = Number(chosenWeight) || 0;
+  let unitWeight = cw > 0 ? cw : (unitObj && Number(unitObj.weight) > 0 ? Number(unitObj.weight) : 0);
+  if (unitWeight <= 0) {
+    const availUnits = getAvailableItemUnits(item);
+    unitWeight = availUnits.length ? Number(availUnits[0].weight) : (Number(item.weight) || 0);
+  }
   const existing = cleanUnitCode
     ? cart.find((c) => c.invIndex === invIndex && c.unitBarcode === cleanUnitCode)
     : cart.find((c) => c.invIndex === invIndex && !c.unitBarcode);
@@ -1461,6 +1488,81 @@ function openCustomerDisplayWindow() {
   w.document.write(`<html dir="rtl"><head><title>شاشة الزبون — ARAMKY</title><style>body{background:#070a12;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.card{border:2px solid #d4af37;padding:40px;border-radius:24px;background:#111827}.gold{color:#d4af37;font-size:2.5rem;font-weight:900}.em{color:#34d399;font-size:1.2rem;margin-top:10px}</style></head><body><div class="card"><div>${escapeHtml(tenantDb.storeSettings.name || 'ARAMKY')}</div><div class="gold">${formatIQD(totalIqd)}</div><div class="em">${escapeHtml(usdBreakdown.fullText)}</div></div></body></html>`);
 }
 
+
+function updateCartItemWeight(cartIdx, newWeight) {
+  const entry = cart[cartIdx];
+  if (!entry) return;
+  const w = Math.max(0.01, Number(newWeight) || 0);
+  entry.unitWeight = w;
+  renderCart();
+  if (typeof updateCustomerDisplayScreen === 'function') updateCustomerDisplayScreen();
+}
+window.updateCartItemWeight = updateCartItemWeight;
+
+function openPosExploreInventoryModal() {
+  const m = document.getElementById('pos-explore-inventory-modal');
+  if (!m) return;
+  m.style.zIndex = '330';
+  m.classList.remove('hidden');
+  renderPosExploreInventory();
+}
+function closePosExploreInventoryModal() {
+  document.getElementById('pos-explore-inventory-modal')?.classList.add('hidden');
+}
+function renderPosExploreInventory() {
+  const grid = document.getElementById('pos-explore-grid');
+  if (!grid) return;
+  const q = String(document.getElementById('pos-explore-search')?.value || '').trim().toLowerCase();
+  const list = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    if (!item || (Number(item.qty) || 0) <= 0) return false;
+    if (!q) return true;
+    const unitCodes = Array.isArray(item.units) ? item.units.map((u) => u.barcode || '').join(' ') : '';
+    return `${item.name || ''} ${item.karat || ''} ${item.barcode_id || ''} ${unitCodes}`.toLowerCase().includes(q);
+  });
+  if (!list.length) {
+    grid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">لا توجد قطع مطابقة في المخزن.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(({ item, idx }) => {
+    const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
+    const units = getAvailableItemUnits(item);
+    const unitBtns = units.map((u) => {
+      const p = computePiecePricing({ ...item, weight: u.weight, qty: 1 });
+      const bCode = escapeHtml(u.barcode || '');
+      return `<button type="button" onclick="addToCart(${idx}, '${bCode}', ${Number(u.weight)}); showToast('تمت إضافة وزن ${Number(u.weight).toFixed(2)}غ للسلة', 'success');" class="bg-darkbg hover:border-gold border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer transition">
+        <strong class="text-amber-300">${Number(u.weight).toFixed(2)} غ</strong>
+        <span class="text-slate-500">•</span>
+        <span class="text-emerald-400 font-bold">${formatIQD(p.totalIqd)}</span>
+      </button>`;
+    }).join('');
+    return `
+      <div class="bg-cardbg border border-gold/30 rounded-2xl p-3 space-y-2.5 flex flex-col justify-between">
+        <div class="flex items-center gap-3">
+          <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" class="w-14 h-14 rounded-xl object-contain bg-[#04060c] border border-slate-800 shrink-0">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-gold text-xs truncate">${escapeHtml(item.name || 'قطعة ذهب')}</strong>
+              <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">المتوفر: <strong class="text-white">${Number(item.qty) || 0}</strong> قطعة</div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <span class="text-[10px] text-slate-400 block">الأوزان المتوفرة (اضغط للإضافة للسلة):</span>
+          <div class="flex flex-wrap gap-1.5">${unitBtns}</div>
+        </div>
+        <div class="flex items-center gap-1.5 pt-1 border-t border-slate-800">
+          <input type="number" step="0.01" min="0.01" id="exp-custom-w-${idx}" placeholder="أو وزن مخصص (غ)" class="flex-1 bg-darkbg border border-slate-700 rounded-xl px-2.5 py-1 text-[11px] text-white outline-none">
+          <button type="button" onclick="addToCart(${idx}, '', Number(document.getElementById('exp-custom-w-${idx}')?.value)||0); showToast('تمت الإضافة للسلة', 'success');" class="bg-gold text-darkbg px-3 py-1 rounded-xl text-[11px] font-black cursor-pointer">إضافة</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+window.openPosExploreInventoryModal = openPosExploreInventoryModal;
+window.closePosExploreInventoryModal = closePosExploreInventoryModal;
+window.renderPosExploreInventory = renderPosExploreInventory;
+
 function renderCart() {
   const container = document.getElementById('cart-items-container');
   const q = String(document.getElementById('cart-search-input')?.value || '').trim().toLowerCase();
@@ -1478,12 +1580,25 @@ function renderCart() {
   } else {
     container.innerHTML = filtered.map(({ entry, idx }) => {
       const item = tenantDb.inventory[entry.invIndex];
-      const p = computePiecePricing({ ...item, weight: entry.unitWeight || item.weight, qty: entry.qty });
+      const curW = Number(entry.unitWeight) || Number(item.weight) || 0;
+      const p = computePiecePricing({ ...item, weight: curW, qty: entry.qty });
+      const availUnits = getAvailableItemUnits(item);
+      const uniqueWeights = [...new Set(availUnits.map((u) => Number(u.weight).toFixed(2)))];
+      const weightSelectHtml = uniqueWeights.length > 1
+        ? `<select onchange="updateCartItemWeight(${idx}, this.value)" class="bg-darkbg border border-gold/40 text-amber-200 rounded-lg px-1.5 py-0.5 text-[10px] font-bold outline-none">
+            ${uniqueWeights.map((wStr) => `<option value="${wStr}" ${Number(wStr) === Number(curW.toFixed(2)) ? 'selected' : ''}>${wStr} غ</option>`).join('')}
+          </select>`
+        : '';
       return `
-        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <strong class="text-gold block truncate">${escapeHtml(item.name)}</strong>
-            <span class="text-slate-400">عيار ${escapeHtml(item.karat)} • ${p.weight * p.qty} غ • عدد: ${entry.qty}</span>
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex-1 space-y-1">
+            <strong class="text-gold block truncate">${escapeHtml(item.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(item.karat)}K • عدد: ${entry.qty})</span></strong>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+              <span>الوزن:</span>
+              <input type="number" step="0.01" min="0.01" value="${curW}" onchange="updateCartItemWeight(${idx}, this.value)" class="w-20 bg-darkbg border border-slate-700 focus:border-gold rounded-lg px-2 py-0.5 text-white font-bold text-center outline-none">
+              <span>غ</span>
+              ${weightSelectHtml}
+            </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-black text-emerald-400">${formatIQD(p.totalIqd)}</span>
@@ -2543,6 +2658,10 @@ function closeStorefrontView() {
     __openedFromPublicMarketplace = false;
     publicStorefrontMode = false;
     __activePublicStorePrices = null;
+    if (__savedAuthTenantDbBackup) {
+      try { tenantDb = JSON.parse(__savedAuthTenantDbBackup); } catch (_) {}
+      __savedAuthTenantDbBackup = null;
+    }
   }
   document.getElementById('storefront-modal')?.classList.add('hidden');
 }
@@ -2633,6 +2752,28 @@ function renderStorefrontItems() {
   }).join('');
 }
 
+
+function selectStorefrontItemWeight(idx, weightVal, baseW) {
+  const item = tenantDb.inventory[idx];
+  if (!item) return;
+  const p = computePiecePricing({ ...item, weight: weightVal, qty: 1 });
+  const m = computeItemUsdAndDelta(item, p);
+  const baseP = computePiecePricing({ ...item, weight: baseW, qty: 1 });
+  const diffIqd = Math.round(p.totalIqd - baseP.totalIqd);
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
+  const diffUsd = ((diffIqd / usdRate) * 100).toFixed(2);
+  if (document.getElementById('sf-spec-weight')) document.getElementById('sf-spec-weight').textContent = `${Number(weightVal).toFixed(2)} غ`;
+  if (document.getElementById('sf-spec-iqd')) document.getElementById('sf-spec-iqd').textContent = formatIQD(m.totalIqd);
+  if (document.getElementById('sf-spec-usd')) document.getElementById('sf-spec-usd').textContent = `$${m.totalUsd.toLocaleString('en-US')}`;
+  const diffEl = document.getElementById('sf-spec-diff');
+  if (diffEl) {
+    diffEl.textContent = diffIqd > 0
+      ? `فرق السعر عن أقل وزن: +${diffIqd.toLocaleString()} د.ع (+$${diffUsd})`
+      : 'أقل وزن متوفر لهذه القطعة';
+  }
+}
+window.selectStorefrontItemWeight = selectStorefrontItemWeight;
+
 function openStorefrontItemDetails(idx) {
   const item = tenantDb.inventory[idx];
   if (!item) return;
@@ -2667,13 +2808,37 @@ function openStorefrontItemDetails(idx) {
   }
   const specs = document.getElementById('sf-modal-specs');
   if (specs) {
-    const m = computeItemUsdAndDelta(item, p);
+    const units = getAvailableItemUnits(item);
+    const weightsList = [...new Set(units.map((u) => Number(u.weight)))].sort((a, b) => a - b);
+    const baseW = weightsList.length ? weightsList[0] : (Number(item.weight) || 0);
+    const basePricing = computePiecePricing({ ...item, weight: baseW, qty: 1 });
+    const activeW = baseW;
+    const activeP = computePiecePricing({ ...item, weight: activeW, qty: 1 });
+    const m = computeItemUsdAndDelta(item, activeP);
+    const weightPillsHtml = weightsList.length > 1
+      ? `<div class="col-span-full border-t border-slate-800 pt-2.5 space-y-1.5">
+          <span class="text-[11px] text-amber-300 font-bold block">الأوزان المتوفرة لهذه القطعة (اضغط لمعرفة السعر والفرق):</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${weightsList.map((wVal) => {
+              const wp = computePiecePricing({ ...item, weight: wVal, qty: 1 });
+              const diffIqd = Math.round(wp.totalIqd - basePricing.totalIqd);
+              return `<button type="button" onclick="selectStorefrontItemWeight(${idx}, ${wVal}, ${baseW})" class="bg-cardbg hover:border-gold border ${wVal === activeW ? 'border-gold text-gold' : 'border-slate-700 text-slate-200'} px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition">
+                ${wVal.toFixed(2)} غ ${diffIqd > 0 ? `<span class="text-emerald-300 text-[10px]">(+${diffIqd.toLocaleString()} د.ع)</span>` : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`
+      : '';
     specs.innerHTML = `
       <div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(item.karat || '21')}K</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">الوزن</span><strong class="text-white">${item.weight} غ</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">السعر بالدينار</span><strong class="text-emerald-400">${formatIQD(m.totalIqd)}</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">السعر بالدولار</span><strong class="text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
-      <div class="col-span-full pt-1"><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
+      <div><span class="text-slate-400 block text-[10px]">الوزن المختار</span><strong id="sf-spec-weight" class="text-white">${activeW.toFixed(2)} غ</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">السعر بالدينار</span><strong id="sf-spec-iqd" class="text-emerald-400">${formatIQD(m.totalIqd)}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">السعر بالدولار</span><strong id="sf-spec-usd" class="text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
+      <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
+        <div id="sf-spec-diff" class="text-[11px] text-amber-300 font-bold"></div>
+      </div>
+      ${weightPillsHtml}
     `;
   }
   if (document.getElementById('sf-modal-notes')) document.getElementById('sf-modal-notes').textContent = item.notes || 'لا توجد ملاحظات إضافية.';
@@ -3277,6 +3442,7 @@ function savePrices() {
 
 let __activePublicStorePrices = null;
 let __openedFromPublicMarketplace = false;
+let __savedAuthTenantDbBackup = null;
 
 function setCalcPriceMode(mode) {
   const m = mode === 'usd' ? 'usd' : 'iqd';
@@ -4160,7 +4326,7 @@ function renderAll() {
   const studioBar = document.getElementById('pos-studio-barcode-bar');
   if (markBar) markBar.classList.toggle('hidden', isStudio);
   if (studioBar) studioBar.classList.toggle('hidden', !isStudio);
-  document.getElementById('btn-tab-studio3d')?.classList.toggle('hidden', !isStudio);
+  document.getElementById('btn-tab-studio3d')?.classList.toggle('hidden', !isStudio || isTrader);
   const scToggleBtn = document.getElementById('btn-pos-toggle-scrap-exchange');
   if (scToggleBtn) {
     scToggleBtn.classList.toggle('hidden', !isStudio);
@@ -4644,6 +4810,9 @@ async function openPublicJewelerStorefront(code) {
   if (!clean) return;
   const store = __pubMarketCache.find((s) => String(s?.code || '').trim().toUpperCase() === clean);
   if (!store) return;
+  if (isAuthenticatedUser && tenantDb && !__savedAuthTenantDbBackup) {
+    try { __savedAuthTenantDbBackup = JSON.stringify(tenantDb); } catch (_) { __savedAuthTenantDbBackup = null; }
+  }
   __activePublicStorePrices = store.prices || DEFAULT_PRICES;
   const mqCalcInp = document.getElementById('calc-mithqal-price');
   if (mqCalcInp) mqCalcInp.dataset.manual = '0';
@@ -5103,17 +5272,28 @@ function renderScrapCart() {
   box.classList.remove('hidden');
   const sumW = scrapCart.reduce((a, c) => a + (Number(c.weight) || 0), 0);
   const sumP = scrapCart.reduce((a, c) => a + (Number(c.totalIqd) || 0), 0);
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
+  const sumUsd = ((sumP / usdRate) * 100).toFixed(2);
   box.innerHTML = `
-    <div class="flex justify-between items-center font-black text-gold border-b border-slate-800 pb-2">
+    <div class="flex flex-wrap justify-between items-center gap-2 font-black text-gold border-b border-slate-800 pb-2">
       <span>قطع الكسر المضافة (${scrapCart.length} قطعة • ${sumW.toFixed(2)} غ)</span>
-      <span class="text-emerald-400">${formatIQD(sumP)}</span>
+      <span class="text-emerald-400">${formatIQD(sumP)} <span class="text-cyan-300 text-[11px]">($${sumUsd})</span></span>
     </div>
-    ${scrapCart.map((c, i) => `
+    ${scrapCart.map((c, i) => {
+      const itemUsd = (((Number(c.totalIqd) || 0) / usdRate) * 100).toFixed(2);
+      return `
       <div class="flex items-center justify-between gap-2 bg-cardbg px-3 py-2 rounded-xl border border-slate-800">
-        <span>عيار <strong>${escapeHtml(c.karat)}K</strong> • ${Number(c.weight).toFixed(2)} غ • ${formatIQD(c.totalIqd)}</span>
+        <span class="flex flex-wrap items-center gap-1.5">
+          <span>العيار: <strong class="text-gold" dir="ltr">${escapeHtml(c.karat)}K</strong></span>
+          <span class="text-slate-600">|</span>
+          <span>الوزن: <strong class="text-white">${Number(c.weight).toFixed(2)} غ</strong></span>
+          <span class="text-slate-600">|</span>
+          <strong class="text-emerald-300">${formatIQD(c.totalIqd)}</strong>
+          <strong class="text-cyan-300" dir="ltr">($${itemUsd})</strong>
+        </span>
         <button type="button" onclick="removePieceFromScrapCart(${i})" class="text-rose-400 font-black px-2 cursor-pointer">✕</button>
-      </div>
-    `).join('')}
+      </div>`;
+    }).join('')}
   `;
 }
 
