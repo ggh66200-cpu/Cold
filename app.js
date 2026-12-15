@@ -828,8 +828,8 @@ function switchTab(tabName) {
 function switchWorkspacePlanMode(mode) {
   const targetMode = mode === 'studio' ? 'studio' : (mode === 'aidel' ? 'aidel' : (mode === 'trader' ? 'trader' : (mode === 'pro' ? 'pro' : 'mark')));
   const effPlan = targetMode === 'studio' ? 'studio' : 'mark';
-  if (!tenantDb.meta.canSwitch && effPlan !== tenantDb.meta.plan && targetMode !== tenantDb.meta.plan) {
-    showToast('تبديل الباقة مقفل لهذا الحساب من الإدارة', 'warning');
+  if (!tenantDb.meta.canSwitch && targetMode !== (tenantDb.meta.plan || 'mark')) {
+    showToast('غير مسموح بالتبديل: هذه الباقة غير مفعلة لحسابك من الإدارة', 'error');
     return;
   }
   tenantDb.meta.activeMode = targetMode;
@@ -2533,6 +2533,7 @@ function openStorefrontView() {
   const shareDisplay = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
   if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareDisplay;
   renderStorefrontItems();
+  modal.style.zIndex = '305';
   modal.classList.remove('hidden');
 }
 
@@ -2699,6 +2700,7 @@ function openStorefrontItemDetails(idx) {
       waLinkEl.classList.add('hidden');
     }
   }
+  modal.style.zIndex = '350';
   modal.classList.remove('hidden');
 }
 
@@ -4023,13 +4025,26 @@ function cycleSystemLanguage() {
 }
 
 function installPWA() {
-  if (deferredPwaPrompt) {
-    deferredPwaPrompt.prompt();
-    deferredPwaPrompt.userChoice.finally(() => { deferredPwaPrompt = null; });
+  const promptEvt = deferredPwaPrompt || window.__aramkyInstallPrompt;
+  if (promptEvt && typeof promptEvt.prompt === 'function') {
+    promptEvt.prompt();
+    if (promptEvt.userChoice && typeof promptEvt.userChoice.finally === 'function') {
+      promptEvt.userChoice.finally(() => {
+        deferredPwaPrompt = null;
+        window.__aramkyInstallPrompt = null;
+      });
+    }
   } else {
-    showToast('يمكنك تثبيت التطبيق من قائمة المتصفح (إضافة إلى الشاشة الرئيسية)', 'info');
+    const guide = document.getElementById('pwa-install-guide-modal');
+    if (guide) {
+      guide.style.zIndex = '999';
+      guide.classList.remove('hidden');
+    } else {
+      showToast('لتثبيت التطبيق: اضغط على قائمة المتصفح (⋮) واختر إضافة إلى الشاشة الرئيسية', 'info');
+    }
   }
 }
+window.installPWA = installPWA;
 
 async function refreshAppAndClearCache() {
   try {
@@ -4627,7 +4642,7 @@ window.openFullImageZoom = openFullImageZoom;
 async function openPublicJewelerStorefront(code) {
   const clean = String(code || '').trim().toUpperCase();
   if (!clean) return;
-  const store = __pubMarketCache.find((s) => s.code === clean);
+  const store = __pubMarketCache.find((s) => String(s?.code || '').trim().toUpperCase() === clean);
   if (!store) return;
   __activePublicStorePrices = store.prices || DEFAULT_PRICES;
   const mqCalcInp = document.getElementById('calc-mithqal-price');
