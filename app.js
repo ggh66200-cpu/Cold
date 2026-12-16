@@ -2802,15 +2802,41 @@ function renderStorefrontItems() {
   }
 
   grid.innerHTML = items.map(({ item, idx }) => {
-    const p = computePiecePricing({ ...item, qty: 1 });
+    const units = getAvailableItemUnits(item);
+    const weightGroupsMap = new Map();
+    units.forEach((u) => {
+      const wKey = Number(u.weight || item.weight || 0).toFixed(2);
+      weightGroupsMap.set(wKey, (weightGroupsMap.get(wKey) || 0) + 1);
+    });
+    const weightGroups = Array.from(weightGroupsMap.entries())
+      .map(([wStr, cnt]) => ({ w: Number(wStr), cnt }))
+      .sort((a, b) => a.w - b.w);
+    const baseWeight = weightGroups.length ? weightGroups[0].w : (Number(item.weight) || 0);
+    const p = computePiecePricing({ ...item, weight: baseWeight, qty: 1 });
     const m = computeItemUsdAndDelta(item, p);
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
-    const qtyRem = Number(item.qty) || 0;
+    const qtyRem = units.length || Number(item.qty) || 0;
     const stockPill = qtyRem > 0
       ? `<span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">المتوفر: ${qtyRem} قطعة</span>`
       : `<span class="bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">نفذت الكمية</span>`;
     const badge3d = (item.model_3d_url || getEffectivePlanMode() === 'studio')
       ? '<span class="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">3D</span>'
+      : '';
+    const smartWeightsBtn = (weightGroups.length > 1 || qtyRem > 1)
+      ? `<button type="button" onclick="event.stopPropagation(); toggleStorefrontCardWeights(${idx})" class="w-full bg-amber-500/10 hover:bg-amber-500/20 border border-gold/40 text-amber-200 text-[11px] font-black py-1.5 px-2.5 rounded-xl flex items-center justify-between cursor-pointer transition">
+          <span><i class="fa-solid fa-scale-balanced text-gold"></i> الأوزان المتوفرة (${weightGroups.length}) وأسعارها</span>
+          <i id="sf-card-weights-icon-${idx}" class="fa-solid fa-chevron-down text-[10px]"></i>
+        </button>
+        <div id="sf-card-weights-${idx}" onclick="event.stopPropagation()" class="hidden bg-[#060912] border border-gold/30 rounded-xl p-2 space-y-1 text-[10px]">
+          ${weightGroups.map((g) => {
+            const gp = computePiecePricing({ ...item, weight: g.w, qty: 1 });
+            const gm = computeItemUsdAndDelta(item, gp);
+            return `<div class="flex items-center justify-between gap-1.5 bg-cardbg/80 px-2 py-1 rounded-lg border border-slate-800">
+              <span class="text-gold font-black">${g.w.toFixed(2)} غ <small class="text-emerald-300 font-bold">(متوفر ${g.cnt})</small></span>
+              <span class="text-slate-100 font-mono font-bold">${formatIQD(gm.totalIqd)} • $${gm.totalUsd}</span>
+            </div>`;
+          }).join('')}
+        </div>`
       : '';
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
@@ -2820,11 +2846,12 @@ function renderStorefrontItems() {
           <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
         </div>
         <div class="flex items-center justify-between gap-2 text-xs bg-[#080C16] border border-slate-800 rounded-xl px-2.5 py-1.5">
-          <span class="text-slate-200 font-bold">${item.weight} غرام</span>
+          <span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}</span>
           ${stockPill}
         </div>
+        ${smartWeightsBtn}
         <div class="flex items-center justify-between text-xs px-0.5">
-          <span class="text-slate-400 text-[11px]">السعر التقديري:</span>
+          <span class="text-slate-400 text-[11px]">${weightGroups.length > 1 ? 'يبدأ من:' : 'السعر التقديري:'}</span>
           <span class="font-black text-emerald-400">${formatIQD(m.totalIqd)}</span>
         </div>
         <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
@@ -4300,6 +4327,12 @@ function installPWA() {
   }
 }
 window.installPWA = installPWA;
+window.installAramkyPwa = installPWA;
+(function ensurePwaBtnVisible() {
+  const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const btn = document.getElementById('pwa-install-btn');
+  if (btn) btn.classList.toggle('hidden', isStandalone);
+})();
 
 async function refreshAppAndClearCache() {
   try {
@@ -4497,6 +4530,8 @@ window.updateCustomerDisplayScreen = updateCustomerDisplayScreen;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPwaPrompt = e;
+  window.__aramkyInstallPrompt = e;
+  document.getElementById('pwa-install-btn')?.classList.remove('hidden');
 });
 
 window.addEventListener('wheel', (e) => {
@@ -4736,13 +4771,41 @@ function openFullImageZoom(src) {
 let __pubMarketCache = [];
 let __pubSelectedJeweler = 'ALL';
 
-async function openPublicMarketplace() {
-  const modal = document.getElementById('public-marketplace-modal');
-  const statusEl = document.getElementById('pub-mkt-status');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  if (statusEl) statusEl.textContent = 'جاري تحميل المعارض والقطع...';
+function hydratePublicMarketFromLocal() {
+  if (__pubMarketCache && __pubMarketCache.length) return __pubMarketCache;
+  try {
+    const cachedRaw = localStorage.getItem('aramky_public_market_cache');
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (Array.isArray(parsed) && parsed.length) {
+        __pubMarketCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (_) {}
+  const localStores = [];
+  try {
+    const subs = typeof CORE?.getSubscribersMaster === 'function' ? CORE.getSubscribersMaster() : [];
+    (subs || []).slice(0, 30).forEach((sub) => {
+      const code = String(sub.code || sub.tenant_code || '').trim().toUpperCase();
+      if (!code) return;
+      try {
+        const raw = localStorage.getItem('aramky_tenant_' + code);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.inventory)) {
+          const storeName = data.storeSettings?.name || sub.storeName || code;
+          const published = data.inventory.filter((it) => it && it.publish !== false);
+          localStores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', storeSettings: data.storeSettings || null, prices: data.prices || DEFAULT_PRICES, items: published });
+        }
+      } catch (_) {}
+    });
+  } catch (_) {}
+  if (localStores.length) __pubMarketCache = localStores;
+  return __pubMarketCache;
+}
 
+async function refreshPublicMarketplaceInBackground(shouldRender) {
   try {
     if (typeof CORE?.hydrateCloudConfigFromServer === 'function') {
       await CORE.hydrateCloudConfigFromServer();
@@ -4752,10 +4815,12 @@ async function openPublicMarketplace() {
       const cloudSubs = await CORE.pullSubscribersFromSupabase().catch(() => null);
       if (Array.isArray(cloudSubs) && cloudSubs.length) subs = cloudSubs;
     }
-    const stores = [];
-    for (const sub of (subs || []).slice(0, 30)) {
-      const code = String(sub.code || sub.tenant_code || '').trim().toUpperCase();
-      if (!code) continue;
+    const targetSubs = (subs || []).slice(0, 30).map((sub) => ({
+      sub,
+      code: String(sub.code || sub.tenant_code || '').trim().toUpperCase()
+    })).filter((x) => x.code);
+
+    const results = await Promise.allSettled(targetSubs.map(async ({ sub, code }) => {
       let data = null;
       if (typeof CORE?.pullTenantFromSupabase === 'function' && navigator.onLine) {
         try { data = await CORE.pullTenantFromSupabase(code); } catch (_) {}
@@ -4769,16 +4834,39 @@ async function openPublicMarketplace() {
       if (data && Array.isArray(data.inventory)) {
         const storeName = data.storeSettings?.name || sub.storeName || code;
         const published = data.inventory.filter((it) => it && it.publish !== false);
-        stores.push({ code, storeName, phone: data.storeSettings?.phone || sub.phone || '', storeSettings: data.storeSettings || null, prices: data.prices || DEFAULT_PRICES, items: published });
+        return { code, storeName, phone: data.storeSettings?.phone || sub.phone || '', storeSettings: data.storeSettings || null, prices: data.prices || DEFAULT_PRICES, items: published };
       }
+      return null;
+    }));
+    const stores = results.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value);
+    if (stores.length) {
+      __pubMarketCache = stores;
+      try { localStorage.setItem('aramky_public_market_cache', JSON.stringify(stores)); } catch (_) {}
+      if (shouldRender) renderPublicMarketplace();
     }
-    __pubMarketCache = stores;
+  } catch (_) {}
+}
+
+async function openPublicMarketplace() {
+  const modal = document.getElementById('public-marketplace-modal');
+  const statusEl = document.getElementById('pub-mkt-status');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  hydratePublicMarketFromLocal();
+  if (__pubMarketCache.length) {
     __pubSelectedJeweler = 'ALL';
     renderPublicMarketplace();
-  } catch (e) {
-    if (statusEl) statusEl.textContent = 'تعذر تحميل المعارض حالياً، تأكد من الاتصال بالإنترنت.';
+    refreshPublicMarketplaceInBackground(true);
+    return;
+  }
+  if (statusEl) statusEl.textContent = 'جاري تحميل المعارض والقطع...';
+  await refreshPublicMarketplaceInBackground(true);
+  if (!__pubMarketCache.length && statusEl) {
+    statusEl.textContent = 'لا توجد معارض منشورة حالياً أو تأكد من الاتصال بالإنترنت.';
   }
 }
+
+setTimeout(() => { refreshPublicMarketplaceInBackground(false); }, 600);
 
 function closePublicMarketplace() {
   document.getElementById('public-marketplace-modal')?.classList.add('hidden');
@@ -5608,10 +5696,14 @@ function renderTraderVaultSummary() {
   const gEl = document.getElementById('trd-vault-gold-total');
   const pillsEl = document.getElementById('trd-vault-karat-pills');
   const uEl = document.getElementById('trd-vault-usd');
+  const iEl = document.getElementById('trd-vault-iqd');
+  const eEl = document.getElementById('trd-vault-electronic');
   const byK = (tenantDb?.vault?.traderGoldByKarat) || {};
   const totalG = Number(tenantDb?.vault?.traderGoldTotal || Object.values(byK).reduce((a, b) => a + (Number(b) || 0), 0)) || 0;
   if (gEl) gEl.textContent = `${totalG.toFixed(2)} غ`;
   if (uEl) uEl.textContent = `$${(Number(tenantDb?.vault?.usd) || 0).toFixed(2)}`;
+  if (iEl) iEl.textContent = formatIQD(Number(tenantDb?.vault?.iqd) || 0);
+  if (eEl) eEl.textContent = formatIQD(Number(tenantDb?.vault?.electronic) || 0);
   renderTraderPricesStrip();
   if (pillsEl) {
     const entries = Object.entries(byK).filter(([, v]) => Math.abs(Number(v) || 0) > 0.001);
@@ -5776,7 +5868,7 @@ function updateTraderInvoicePreview() {
     const eqUsd = eqIqd / (usdRate / 100);
     cashEqEl.textContent = `قيمته نقداً لو أراد سداده فلوس: ${formatIQD(eqIqd)} ($${eqUsd.toFixed(2)})`;
   }
-  return { tgtK, recvK, payMode, saleW, feeG, recvW, recvEquivW, grossFeeUsd, discountUsd, totalFeeUsd, recvUsd, netGold, netUsd };
+  return { tgtK, recvK, payMode, currMode, payMethod, saleW, feeG, recvW, recvEquivW, grossFeeUsd, discountUsd, totalFeeUsd, recvUsd, netGold, netUsd, netIqd };
 }
 
 let lastSavedTraderInvoice = null;
@@ -5849,22 +5941,52 @@ function completeTraderWholesaleInvoice() {
     tenantDb.vault.traderGoldByKarat[rKey] = Number(((Number(tenantDb.vault.traderGoldByKarat[rKey]) || 0) + calc.recvW).toFixed(3));
   }
   tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
-  if (calc.payMode === 'debt' && calc.netUsd > 0) {
-    upsertDebtMovementRecord(jName, jPhone, calc.netUsd, 'يطلبهم دولار زيادة (+)', `أجرة جملة ${desc}`);
+  const debtCurrPref = document.getElementById('trd-debt-currency')?.value || 'auto';
+  const iqdPerDollar = usdRate / 100;
+  if (calc.payMode === 'debt') {
+    if (debtCurrPref === 'gold_only') {
+      const p = tenantDb?.prices || DEFAULT_PRICES;
+      const mithqal = Number(p[`m${calc.tgtK}`] || DEFAULT_PRICES[`m${calc.tgtK}`] || DEFAULT_PRICES.m21) || 1;
+      const gramIqd = Math.max(1, mithqal / 5);
+      const extraGoldFromFee = calc.netUsd > 0 ? Number(((calc.netUsd * iqdPerDollar) / gramIqd).toFixed(3)) : 0;
+      const totalGoldDebt = Number((calc.netGold + extraGoldFromFee).toFixed(3));
+      if (totalGoldDebt > 0) {
+        upsertDebtMovementRecord(jName, jPhone, totalGoldDebt, 'يطلبهم ذهب زيادة (+)', `جملة (ذهب شامل الأجرة) ${desc}`, { karat: String(calc.tgtK), pieces: desc });
+      }
+    } else if (debtCurrPref === 'iqd') {
+      const iqdDue = Math.round(calc.netUsd * iqdPerDollar);
+      if (iqdDue > 0) {
+        upsertDebtMovementRecord(jName, jPhone, iqdDue, 'يطلبهم أموال زيادة (+)', `أجرة جملة ${desc}`);
+      }
+    } else if (debtCurrPref === 'usd') {
+      if (calc.netUsd > 0) {
+        upsertDebtMovementRecord(jName, jPhone, calc.netUsd, 'يطلبهم دولار زيادة (+)', `أجرة جملة ${desc}`);
+      }
+    } else {
+      if (calc.netUsd > 0) {
+        if (calc.currMode === 'iqd') {
+          upsertDebtMovementRecord(jName, jPhone, Math.round(calc.netUsd * iqdPerDollar), 'يطلبهم أموال زيادة (+)', `أجرة جملة ${desc}`);
+        } else {
+          upsertDebtMovementRecord(jName, jPhone, calc.netUsd, 'يطلبهم دولار زيادة (+)', `أجرة جملة ${desc}`);
+        }
+      }
+    }
   }
   const paidFeeUsd = calc.payMode === 'cash' ? calc.totalFeeUsd : calc.recvUsd;
+  const paidFeeIqd = Math.round(paidFeeUsd * iqdPerDollar);
   const trdCode = getNextSequentialDocCode('TRD');
-  const totalIqd = Math.round(calc.totalFeeUsd * (usdRate / 100));
+  const totalIqd = Math.round(calc.totalFeeUsd * iqdPerDollar);
+  const methodTxt = calc.payMethod === 'electronic' ? 'محفظة إلكترونية' : (calc.currMode === 'iqd' ? 'كاش دينار' : 'كاش دولار');
   tenantDb.logs.unshift({
     id: trdCode,
     date: new Date().toISOString(),
     type: 'فاتورة جملة',
     customer: jName,
     phone: jPhone,
-    details: `${desc} • ${calc.payMode === 'cash' ? 'نقداً' : 'آجل'} • ذمة ذهب ${calc.tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: $${calc.netUsd.toFixed(2)}`,
+    details: `${desc} • ${calc.payMode === 'cash' ? 'نقداً' : 'آجل'} (${methodTxt}) • ذمة ذهب ${calc.tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: ${calc.currMode === 'iqd' ? formatIQD(calc.netIqd) : '$' + calc.netUsd.toFixed(2)}`,
     totalIqd,
     makingProfit: totalIqd,
-    items: [{ name: `${desc} (${calc.tgtK}K)`, karat: String(calc.tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * (usdRate / 100)), makingProfit: totalIqd, totalIqd }]
+    items: [{ name: `${desc} (${calc.tgtK}K)`, karat: String(calc.tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * iqdPerDollar), makingProfit: totalIqd, totalIqd }]
   });
   lastSavedTraderInvoice = {
     id: trdCode,
@@ -5873,6 +5995,8 @@ function completeTraderWholesaleInvoice() {
     phone: jPhone,
     desc,
     payMode: calc.payMode,
+    currMode: calc.currMode,
+    payMethod: calc.payMethod,
     karat: String(calc.tgtK),
     recvKarat: String(calc.recvK),
     saleW: calc.saleW,
@@ -5883,9 +6007,19 @@ function completeTraderWholesaleInvoice() {
     discountUsd: calc.discountUsd,
     totalFeeUsd: calc.totalFeeUsd,
     recvUsd: paidFeeUsd,
-    netUsd: calc.netUsd
+    recvIqd: paidFeeIqd,
+    netUsd: calc.netUsd,
+    netIqd: calc.netIqd
   };
-  tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) + paidFeeUsd;
+  if (paidFeeUsd > 0) {
+    if (calc.payMethod === 'electronic') {
+      tenantDb.vault.electronic = (Number(tenantDb.vault.electronic) || 0) + paidFeeIqd;
+    } else if (calc.currMode === 'iqd') {
+      tenantDb.vault.iqd = (Number(tenantDb.vault.iqd) || 0) + paidFeeIqd;
+    } else {
+      tenantDb.vault.usd = Number(((Number(tenantDb.vault.usd) || 0) + paidFeeUsd).toFixed(2));
+    }
+  }
   saveTenantDb(true);
   renderAll();
   ['trd-item-desc', 'trd-sale-weight21', 'trd-recv-gold21', 'trd-fee-discount', 'trd-recv-usd'].forEach((id) => {
@@ -5926,3 +6060,78 @@ function switchAramkyAboutTab(tab) {
     }
   }
 }
+
+
+function toggleStorefrontCardWeights(idx) {
+  const box = document.getElementById(`sf-card-weights-${idx}`);
+  const icon = document.getElementById(`sf-card-weights-icon-${idx}`);
+  if (!box) return;
+  const isHidden = box.classList.toggle('hidden');
+  if (icon) icon.className = isHidden ? 'fa-solid fa-chevron-down text-[10px]' : 'fa-solid fa-chevron-up text-[10px]';
+}
+window.toggleStorefrontCardWeights = toggleStorefrontCardWeights;
+
+function setTraderDebtCurrency(mode) {
+  const allowed = ['auto', 'gold_only', 'usd', 'iqd'];
+  const m = allowed.includes(mode) ? mode : 'auto';
+  const inp = document.getElementById('trd-debt-currency');
+  if (inp) inp.value = m;
+  const map = {
+    auto: 'btn-trd-dcurr-auto',
+    gold_only: 'btn-trd-dcurr-gold',
+    usd: 'btn-trd-dcurr-usd',
+    iqd: 'btn-trd-dcurr-iqd'
+  };
+  Object.entries(map).forEach(([k, id]) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    if (k === m) {
+      b.className = 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow';
+    } else {
+      b.className = 'bg-darkbg border border-slate-700 text-slate-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+    }
+  });
+}
+window.setTraderDebtCurrency = setTraderDebtCurrency;
+
+function setPosCategoryMode(mode) {
+  const m = mode === 'jewelry' ? 'jewelry' : 'gold';
+  const inp = document.getElementById('pos-category-mode');
+  if (inp) inp.value = m;
+  const bG = document.getElementById('btn-pos-cat-gold');
+  const bJ = document.getElementById('btn-pos-cat-jewelry');
+  if (bG) bG.className = m === 'gold' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer' : 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  if (bJ) bJ.className = m === 'jewelry' ? 'bg-sky-400 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer' : 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  const scanInp = document.getElementById('mark-manual-barcode-input') || document.getElementById('pos-barcode-scan-input');
+  if (scanInp) {
+    scanInp.placeholder = m === 'jewelry'
+      ? 'اكتب باركود قطعة الألماس أو المجوهرات...'
+      : 'اكتب باركود القطعة يدوياً...';
+  }
+}
+window.setPosCategoryMode = setPosCategoryMode;
+
+function setScrapCategoryMode(mode) {
+  const m = mode === 'jewelry' ? 'jewelry' : 'gold';
+  const inp = document.getElementById('scrap-category-mode');
+  if (inp) inp.value = m;
+  const bG = document.getElementById('btn-scrap-cat-gold');
+  const bJ = document.getElementById('btn-scrap-cat-jewelry');
+  if (bG) bG.className = m === 'gold' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer' : 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  if (bJ) bJ.className = m === 'jewelry' ? 'bg-sky-400 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer' : 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  const jFields = document.getElementById('scrap-jewelry-fields');
+  if (jFields) jFields.classList.toggle('hidden', m !== 'jewelry');
+}
+window.setScrapCategoryMode = setScrapCategoryMode;
+
+function setInvQuickCategory(cat) {
+  const isJewelry = cat !== 'gold';
+  const sel = document.getElementById('inv-category');
+  if (sel) sel.value = isJewelry ? (cat === 'diamond' || cat === 'luxury_jewelry' ? cat : 'gold_diamond') : 'gold';
+  const bG = document.getElementById('btn-inv-quick-gold');
+  const bJ = document.getElementById('btn-inv-quick-jewelry');
+  if (bG) bG.className = !isJewelry ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-lg cursor-pointer' : 'text-amber-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer';
+  if (bJ) bJ.className = isJewelry ? 'bg-sky-400 text-darkbg font-black px-3 py-1.5 rounded-lg cursor-pointer' : 'text-sky-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer';
+  if (typeof toggleInvDiamondFields === 'function') toggleInvDiamondFields();
+}
+window.setInvQuickCategory = setInvQuickCategory;
