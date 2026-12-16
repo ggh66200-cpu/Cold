@@ -4581,6 +4581,13 @@ window.installAramkyPwa = installPWA;
 })();
 
 async function refreshAppAndClearCache() {
+  if (!navigator.onLine) {
+    if (typeof showToast === 'function') {
+      showToast('أنت بدون إنترنت حالياً — النظام مستمر بالعمل أوفلاين على النسخة المحفوظة', 'warning');
+    }
+    if (typeof renderAll === 'function') renderAll();
+    return;
+  }
   try {
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
