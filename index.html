@@ -1338,16 +1338,16 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <button type="button" id="btn-fixed-scale-mode" onclick="toggleFixedScaleMode()" class="bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-sliders"></i> <span id="fixed-scale-label">قالب ثابت</span></button>
     <button type="button" id="btn-aramky-windows-mode" onclick="toggleAramkyWindowsMode()" class="bg-amber-500/15 border border-gold/50 text-amber-200 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer"><i class="fa-solid fa-desktop"></i> <span id="aramky-windows-mode-label">أرامكي ويندوز</span></button>
     <button type="button" id="header-customer-mode-btn" onclick="openPublicMarketplace()" class="bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-magnifying-glass"></i> <span>وضع الزبون</span></button>
-    <div id="unified-plan-switcher-box" class="flex items-center gap-1.5 bg-darkbg border border-gold/50 rounded-xl px-2.5 py-1.5 shadow text-xs">
-      <i class="fa-solid fa-crown text-gold text-[11px] shrink-0"></i>
-      <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-[11px] outline-none cursor-pointer">
-        <option value="mark" class="bg-darkbg text-white">باقة Mark</option>
-        <option value="aidel" class="bg-darkbg text-white">باقة ايدل</option>
-        <option value="trader" class="bg-darkbg text-white">باقة تاجر جملة</option>
-        <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (ألماس ومجوهرات)</option>
-        <option value="trader_elite" class="bg-darkbg text-white">👑 تاجر نخبة</option>
-        <option value="pro" class="bg-darkbg text-white">ARAMKY PRO</option>
-        <option value="studio" class="bg-darkbg text-white">وضع Studio 3D</option>
+    <div id="unified-plan-switcher-box" class="flex items-center gap-2 bg-gradient-to-l from-[#1c1404] via-[#0B101D] to-[#0B101D] border-2 border-gold/70 rounded-2xl px-3 py-1.5 shadow-lg text-xs">
+      <span class="w-6 h-6 rounded-full gold-gradient flex items-center justify-center text-darkbg text-[10px] shrink-0 shadow"><i class="fa-solid fa-crown"></i></span>
+      <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-xs outline-none cursor-pointer">
+        <option value="mark" class="bg-darkbg text-white">⚜️ باقة Mark الفاخرة</option>
+        <option value="aidel" class="bg-darkbg text-white">🛡️ باقة ايدل (Aidel)</option>
+        <option value="trader" class="bg-darkbg text-white">⚖️ باقة تاجر الجملة</option>
+        <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (المجوهرات والألماس)</option>
+        <option value="trader_elite" class="bg-darkbg text-white">👑 باقة تاجر نخبة (الذهبية الشاملة)</option>
+        <option value="pro" class="bg-darkbg text-white">🌟 باقة ARAMKY PRO</option>
+        <option value="studio" class="bg-darkbg text-white">🧊 باقة Studio 3D</option>
       </select>
     </div>
     <button type="button" id="header-storefront-btn" onclick="openStorefrontView()" class="bg-gold/20 border border-gold/50 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-store"></i> <span id="i18n-storefront-label">المعرض</span></button>
@@ -1962,9 +1962,10 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <button type="button" onclick="addPieceToScrapCart()" class="bg-gold/20 border border-gold text-gold font-black px-4 py-2.5 rounded-xl text-xs hover:bg-gold/30 transition cursor-pointer"><i class="fa-solid fa-plus"></i> إضافة قطعة كسر أخرى لنفس الوصل</button>
           <button type="button" onclick="clearScrapCart()" class="bg-slate-800 text-slate-300 font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer">مسح القائمة</button>
         </div>
-        <div id="scrap-jewelry-fields" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#080d1a] border border-sky-400/35 rounded-2xl p-3 text-xs">
-          <input type="text" id="scrap-diamond-specs" placeholder="مواصفات الألماس / الحجر (قيراط، نقاوة، شهادة)..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
-          <input type="text" id="scrap-jewelry-notes" placeholder="ملاحظة فحص المجوهرات..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
+        <div id="scrap-jewelry-fields" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 bg-[#080d1a] border border-sky-400/35 rounded-2xl p-3 text-xs">
+          <input type="number" id="scrap-eval-price" oninput="updateScrapPreview()" placeholder="السعر المتفق عليه للقطعة (د.ع)..." class="bg-darkbg border border-emerald-500/50 rounded-xl p-2.5 text-emerald-300 font-black outline-none">
+          <input type="text" id="scrap-diamond-specs" placeholder="المواصفات (ماركة / رقم تسلسلي / قيراط / حجر)..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
+          <input type="text" id="scrap-jewelry-notes" placeholder="ملاحظة الفحص أو الملحقات (علبة، شهادة)..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
         </div>
         <div id="scrap-cart-list" class="hidden space-y-2 bg-darkbg p-3 rounded-2xl border border-gold/30 text-xs"></div>
         <div id="scrap-payment-warning" class="hidden bg-amber-950/50 border border-amber-500/50 text-amber-200 rounded-xl px-3 py-2 text-xs font-bold"></div>
@@ -2163,6 +2164,9 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="font-mono font-black text-rose-400">RET-xxxxxx</span><span class="block text-slate-400">إشعار إرجاع فاتورة</span></div>
           <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="font-mono font-black text-cyan-300">EXP-xxxxxx</span><span class="block text-slate-400">سند صرف مصروف</span></div>
           <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="font-mono font-black text-blue-300">STL / WAX</span><span class="block text-slate-400">مجسم 3D وشجرة الشمع</span></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-sky-400/35"><span class="font-mono font-black text-sky-300">DIA / JWL</span><span class="block text-slate-400">الألماس والمجوهرات</span></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-amber-400/35"><span class="font-mono font-black text-amber-300">RSR / GEM</span><span class="block text-slate-400">السبح والأحجار الكريمة</span></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-emerald-400/35"><span class="font-mono font-black text-emerald-300">WTC</span><span class="block text-slate-400">الساعات الفاخرة</span></div>
         </div>
       </div>
       <div class="system-card p-6 rounded-3xl border border-gold/40 shadow-xl space-y-4">
@@ -3192,10 +3196,12 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       </div>
       <div class="flex items-center justify-between gap-2 text-xs"><span id="sf-total-remaining-badge" class="bg-gold/15 text-gold border border-gold/40 px-3 py-1.5 rounded-xl font-black">المتوفر بالمعرض: 0 قطعة</span></div>
       <div class="flex flex-wrap gap-1.5 text-[11px]">
-        <button type="button" id="sf-cat-all" onclick="setStorefrontCategoryFilter('all')" class="bg-gold text-darkbg font-black px-3 py-1 rounded-xl cursor-pointer">الكل</button>
-        <button type="button" id="sf-cat-gold" onclick="setStorefrontCategoryFilter('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1 rounded-xl cursor-pointer">ذهب</button>
-        <button type="button" id="sf-cat-diamond" onclick="setStorefrontCategoryFilter('diamond')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1 rounded-xl cursor-pointer">💎 ألماس</button>
-        <button type="button" id="sf-cat-luxury" onclick="setStorefrontCategoryFilter('luxury_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1 rounded-xl cursor-pointer">✨ مجوهرات فاخرة</button>
+        <button type="button" id="sf-cat-all" onclick="setStorefrontCategoryFilter('all')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">الكل</button>
+        <button type="button" id="sf-cat-gold" onclick="setStorefrontCategoryFilter('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 الذهب</button>
+        <button type="button" id="sf-cat-diamond" onclick="setStorefrontCategoryFilter('diamond')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">💎 الألماس</button>
+        <button type="button" id="sf-cat-luxury" onclick="setStorefrontCategoryFilter('luxury_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">✨ مجوهرات فاخرة</button>
+        <button type="button" id="sf-cat-rosary" onclick="setStorefrontCategoryFilter('rosary_gem')" class="bg-darkbg text-amber-300 border border-amber-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
+        <button type="button" id="sf-cat-watch" onclick="setStorefrontCategoryFilter('luxury_watch')" class="bg-darkbg text-emerald-300 border border-emerald-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">⌚ الساعات الفاخرة</button>
       </div>
       <input type="text" id="sf-search-input" oninput="renderStorefrontItems()" placeholder="ابحث في قطع المعرض..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-2xl p-3 text-xs outline-none">
       <div id="sf-items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -3475,14 +3481,28 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       </div>
 
       <div id="about-panel-customer" class="hidden space-y-3 text-xs">
-        <div class="bg-[#0B101D] border border-emerald-500/40 rounded-2xl p-5 space-y-2">
-          <h3 class="text-lg font-black text-emerald-300"><i class="fa-solid fa-bag-shopping"></i> للزبائن — اشتري بثقة مع ARAMKY</h3>
-          <p class="text-slate-300">تقدر تتصفح معارض الصاغة المعتمدين وتتحقق من السعر العادل لأي قطعة قبل الشراء.</p>
-          <ul class="space-y-1.5 text-slate-200 list-disc pr-5 pt-2">
-            <li>استخدم <strong>حاسبة ARAMKY</strong> لمعرفة سعر الذهب الصافي وأجور الصياغة ومقارنتها مع السعر المعروض عليك.</li>
-            <li>تصفح القطع المتوفرة حسب العيار (24، 22، 21، 18، 9) وتواصل مع الصايغ مباشرة.</li>
-            <li>اطلب دائماً فاتورتك من نظام <strong>ARAMKY</strong> لضمان حقك بالوزن والعيار.</li>
-          </ul>
+        <div class="bg-gradient-to-l from-[#121006] via-[#0B101D] to-[#0B101D] border border-gold/45 rounded-2xl p-5 space-y-3">
+          <h3 class="text-lg font-black text-gold"><i class="fa-solid fa-gem"></i> للزبائن — اقتنِ الفخامة بثقة ويقين مع ARAMKY</h3>
+          <p class="text-slate-300 leading-relaxed">منصة <strong>ARAMKY</strong> تجمع لك أرقى معارض الذهب، الألماس، السبح والأحجار الكريمة، والساعات الفاخرة في مكان واحد بمواصفات موثقة وأسعار شفافة:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div class="bg-darkbg/90 border border-gold/30 rounded-xl p-3 space-y-1">
+              <strong class="text-gold block">🥇 الذهب والمصاغات (24K – 9K)</strong>
+              <span class="text-slate-300 block">تحقق فوري عبر حاسبة أرامكي من الوزن الصافي والأجور، مع عرض كل الأوزان المتوفرة للقطعة وأسعارها.</span>
+            </div>
+            <div class="bg-darkbg/90 border border-sky-400/35 rounded-xl p-3 space-y-1">
+              <strong class="text-sky-300 block">💎 الألماس والمجوهرات المعتمدة</strong>
+              <span class="text-slate-300 block">تسعير ثابت وواضح حسب القيراط (ct)، النقاوة، اللون، ورقم الشهادة المعتمدة (GIA / IGI).</span>
+            </div>
+            <div class="bg-darkbg/90 border border-amber-400/35 rounded-xl p-3 space-y-1">
+              <strong class="text-amber-300 block">📿 السبح والأحجار الكريمة</strong>
+              <span class="text-slate-300 block">توثيق كامل لنوع الحجر (كهرب، عقيق، فيروز...)، عدد الخرزات، المقاس (mm)، ونوع الطربوش.</span>
+            </div>
+            <div class="bg-darkbg/90 border border-emerald-400/35 rounded-xl p-3 space-y-1">
+              <strong class="text-emerald-300 block">⌚ الساعات والمقتنيات الفاخرة</strong>
+              <span class="text-slate-300 block">عرض الماركة والموديل، الرقم التسلسلي (Serial)، نوع الحركة، وحالة العلبة والأوراق الأصلية.</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-emerald-300 font-bold pt-1"><i class="fa-solid fa-shield-check"></i> اطلب دائماً فاتورتك الرقمية المختومة من نظام ARAMKY لضمان حقك الكامل عند البيع أو المراوسة.</p>
         </div>
       </div>
 
