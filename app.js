@@ -1867,6 +1867,7 @@ function openInvoiceModalWithData(model) {
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
 
   const displayItems = groupInvoiceItemsIfEnabled(model.items || []);
+  const allNonGoldInvoice = displayItems.length > 0 && displayItems.every((it) => isPurchase || getNonGoldItemMeta(it).isNonGoldRow || (it.priceMode === 'fixed' && !(Number(it.weight) > 0)));
   const rowsHtml = displayItems.map((it, i) => {
     const meta = getNonGoldItemMeta(it);
     const isNonGoldRow = isPurchase || meta.isNonGoldRow || (it.priceMode === 'fixed' && !(Number(it.weight) > 0));
@@ -1908,7 +1909,7 @@ function openInvoiceModalWithData(model) {
   }).join('');
 
   const customerLine = model.pieceOnly
-    ? `<span>نوع الفاتورة: <strong>${isPurchase ? 'شراء مقتنيات مباشر' : (isScrap ? 'شراء ذهب كسر مباشر' : 'مبيع قطعة مباشر')}</strong></span>`
+    ? `<span>${isPurchase || isScrap ? 'نوع الوصل' : 'نوع الفاتورة'}: <strong>${isPurchase ? 'شراء مقتنيات مباشر' : (isScrap ? 'شراء ذهب كسر مباشر' : 'مبيع قطعة مباشر')}</strong></span>`
     : `<span>العميل: <strong>${escapeHtml(model.customer || '-')}</strong>${model.phone ? ` &nbsp;|&nbsp; الهاتف: <span dir="ltr">${escapeHtml(model.phone)}</span>` : ''}</span>`;
 
   const copiesCount = Math.max(1, Number(model.copies) || 1);
@@ -1927,7 +1928,7 @@ function openInvoiceModalWithData(model) {
         </div>
         <div style="font-size:10px;margin-bottom:6px;">${customerLine}</div>
         <table style="width:100%;border-collapse:collapse;font-size:10px;">
-          <thead><tr style="background:#f1f5f9;border-top:1px solid #0f172a;border-bottom:1px solid #0f172a;"><th style="padding:4px 2px;text-align:right;">الصنف</th><th style="padding:4px 2px;">عيار</th><th style="padding:4px 2px;">وزن</th><th style="padding:4px 2px;text-align:left;">المبلغ</th></tr></thead>
+          <thead><tr style="background:#f1f5f9;border-top:1px solid #0f172a;border-bottom:1px solid #0f172a;"><th style="padding:4px 2px;text-align:right;">الصنف</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'التخصص' : 'عيار'}</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'التسعير' : 'وزن'}</th><th style="padding:4px 2px;text-align:left;">المبلغ</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
         <div style="margin-top:6px;padding-top:6px;border-top:2px solid #0f172a;display:flex;justify-content:space-between;font-size:13px;font-weight:900;">
@@ -1965,8 +1966,8 @@ function openInvoiceModalWithData(model) {
             <thead>
               <tr style="background:#0f172a;color:#f3e5ab;">
                 <th style="padding:8px 6px;text-align:right;">تفاصيل القطعة</th>
-                <th style="padding:8px 6px;text-align:center;">العيار</th>
-                <th style="padding:8px 6px;text-align:center;">الوزن</th>
+                <th style="padding:8px 6px;text-align:center;">${allNonGoldInvoice ? 'التخصص' : 'العيار'}</th>
+                <th style="padding:8px 6px;text-align:center;">${allNonGoldInvoice ? 'التسعير' : 'الوزن'}</th>
                 <th style="padding:8px 6px;text-align:left;">المبلغ (د.ع)</th>
               </tr>
             </thead>
