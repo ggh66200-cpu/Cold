@@ -25,6 +25,8 @@ ALLOWED_STATIC_FILES = {
     "manifest.json",
     "sitemap.xml",
     "robots.txt",
+    "privacy.html",
+    "capacitor.config.json",
 }
 
 SAFE_SHOWCASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,128}$")
@@ -104,6 +106,20 @@ def home():
 @app.route("/admin.html")
 def admin_page():
     return _serve_html_file("admin.html")
+
+
+@app.route("/privacy")
+@app.route("/privacy.html")
+def privacy_page():
+    return _serve_html_file("privacy.html")
+
+
+@app.route("/.well-known/assetlinks.json")
+def assetlinks_file():
+    wk_dir = os.path.join(BASE_DIR, ".well-known")
+    if not os.path.isfile(os.path.join(wk_dir, "assetlinks.json")):
+        abort(404)
+    return send_from_directory(wk_dir, "assetlinks.json", mimetype="application/json")
 
 
 @app.route("/favicon.ico")
