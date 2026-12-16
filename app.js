@@ -1532,7 +1532,7 @@ function renderPosExploreInventory() {
       const p = computePiecePricing({ ...item, weight: u.weight, qty: 1 });
       const bCode = escapeHtml(u.barcode || '');
       return `<button type="button" onclick="addToCart(${idx}, '${bCode}', ${Number(u.weight)}); showToast('تمت إضافة وزن ${Number(u.weight).toFixed(2)}غ للسلة', 'success');" class="bg-darkbg hover:border-gold border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer transition">
-        <strong class="text-amber-300">${Number(u.weight).toFixed(2)} غ</strong>
+        <strong class="text-amber-300">${Number(u.weight).toFixed(2)} غ</strong>${u.barcode ? ` <span class="text-[9px] text-slate-400 font-mono">(${escapeHtml(u.barcode)})</span>` : ''}
         <span class="text-slate-500">•</span>
         <span class="text-emerald-400 font-bold">${formatIQD(p.totalIqd)}</span>
       </button>`;
@@ -1697,6 +1697,13 @@ function completeSale(mode = 'cash') {
         let rem = qty;
         for (const u of item.units) {
           if (rem <= 0) break;
+          if (u.status !== 'sold' && Math.abs((Number(u.weight) || 0) - effWeight) < 0.015) {
+            u.status = 'sold';
+            rem--;
+          }
+        }
+        for (const u of item.units) {
+          if (rem <= 0) break;
           if (u.status !== 'sold') { u.status = 'sold'; rem--; }
         }
       }
@@ -1708,7 +1715,11 @@ function completeSale(mode = 'cash') {
       qty,
       makingPerGram: Number(item.making) || 0,
       makingProfit: p.makingTotalIqd,
-      totalIqd: p.totalIqd
+      totalIqd: p.totalIqd,
+      category: item.category || 'gold',
+      diamondCarat: Number(item.diamondCarat) || 0,
+      diamondClarity: item.diamondClarity || '',
+      diamondCert: item.diamondCert || ''
     });
   });
 
@@ -1803,6 +1814,7 @@ function openInvoiceModalWithData(model) {
     <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#fffdf7;' : ''}">
       <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">
         <div>${escapeHtml(it.name)}</div>
+        ${(it.diamondCarat > 0 || it.diamondClarity || it.diamondCert) ? `<div style="font-size:${is80 ? '9px' : '10px'};font-weight:700;color:#0369a1;margin-top:1px;">💎 ${it.diamondCarat > 0 ? `قيراط: ${it.diamondCarat} ct` : ''} ${it.diamondClarity ? `• نقاوة: ${escapeHtml(it.diamondClarity)}` : ''} ${it.diamondCert ? `• شهادة: ${escapeHtml(it.diamondCert)}` : ''}</div>` : ''}
         <div style="font-size:${is80 ? '9px' : '10px'};font-weight:600;color:#475569;margin-top:2px;">
           غرام صافي: <span style="color:#0f172a;">${formatIQD(gramNet)}</span> • أجور الصياغة: <span style="color:#b45309;">${formatIQD(makingTot)}</span> (${formatIQD(makingPerG)}/غ) • غرام مع الصياغة: <span style="color:#0369a1;">${formatIQD(gramWithMaking)}</span>
         </div>
@@ -5897,7 +5909,7 @@ function closeAramkyAboutModal() {
 }
 
 function switchAramkyAboutTab(tab) {
-  const tabs = ['why', 'mark', 'aidel', 'trader', 'pro', 'customer'];
+  const tabs = ['why', 'mark', 'aidel', 'trader', 'trader_elite', 'pro', 'quality', 'customer'];
   const active = tabs.includes(tab) ? tab : 'why';
   for (const t of tabs) {
     const btn = document.getElementById(`about-tab-${t}`);
