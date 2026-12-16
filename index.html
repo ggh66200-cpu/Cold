@@ -1338,16 +1338,20 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <button type="button" id="btn-fixed-scale-mode" onclick="toggleFixedScaleMode()" class="bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-sliders"></i> <span id="fixed-scale-label">قالب ثابت</span></button>
     <button type="button" id="btn-aramky-windows-mode" onclick="toggleAramkyWindowsMode()" class="bg-amber-500/15 border border-gold/50 text-amber-200 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer"><i class="fa-solid fa-desktop"></i> <span id="aramky-windows-mode-label">أرامكي ويندوز</span></button>
     <button type="button" id="header-customer-mode-btn" onclick="openPublicMarketplace()" class="bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-magnifying-glass"></i> <span>وضع الزبون</span></button>
-    <div id="unified-plan-switcher-box" class="flex items-center gap-2 bg-gradient-to-l from-[#1c1404] via-[#0B101D] to-[#0B101D] border-2 border-gold/70 rounded-2xl px-3 py-1.5 shadow-lg text-xs">
+    <div id="unified-plan-switcher-box" class="flex items-center gap-2 bg-gradient-to-l from-[#1c1404] via-[#0B101D] to-[#0B101D] border-2 border-gold/70 hover:border-gold rounded-2xl px-3 py-1.5 shadow-lg text-xs transition">
       <span class="w-6 h-6 rounded-full gold-gradient flex items-center justify-center text-darkbg text-[10px] shrink-0 shadow"><i class="fa-solid fa-crown"></i></span>
-      <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-xs outline-none cursor-pointer">
-        <option value="mark" class="bg-darkbg text-white">⚜️ باقة Mark الفاخرة</option>
-        <option value="aidel" class="bg-darkbg text-white">🛡️ باقة ايدل (Aidel)</option>
-        <option value="trader" class="bg-darkbg text-white">⚖️ باقة تاجر الجملة</option>
-        <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (المجوهرات والألماس)</option>
-        <option value="trader_elite" class="bg-darkbg text-white">👑 باقة تاجر نخبة (الذهبية الشاملة)</option>
-        <option value="pro" class="bg-darkbg text-white">🌟 باقة ARAMKY PRO</option>
-        <option value="studio" class="bg-darkbg text-white">🧊 باقة Studio 3D</option>
+      <button type="button" id="unified-plan-picker-btn" onclick="openLuxuryPlanPicker()" class="flex items-center gap-2 text-gold font-black text-xs outline-none cursor-pointer">
+        <span id="unified-plan-picker-label">⚜️ باقة Mark الفاخرة</span>
+        <i class="fa-solid fa-chevron-down text-[10px] text-amber-300"></i>
+      </button>
+      <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="hidden">
+        <option value="mark">⚜️ باقة Mark الفاخرة</option>
+        <option value="aidel">🛡️ باقة ايدل (Aidel)</option>
+        <option value="trader">⚖️ باقة تاجر الجملة</option>
+        <option value="quality">💎 باقة كوالتي (المجوهرات والألماس)</option>
+        <option value="trader_elite">👑 باقة تاجر نخبة (الذهبية الشاملة)</option>
+        <option value="pro">🌟 باقة ARAMKY PRO</option>
+        <option value="studio">🧊 باقة Studio 3D</option>
       </select>
     </div>
     <button type="button" id="header-storefront-btn" onclick="openStorefrontView()" class="bg-gold/20 border border-gold/50 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-store"></i> <span id="i18n-storefront-label">المعرض</span></button>
@@ -2204,7 +2208,11 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <div class="md:col-span-2 bg-[#080d1a] border border-sky-400/35 rounded-2xl p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="text-xs font-black text-sky-300"><i class="fa-solid fa-gem"></i> نوع القطعة (باقة كوالتي والمجوهرات):</label>
-              <select id="inv-category" onchange="toggleInvDiamondFields()" class="bg-darkbg border border-sky-400/40 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none">
+              <button type="button" id="inv-category-picker-btn" onclick="openLuxuryCategoryPicker()" class="bg-gradient-to-l from-[#12192c] to-darkbg border border-gold/50 hover:border-gold rounded-xl px-3.5 py-2 text-xs font-black text-gold flex items-center gap-2 cursor-pointer shadow transition">
+                <span id="inv-category-picker-label">🥇 ذهب صافي</span>
+                <i class="fa-solid fa-chevron-down text-[10px] text-amber-300"></i>
+              </button>
+              <select id="inv-category" onchange="toggleInvDiamondFields()" class="hidden">
                 <option value="gold">ذهب صافي</option>
                 <option value="gold_diamond">ذهب مع ألماس</option>
                 <option value="diamond">ألماس حر / سوليتير</option>
@@ -2213,10 +2221,11 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
                 <option value="luxury_watch">ساعات فاخرة</option>
               </select>
             </div>
-            <div id="inv-diamond-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div id="inv-diamond-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
               <input type="number" step="0.01" id="inv-diamond-carat" placeholder="وزن الألماس (قيراط مثلاً 0.85)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
               <input type="text" id="inv-diamond-clarity" placeholder="النقاوة واللون (مثلاً VVS1 / D-F)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
               <input type="text" id="inv-diamond-cert" placeholder="رقم الشهادة (GIA / IGI)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="number" id="inv-diamond-value-iqd" placeholder="قيمة الألماس الثابتة (د.ع - للتسعير المركّب)" class="hidden bg-darkbg border border-amber-400/45 rounded-xl p-2.5 text-xs text-amber-200 font-bold outline-none">
             </div>
             <div id="inv-rosary-fields" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
               <input type="text" id="inv-rosary-stone" placeholder="نوع الحجر / الخامة (كهرب، عقيق، فيروز...)" class="bg-darkbg border border-amber-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
@@ -3549,6 +3558,39 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
   });
 })();
 </script>
+
+<div id="luxury-plan-picker-modal" style="z-index:380;" onclick="if(event.target===this) closeLuxuryPlanPicker()" class="fixed inset-0 modal-overlay z-[380] flex items-center justify-center hidden p-4">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-md w-full space-y-3 border-2 border-gold/60 shadow-2xl max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full gold-gradient flex items-center justify-center text-darkbg text-xs shadow"><i class="fa-solid fa-crown"></i></span>
+        <div>
+          <h3 class="text-sm font-black text-gold">اختيار الباقة الفاخرة</h3>
+          <p class="text-[10px] text-slate-400">يعمل التبديل الفوري محلياً حتى بدون إنترنت</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeLuxuryPlanPicker()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
+    </div>
+    <div id="luxury-plan-picker-list" class="space-y-2"></div>
+  </div>
+</div>
+
+<div id="luxury-category-picker-modal" style="z-index:380;" onclick="if(event.target===this) closeLuxuryCategoryPicker()" class="fixed inset-0 modal-overlay z-[380] flex items-center justify-center hidden p-4">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-md w-full space-y-3 border-2 border-gold/60 shadow-2xl max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-300 text-xs shadow"><i class="fa-solid fa-gem"></i></span>
+        <div>
+          <h3 class="text-sm font-black text-gold">نوع القطعة والتخصص</h3>
+          <p class="text-[10px] text-slate-400">اختر التخصص لضبط حقول الوزن والعيار والتسعير</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeLuxuryCategoryPicker()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
+    </div>
+    <div id="luxury-category-picker-list" class="space-y-2"></div>
+  </div>
+</div>
+
 </body>
 </html>
 
