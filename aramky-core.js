@@ -415,9 +415,7 @@
 
   function normalizePlanType(plan) {
     const p = String(plan || '').trim().toLowerCase();
-    if (p === 'studio') return 'studio';
-    if (p === 'aidel') return 'aidel';
-    if (p === 'trader') return 'trader';
+    if (['studio', 'aidel', 'trader', 'quality', 'trader_elite', 'pro', 'mark'].includes(p)) return p;
     return 'mark';
   }
 
