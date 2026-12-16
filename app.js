@@ -445,10 +445,10 @@ function normalizeTenantDb(raw) {
   if (raw.store && typeof raw.store === 'object') {
     merged.storeSettings = { ...merged.storeSettings, ...raw.store };
   }
-  if (raw.cash !== undefined && !raw.vault?.cash) merged.vault.cash = Number(raw.cash) || 0;
-  if (raw.usd !== undefined && !raw.vault?.usd) merged.vault.usd = Number(raw.usd) || 0;
-  if (raw.zain !== undefined && !raw.vault?.zain) merged.vault.zain = Number(raw.zain) || 0;
-  if (raw.makingProfit !== undefined && !raw.vault?.making_profit) merged.vault.making_profit = Number(raw.makingProfit) || 0;
+  if (raw.cash !== undefined && raw.vault?.cash === undefined) merged.vault.cash = Number(raw.cash) || 0;
+  if (raw.usd !== undefined && raw.vault?.usd === undefined) merged.vault.usd = Number(raw.usd) || 0;
+  if (raw.zain !== undefined && raw.vault?.zain === undefined) merged.vault.zain = Number(raw.zain) || 0;
+  if (raw.makingProfit !== undefined && raw.vault?.making_profit === undefined) merged.vault.making_profit = Number(raw.makingProfit) || 0;
   if (Array.isArray(raw.supportTickets) && !merged.tickets.length) {
     merged.tickets = raw.supportTickets.map((t, idx) => ({
       id: t.id || `SUP-${idx}`,
@@ -2806,16 +2806,16 @@ function printAllItemLabels() {
   setTimeout(() => document.body.removeAttribute('data-print-mode'), 500);
 }
 
-function buildCustomerStorefrontDisplayRef() {
+function buildCustomerStorefrontDisplayRef(overrideCode) {
   const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
-  const code = String(currentTenant || '').trim().toUpperCase();
+  const code = String(overrideCode || window.__activePublicStoreCode || currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
   return `ARAMKY/${variant}/${enc}`;
 }
 
-function buildCustomerStorefrontUrl() {
+function buildCustomerStorefrontUrl(overrideCode) {
   const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
-  const code = String(currentTenant || '').trim().toUpperCase();
+  const code = String(overrideCode || window.__activePublicStoreCode || currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
   const baseOrigin = /^https?:/.test(window.location.protocol) ? window.location.origin : '';
   return `${baseOrigin}/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
@@ -2935,10 +2935,10 @@ function openStorefrontView() {
   const closeBtn = document.getElementById('sf-close-btn');
   const shareBox = document.getElementById('sf-share-box');
   if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode && !__openedFromPublicMarketplace);
-  if (shareBox) shareBox.classList.toggle('hidden', publicStorefrontMode);
+  if (shareBox) shareBox.classList.remove('hidden');
 
-  const shareDisplay = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
-  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareDisplay;
+  const shareFullUrl = buildCustomerStorefrontUrl();
+  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareFullUrl;
   renderStorefrontItems();
   modal.style.zIndex = '305';
   modal.classList.remove('hidden');
@@ -2950,6 +2950,7 @@ function closeStorefrontView() {
     __openedFromPublicMarketplace = false;
     publicStorefrontMode = false;
     __activePublicStorePrices = null;
+    window.__activePublicStoreCode = '';
     if (__savedAuthTenantDbBackup) {
       try { tenantDb = JSON.parse(__savedAuthTenantDbBackup); } catch (_) {}
       __savedAuthTenantDbBackup = null;
@@ -2960,10 +2961,17 @@ function closeStorefrontView() {
 
 function copyStorefrontShareUrl() {
   const inp = document.getElementById('sf-share-url-input');
-  const displayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
   const val = buildCustomerStorefrontUrl();
-  if (inp) inp.value = displayRef;
-  navigator.clipboard?.writeText(val).catch(() => {});
+  if (inp) {
+    inp.value = val;
+    inp.select();
+    try { inp.setSelectionRange(0, val.length); } catch (_) {}
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).catch(() => { try { document.execCommand('copy'); } catch (_) {} });
+  } else {
+    try { document.execCommand('copy'); } catch (_) {}
+  }
   showToast('تم نسخ رابط المعرض', 'success');
 }
 
@@ -4033,10 +4041,10 @@ function confirmSystemReset() {
     return;
   }
   opts.forEach((opt) => {
-    if (opt === 'cash') tenantDb.vault.cash = 0;
-    if (opt === 'usd') tenantDb.vault.usd = 0;
-    if (opt === 'zain') tenantDb.vault.zain = 0;
-    if (opt === 'making_profit') tenantDb.vault.making_profit = 0;
+    if (opt === 'cash') { tenantDb.vault.cash = 0; tenantDb.cash = 0; }
+    if (opt === 'usd') { tenantDb.vault.usd = 0; tenantDb.usd = 0; }
+    if (opt === 'zain') { tenantDb.vault.zain = 0; tenantDb.zain = 0; }
+    if (opt === 'making_profit') { tenantDb.vault.making_profit = 0; tenantDb.makingProfit = 0; }
     if (opt === 'inventory') tenantDb.inventory = [];
     if (opt === 'debts') tenantDb.debts = [];
     if (opt === 'logs') tenantDb.logs = [];
@@ -5301,6 +5309,7 @@ async function openPublicJewelerStorefront(code) {
   tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '', openTime: store.openTime || '09:00', closeTime: store.closeTime || '21:00', cover: store.cover || './icon.png', logo: store.logo || './icon.png' };
   tenantDb.inventory = Array.isArray(store.items) ? store.items : [];
   tenantDb.prices = store.prices || DEFAULT_PRICES;
+  window.__activePublicStoreCode = clean;
   publicStorefrontMode = true;
   __openedFromPublicMarketplace = true;
   openStorefrontView();
@@ -5812,6 +5821,10 @@ function quickResetDashboardVault() {
   tenantDb.vault.usd = 0;
   tenantDb.vault.zain = 0;
   tenantDb.vault.making_profit = 0;
+  tenantDb.cash = 0;
+  tenantDb.usd = 0;
+  tenantDb.zain = 0;
+  tenantDb.makingProfit = 0;
   tenantDb.vault.lastProfitResetAt = new Date().toISOString();
   (tenantDb.logs || []).forEach((l) => {
     if (l && l.type === 'عملية بيع') l.profitReset = true;
