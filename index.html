@@ -804,6 +804,12 @@ if (!window.handleBrandImageError) {
     };
   }
 </script>
+<style>
+.aramky-has-session #tenant-login-screen{display:none !important;}
+</style>
+<script>
+try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.getItem('aramky_authenticated_session_v1')){document.documentElement.classList.add('aramky-has-session');}}catch(_){}
+</script>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -1332,6 +1338,18 @@ if (!window.handleBrandImageError) {
     <button type="button" id="btn-fixed-scale-mode" onclick="toggleFixedScaleMode()" class="bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-sliders"></i> <span id="fixed-scale-label">قالب ثابت</span></button>
     <button type="button" id="btn-aramky-windows-mode" onclick="toggleAramkyWindowsMode()" class="bg-amber-500/15 border border-gold/50 text-amber-200 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer"><i class="fa-solid fa-desktop"></i> <span id="aramky-windows-mode-label">أرامكي ويندوز</span></button>
     <button type="button" id="header-customer-mode-btn" onclick="openPublicMarketplace()" class="bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-magnifying-glass"></i> <span>وضع الزبون</span></button>
+    <div id="unified-plan-switcher-box" class="flex items-center gap-1.5 bg-darkbg border border-gold/50 rounded-xl px-2.5 py-1.5 shadow text-xs">
+      <i class="fa-solid fa-crown text-gold text-[11px] shrink-0"></i>
+      <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-[11px] outline-none cursor-pointer">
+        <option value="mark" class="bg-darkbg text-white">باقة Mark</option>
+        <option value="aidel" class="bg-darkbg text-white">باقة ايدل</option>
+        <option value="trader" class="bg-darkbg text-white">باقة تاجر جملة</option>
+        <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (ألماس ومجوهرات)</option>
+        <option value="trader_elite" class="bg-darkbg text-white">👑 تاجر نخبة</option>
+        <option value="pro" class="bg-darkbg text-white">ARAMKY PRO</option>
+        <option value="studio" class="bg-darkbg text-white">وضع Studio 3D</option>
+      </select>
+    </div>
     <button type="button" id="header-storefront-btn" onclick="openStorefrontView()" class="bg-gold/20 border border-gold/50 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer"><i class="fa-solid fa-store"></i> <span id="i18n-storefront-label">المعرض</span></button>
     <a href="./admin.html" id="header-admin-link" class="hidden bg-gradient-to-l from-amber-500/20 to-gold/15 border border-gold/60 text-gold text-xs px-3.5 py-2 rounded-xl items-center gap-1.5 font-black shadow hover:border-gold transition">
       <i class="fa-solid fa-user-shield text-amber-300"></i> <span>إدارة النظام</span>
@@ -1386,18 +1404,7 @@ if (!window.handleBrandImageError) {
           <strong id="active-plan-mode-label" class="text-gold font-black text-sm">باقة Mark</strong>
         </div>
         <div id="dashboard-mode-actions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div id="unified-plan-switcher-box" class="col-span-2 sm:col-span-1 flex items-center gap-2 bg-darkbg border border-gold/50 rounded-xl px-3 py-1.5 shadow">
-            <i class="fa-solid fa-crown text-gold text-xs shrink-0"></i>
-            <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-xs outline-none cursor-pointer">
-              <option value="mark" class="bg-darkbg text-white">باقة Mark</option>
-              <option value="aidel" class="bg-darkbg text-white">باقة ايدل</option>
-              <option value="trader" class="bg-darkbg text-white">باقة تاجر جملة</option>
-              <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (ألماس ومجوهرات)</option>
-              <option value="trader_elite" class="bg-darkbg text-white">👑 تاجر نخبة</option>
-              <option value="pro" class="bg-darkbg text-white">ARAMKY PRO</option>
-              <option value="studio" class="bg-darkbg text-white">وضع Studio 3D</option>
-            </select>
-          </div>
+
           <button type="button" id="btn-aidel-lock-screen" onclick="lockAidelScreen()" class="hidden bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-lock"></i> <span>قفل الشاشة</span></button>
           <button type="button" id="dash-btn-return" onclick="openReturnModal()" class="bg-rose-500/15 border border-rose-500/45 text-rose-300 px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-rotate-left"></i> <span id="i18n-return-label">إرجاع فاتورة</span></button>
           <button type="button" id="dash-btn-calc" onclick="toggleCalcModal()" class="bg-cardbg border border-gold/50 text-gold px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-calculator"></i> <span id="i18n-calc-label">حاسبة ARAMKY</span></button>
@@ -1666,9 +1673,11 @@ if (!window.handleBrandImageError) {
         <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-3 gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-cash-register"></i> الكاشير — ARAMKY</h3>
-            <div id="pos-cat-switcher" class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-[11px]">
-              <button type="button" id="btn-pos-cat-gold" onclick="setPosCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer">🥇 ذهب</button>
-              <button type="button" id="btn-pos-cat-jewelry" onclick="setPosCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
+            <div id="pos-cat-switcher" class="flex flex-wrap items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-[11px]">
+              <button type="button" id="btn-pos-cat-gold" onclick="setPosCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow">🥇 ذهب</button>
+              <button type="button" id="btn-pos-cat-jewelry" onclick="setPosCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 ألماس</button>
+              <button type="button" id="btn-pos-cat-rosary" onclick="setPosCategoryMode('rosary_gem')" class="text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">📿 سبح وأحجار</button>
+              <button type="button" id="btn-pos-cat-watch" onclick="setPosCategoryMode('luxury_watch')" class="text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">⌚ ساعات</button>
               <input type="hidden" id="pos-category-mode" value="gold">
             </div>
           </div>
@@ -1920,9 +1929,11 @@ if (!window.handleBrandImageError) {
         <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 gap-2">
           <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-scale-balanced"></i> شراء ذهب كسر</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <div class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl">
-              <button type="button" id="btn-scrap-cat-gold" onclick="setScrapCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer">🥇 ذهب كسر</button>
-              <button type="button" id="btn-scrap-cat-jewelry" onclick="setScrapCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
+            <div class="flex flex-wrap items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl">
+              <button type="button" id="btn-scrap-cat-gold" onclick="setScrapCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow">🥇 ذهب كسر</button>
+              <button type="button" id="btn-scrap-cat-jewelry" onclick="setScrapCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 ألماس</button>
+              <button type="button" id="btn-scrap-cat-rosary" onclick="setScrapCategoryMode('rosary_gem')" class="text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">📿 سبح وأحجار</button>
+              <button type="button" id="btn-scrap-cat-watch" onclick="setScrapCategoryMode('luxury_watch')" class="text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">⌚ ساعات</button>
               <input type="hidden" id="scrap-category-mode" value="gold">
             </div>
             <button type="button" id="btn-scrap-cust-with" onclick="setScrapCustomerInfoMode('with_customer')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer">معلومات الزبون</button>
@@ -2162,9 +2173,11 @@ if (!window.handleBrandImageError) {
               <i class="fa-solid fa-boxes-stacked"></i> المخزن — ARAMKY
             </h3>
           </div>
-          <div class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-xs">
-            <button type="button" id="btn-inv-quick-gold" onclick="setInvQuickCategory('gold')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-lg cursor-pointer">🥇 ذهب</button>
-            <button type="button" id="btn-inv-quick-jewelry" onclick="setInvQuickCategory('gold_diamond')" class="text-sky-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
+          <div class="flex flex-wrap items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-xs">
+            <button type="button" id="btn-inv-quick-gold" onclick="setInvQuickCategory('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow">🥇 ذهب</button>
+            <button type="button" id="btn-inv-quick-jewelry" onclick="setInvQuickCategory('gold_diamond')" class="text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💎 ألماس</button>
+            <button type="button" id="btn-inv-quick-rosary" onclick="setInvQuickCategory('rosary_gem')" class="text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📿 سبح وأحجار</button>
+            <button type="button" id="btn-inv-quick-watch" onclick="setInvQuickCategory('luxury_watch')" class="text-emerald-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">⌚ ساعات</button>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2191,13 +2204,27 @@ if (!window.handleBrandImageError) {
                 <option value="gold">ذهب صافي</option>
                 <option value="gold_diamond">ذهب مع ألماس</option>
                 <option value="diamond">ألماس حر / سوليتير</option>
-                <option value="luxury_jewelry">مجوهرات وأحجار كريمة</option>
+                <option value="luxury_jewelry">مجوهرات فاخرة</option>
+                <option value="rosary_gem">سبح وأحجار كريمة</option>
+                <option value="luxury_watch">ساعات فاخرة</option>
               </select>
             </div>
             <div id="inv-diamond-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
               <input type="number" step="0.01" id="inv-diamond-carat" placeholder="وزن الألماس (قيراط مثلاً 0.85)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
               <input type="text" id="inv-diamond-clarity" placeholder="النقاوة واللون (مثلاً VVS1 / D-F)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
               <input type="text" id="inv-diamond-cert" placeholder="رقم الشهادة (GIA / IGI)" class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+            </div>
+            <div id="inv-rosary-fields" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+              <input type="text" id="inv-rosary-stone" placeholder="نوع الحجر / الخامة (كهرب، عقيق، فيروز...)" class="bg-darkbg border border-amber-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="number" id="inv-rosary-beads" placeholder="عدد الخرزات (33 / 45 / 99)" class="bg-darkbg border border-amber-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="text" id="inv-rosary-size" placeholder="مقاس الخرزة (مثلاً 10mm)" class="bg-darkbg border border-amber-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="text" id="inv-rosary-cap" placeholder="الطربوش / الصياغة (فضة / ذهب)" class="bg-darkbg border border-amber-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+            </div>
+            <div id="inv-watch-fields" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+              <input type="text" id="inv-watch-brand" placeholder="الماركة والموديل (مثلاً Rolex Datejust)" class="bg-darkbg border border-emerald-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="text" id="inv-watch-serial" placeholder="الرقم التسلسلي (Serial No.)" class="bg-darkbg border border-emerald-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="text" id="inv-watch-condition" placeholder="الحالة (جديد/مستخدم + العلبة والأوراق)" class="bg-darkbg border border-emerald-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
+              <input type="text" id="inv-watch-movement" placeholder="الحركة (أوتوماتيك / كوارتز)" class="bg-darkbg border border-emerald-500/35 rounded-xl p-2.5 text-xs text-white outline-none">
             </div>
           </div>
           <input type="number" step="0.001" id="inv-weight" oninput="syncPerUnitWeightsFromBase()" placeholder="وزن القطعة (غرام)" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
@@ -2540,8 +2567,10 @@ if (!window.handleBrandImageError) {
       <div class="flex flex-wrap items-center justify-between gap-2 bg-darkbg border border-gold/35 p-3 rounded-2xl text-xs">
         <span class="font-black text-gold"><i class="fa-solid fa-layer-group"></i> تخصص الجرد والأرباح:</span>
         <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-logs-spec-gold" onclick="setLogsAuditSpecialty('gold')" class="bg-gold text-darkbg font-black px-3.5 py-2 rounded-xl cursor-pointer shadow">🥇 جرد الذهب والمثاقيل</button>
-          <button type="button" id="btn-logs-spec-jewelry" onclick="setLogsAuditSpecialty('jewelry')" class="bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3.5 py-2 rounded-xl cursor-pointer">💎 جرد الألماس والمجوهرات</button>
+          <button type="button" id="btn-logs-spec-gold" onclick="setLogsAuditSpecialty('gold')" class="bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow">🥇 الذهب</button>
+          <button type="button" id="btn-logs-spec-jewelry" onclick="setLogsAuditSpecialty('jewelry')" class="bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3 py-2 rounded-xl cursor-pointer">💎 الألماس</button>
+          <button type="button" id="btn-logs-spec-rosary" onclick="setLogsAuditSpecialty('rosary_gem')" class="bg-cardbg border border-amber-400/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
+          <button type="button" id="btn-logs-spec-watch" onclick="setLogsAuditSpecialty('luxury_watch')" class="bg-cardbg border border-emerald-400/40 text-emerald-300 font-bold px-3 py-2 rounded-xl cursor-pointer">⌚ الساعات</button>
           <input type="hidden" id="logs-audit-specialty" value="gold">
         </div>
       </div>
