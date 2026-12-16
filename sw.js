@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v95";
+const CACHE_NAME = "aramky-gold-os-v96";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,6 @@ const ASSETS = [
   "./aramky-i18n.js",
   "./aramky-core.js",
   "./aramky-studio.js",
-  "./main.js",
   "./splash-aramky.png",
   "./icon.png"
 ];
@@ -99,7 +98,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((c) => c.put(fallbackTarget, copy));
         }
         return res;
-      }).catch(() => caches.match(fallbackTarget))
+      }).catch(async () => (await caches.match(fallbackTarget)) || (await caches.match("./index.html")) || (await caches.match("./")) || (await caches.match("/index.html")))
     );
     return;
   }
