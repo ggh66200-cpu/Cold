@@ -151,7 +151,9 @@ function computePiecePricing(item) {
   const makingPerGram = Math.max(0, Number(item.making) || 0);
   const karat = String(item.karat || '21');
   const gramPrice = getGramPriceByKarat(karat);
-  const priceMode = item.priceMode === 'fixed' ? 'fixed' : 'variable';
+  const isNonGoldCat = item.category && item.category !== 'gold';
+  const fixedUnitPriceCheck = Math.max(0, Number(item.fixedPriceIqd) || 0);
+  const priceMode = (item.priceMode === 'fixed' || (isNonGoldCat && fixedUnitPriceCheck > 0)) ? 'fixed' : 'variable';
   const fixedUnitPrice = Math.max(0, Number(item.fixedPriceIqd) || 0);
   const netGoldIqd = Math.round(weight * gramPrice) * qty;
   const makingTotalIqd = priceMode === 'fixed' && fixedUnitPrice > 0 ? 0 : Math.round(weight * makingPerGram) * qty;
@@ -853,6 +855,9 @@ function switchWorkspacePlanMode(mode) {
     STUDIO.setPlanMode(effPlan);
   }
   saveUiPref('activeMode', targetMode);
+  try {
+    if (currentTenant) localStorage.setItem('aramky_locked_mode_' + currentTenant, targetMode);
+  } catch (_) {}
   saveTenantDb(true);
   renderAll();
   if (targetMode === 'trader') {
@@ -919,8 +924,11 @@ function applySavedUiPrefs() {
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
     if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
     if (p.traderDeductMode) setTraderDeductMode(p.traderDeductMode, true);
-    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'trader_elite', 'pro', 'quality', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
-      tenantDb.meta.activeMode = p.activeMode;
+    let lockedManualMode = '';
+    try { if (currentTenant) lockedManualMode = String(localStorage.getItem('aramky_locked_mode_' + currentTenant) || '').trim(); } catch (_) {}
+    const preferredMode = lockedManualMode || p.activeMode;
+    if (preferredMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'trader_elite', 'pro', 'quality', 'studio'].includes(preferredMode) && tenantDb.meta.activeMode !== preferredMode) {
+      tenantDb.meta.activeMode = preferredMode;
     }
   } finally {
     uiPrefsApplying = false;
@@ -1936,6 +1944,8 @@ function closeInvoiceModal() {
 }
 
 function updateScrapPreview() {
+  const scrapCat = document.getElementById('scrap-category-mode')?.value || 'gold';
+  const isNonGold = scrapCat !== 'gold';
   const karat = String(document.getElementById('scrap-karat')?.value || '21');
   const mqInput = document.getElementById('scrap-mithqal-price');
   if (mqInput && mqInput.dataset.manual !== '1' && !mqInput.value) {
@@ -1946,17 +1956,19 @@ function updateScrapPreview() {
   const deductPerGram = Math.max(0, Number(document.getElementById('scrap-deduct')?.value) || 0);
   const baseGram = mqPrice / MITHQAL_GRAMS;
   const netGram = Math.max(0, baseGram - deductPerGram);
-  const totalIqd = Math.round(weight * netGram);
+  const evalIqd = Math.max(0, Math.round(Number(document.getElementById('scrap-eval-price')?.value) || 0));
+  const totalIqd = isNonGold ? evalIqd : Math.round(weight * netGram);
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBd = formatUSD100Breakdown(totalIqd, usdRate);
 
+  const catLabels = { jewelry: '💎 ألماس ومجوهرات', rosary_gem: '📿 سبح وأحجار', luxury_watch: '⌚ ساعة فاخرة' };
   const gEl = document.getElementById('scrap-prev-gram');
   const wEl = document.getElementById('scrap-prev-net-weight');
   const iqdEl = document.getElementById('scrap-prev-iqd');
   const usdEl = document.getElementById('scrap-prev-usd');
   const rateEl = document.getElementById('scrap-current-usd-rate');
-  if (gEl) gEl.textContent = formatIQD(netGram);
-  if (wEl) wEl.textContent = `${weight} غرام`;
+  if (gEl) gEl.textContent = isNonGold ? 'تقييم قطعة ثابت' : formatIQD(netGram);
+  if (wEl) wEl.textContent = isNonGold ? (catLabels[scrapCat] || 'قطعة فاخرة') : `${weight} غرام`;
   if (iqdEl) iqdEl.textContent = formatIQD(totalIqd);
   if (usdEl) usdEl.textContent = usdBd.shortText;
   if (rateEl) rateEl.textContent = usdRate.toLocaleString('en-US');
@@ -1979,7 +1991,10 @@ function payFullScrapAction(method) {
   const mqPrice = Math.max(0, Number(document.getElementById('scrap-mithqal-price')?.value) || getMithqalPriceByKarat(karat));
   const weight = Math.max(0, Number(document.getElementById('scrap-weight')?.value) || 0);
   const deductPerGram = Math.max(0, Number(document.getElementById('scrap-deduct')?.value) || 0);
-  const totalIqd = Math.round(weight * Math.max(0, mqPrice / MITHQAL_GRAMS - deductPerGram));
+  const scrapCat = document.getElementById('scrap-category-mode')?.value || 'gold';
+  const totalIqd = scrapCat !== 'gold'
+    ? Math.max(0, Math.round(Number(document.getElementById('scrap-eval-price')?.value) || 0))
+    : Math.round(weight * Math.max(0, mqPrice / MITHQAL_GRAMS - deductPerGram));
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
 
   const iqdInp = document.getElementById('scrap-pay-iqd');
@@ -2019,13 +2034,23 @@ function buyScrapGold() {
   const notes = String(document.getElementById('scrap-notes')?.value || '').trim();
   const invCopies = String(document.getElementById('scrap-invoice-copies')?.value || '1');
 
-  if (weight <= 0) {
+  const scrapCat = document.getElementById('scrap-category-mode')?.value || 'gold';
+  const isNonGold = scrapCat !== 'gold';
+  const evalIqd = Math.max(0, Math.round(Number(document.getElementById('scrap-eval-price')?.value) || 0));
+  const specTxt = String(document.getElementById('scrap-diamond-specs')?.value || '').trim();
+  const jNotes = String(document.getElementById('scrap-jewelry-notes')?.value || '').trim();
+
+  if (!isNonGold && weight <= 0) {
     showToast('أدخل وزن ذهب الكسر بالغرام', 'warning');
+    return;
+  }
+  if (isNonGold && evalIqd <= 0) {
+    showToast('أدخل السعر المتفق عليه للقطعة', 'warning');
     return;
   }
 
   const netGram = Math.max(0, mqPrice / MITHQAL_GRAMS - deductPerGram);
-  const totalIqd = Math.round(weight * netGram);
+  const totalIqd = isNonGold ? evalIqd : Math.round(weight * netGram);
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
 
   const payIqd = Math.max(0, Number(document.getElementById('scrap-pay-iqd')?.value) || 0);
@@ -2039,17 +2064,20 @@ function buyScrapGold() {
   tenantDb.vault.usd = (Number(tenantDb.vault.usd) || 0) - validUsd;
   tenantDb.vault.zain = (Number(tenantDb.vault.zain) || 0) - (payCard + (remMethod === 'electronic' ? remIqd : 0));
 
-  const code = getNextSequentialDocCode('SCR');
+  const code = getNextSequentialDocCode(isNonGold ? 'PUR' : 'SCR');
+  const catNames = { jewelry: 'شراء ألماس ومجوهرات', rosary_gem: 'شراء سبح وأحجار', luxury_watch: 'شراء ساعات فاخرة' };
+  const mergedNotes = isNonGold ? [specTxt, jNotes, notes].filter(Boolean).join(' • ') : notes;
   const entry = {
     id: code,
     date: new Date().toISOString(),
-    type: 'شراء كسر',
+    type: isNonGold ? (catNames[scrapCat] || 'شراء مقتنيات فاخرة') : 'شراء كسر',
+    category: scrapCat,
     customer: seller,
     phone,
-    karat,
-    weight,
+    karat: isNonGold ? '--' : karat,
+    weight: isNonGold ? 0 : weight,
     totalIqd,
-    notes
+    notes: mergedNotes
   };
   tenantDb.logs.unshift(entry);
   saveTenantDb(true);
@@ -2081,6 +2109,11 @@ function setInventoryCondition(cond) {
 }
 
 function getKaratBarcodePrefix() {
+  const cat = document.getElementById('inv-category')?.value || 'gold';
+  if (cat === 'diamond' || cat === 'gold_diamond') return 'DIA';
+  if (cat === 'luxury_jewelry') return 'JWL';
+  if (cat === 'rosary_gem') return 'RSR';
+  if (cat === 'luxury_watch') return 'WTC';
   const k = String(document.getElementById('inv-karat')?.value || '21').replace(/[^0-9]/g, '') || '21';
   return `QRK${k}`;
 }
@@ -2176,13 +2209,20 @@ function handleInventoryImagesSelect(fileList) {
 let currentStorefrontCategoryFilter = 'all';
 function setStorefrontCategoryFilter(cat) {
   currentStorefrontCategoryFilter = cat || 'all';
-  const map = { all: 'sf-cat-all', gold: 'sf-cat-gold', diamond: 'sf-cat-diamond', luxury_jewelry: 'sf-cat-luxury' };
+  const map = {
+    all: 'sf-cat-all',
+    gold: 'sf-cat-gold',
+    diamond: 'sf-cat-diamond',
+    luxury_jewelry: 'sf-cat-luxury',
+    rosary_gem: 'sf-cat-rosary',
+    luxury_watch: 'sf-cat-watch'
+  };
   Object.entries(map).forEach(([k, id]) => {
     const el = document.getElementById(id);
     if (el) {
       el.className = currentStorefrontCategoryFilter === k
-        ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-xl cursor-pointer'
-        : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-xl cursor-pointer';
+        ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow'
+        : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
     }
   });
   renderStorefrontItems();
@@ -2820,6 +2860,8 @@ function renderStorefrontItems() {
     if (currentStorefrontCategoryFilter === 'gold' && cat !== 'gold') return false;
     if (currentStorefrontCategoryFilter === 'diamond' && cat !== 'diamond' && cat !== 'gold_diamond') return false;
     if (currentStorefrontCategoryFilter === 'luxury_jewelry' && cat !== 'luxury_jewelry') return false;
+    if (currentStorefrontCategoryFilter === 'rosary_gem' && cat !== 'rosary_gem') return false;
+    if (currentStorefrontCategoryFilter === 'luxury_watch' && cat !== 'luxury_watch') return false;
     if (!q) return true;
     return String(item.name || '').toLowerCase().includes(q) || String(item.karat || '').toLowerCase().includes(q);
   });
@@ -2976,7 +3018,15 @@ function openStorefrontItemDetails(idx) {
       <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1">
         <div><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
         <div id="sf-spec-diff" class="text-[11px] text-amber-300 font-bold"></div>
-      ${(item.diamondCarat > 0 || item.diamondClarity || item.diamondCert || (item.category && item.category !== 'gold')) ? `
+      ${(item.category === 'rosary_gem') ? `
+      <div class="col-span-full bg-amber-950/30 border border-amber-400/40 rounded-xl p-2.5 text-[11px] text-amber-200 space-y-1">
+        <div class="font-black text-amber-300"><i class="fa-solid fa-circle-dot"></i> مواصفات السبحة / الحجر الكريم</div>
+        <div>${item.rosaryStone ? `الخامة/الحجر: <strong>${escapeHtml(item.rosaryStone)}</strong>` : ''} ${item.rosaryBeads ? `• العدد: <strong>${escapeHtml(item.rosaryBeads)} خرزة</strong>` : ''} ${item.rosarySize ? `• المقاس: <strong>${escapeHtml(item.rosarySize)}</strong>` : ''} ${item.rosaryCap ? `• الطربوش: <strong>${escapeHtml(item.rosaryCap)}</strong>` : ''}</div>
+      </div>` : (item.category === 'luxury_watch') ? `
+      <div class="col-span-full bg-emerald-950/30 border border-emerald-400/40 rounded-xl p-2.5 text-[11px] text-emerald-200 space-y-1">
+        <div class="font-black text-emerald-300"><i class="fa-solid fa-clock"></i> مواصفات الساعة الفاخرة</div>
+        <div>${item.watchBrand ? `الماركة/الموديل: <strong>${escapeHtml(item.watchBrand)}</strong>` : ''} ${item.watchSerial ? `• Serial: <strong class="font-mono">${escapeHtml(item.watchSerial)}</strong>` : ''} ${item.watchMovement ? `• الحركة: <strong>${escapeHtml(item.watchMovement)}</strong>` : ''} ${item.watchCondition ? `• الحالة: <strong>${escapeHtml(item.watchCondition)}</strong>` : ''}</div>
+      </div>` : (item.diamondCarat > 0 || item.diamondClarity || item.diamondCert || (item.category && item.category !== 'gold')) ? `
       <div class="col-span-full bg-sky-950/40 border border-sky-400/40 rounded-xl p-2.5 text-[11px] text-sky-200 space-y-1">
         <div class="font-black text-sky-300"><i class="fa-solid fa-gem"></i> مواصفات الألماس والمجوهرات</div>
         <div>${item.diamondCarat > 0 ? `القيراط: <strong>${item.diamondCarat} ct</strong>` : ''} ${item.diamondClarity ? `• النقاوة: <strong>${escapeHtml(item.diamondClarity)}</strong>` : ''} ${item.diamondCert ? `• شهادة: <strong>${escapeHtml(item.diamondCert)}</strong>` : ''}</div>
