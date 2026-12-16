@@ -1005,7 +1005,7 @@ if (!window.handleBrandImageError) {
           <button type="button" onclick="openPublicMarketplace()" class="w-full bg-[#0B1221] border border-gold/45 hover:border-gold text-gold font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer">
             <i class="fa-solid fa-store"></i> <span>تصفح المعارض والقطع للزبائن (البحث عن صايغ)</span>
           </button>
-          <button type="button" onclick="if(typeof installAramkyPwa==='function'){installAramkyPwa();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black py-3 rounded-2xl text-xs flex items-center justify-center gap-2 cursor-pointer transition">
+          <button type="button" onclick="if(typeof installPWA==='function'){installPWA();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black py-3 rounded-2xl text-xs flex items-center justify-center gap-2 cursor-pointer transition">
             <i class="fa-solid fa-mobile-screen-button"></i> <span>تحميل وتثبيت تطبيق ARAMKY على الهاتف 📱</span>
           </button>
         </div>
@@ -1329,7 +1329,7 @@ if (!window.handleBrandImageError) {
     <button type="button" id="header-lang-btn" onclick="cycleSystemLanguage()" class="bg-gold/15 border border-gold/60 text-gold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer">
       <i class="fa-solid fa-language text-sm"></i> <span id="i18n-lang-label">العربية (AR)</span>
     </button>
-    <button type="button" id="pwa-install-btn" onclick="installPWA()" class="hidden bg-emerald-600/20 border border-emerald-500 text-emerald-300 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold shadow cursor-pointer">
+    <button type="button" id="pwa-install-btn" onclick="installPWA()" class="bg-emerald-600/20 border border-emerald-500 text-emerald-300 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold shadow cursor-pointer">
       <img src="./icon.png" onerror="handleBrandImageError(this)" class="w-5 h-5 rounded-full object-contain bg-darkbg border border-gold/60"> <span id="pwa-install-label">تثبيت / APK ⚜️</span>
     </button>
   </div>
@@ -1454,19 +1454,27 @@ if (!window.handleBrandImageError) {
         </div>
 
         <div id="trader-vault-bar" class="bg-gradient-to-l from-emerald-950/40 via-darkbg to-amber-950/30 p-4 rounded-2xl border border-emerald-500/35 space-y-3 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
             <div class="bg-cardbg/90 p-3 rounded-xl border border-gold/30">
-              <span class="text-[11px] text-slate-400 block">خزنة ذهب التاجر (الصافي بالغرام):</span>
+              <span class="text-[11px] text-slate-400 block">خزنة ذهب التاجر (الصافي):</span>
               <strong id="trd-vault-gold-total" class="text-gold text-base font-black">0.00 غ</strong>
               <div id="trd-vault-karat-pills" class="flex flex-wrap gap-1 mt-1.5 text-[10px]"></div>
             </div>
             <div class="bg-cardbg/90 p-3 rounded-xl border border-emerald-500/30">
-              <span class="text-[11px] text-slate-400 block">خزنة الأجرة المستلمة ($):</span>
+              <span class="text-[11px] text-slate-400 block">خزنة الدولار ($):</span>
               <strong id="trd-vault-usd" class="text-emerald-400 text-base font-black">$0.00</strong>
             </div>
-            <div class="flex flex-wrap gap-2 sm:justify-end">
-              <button type="button" onclick="toggleTraderStockAdjustBox()" class="flex-1 sm:flex-initial bg-gold/20 hover:bg-gold/30 border border-gold/45 text-gold font-black px-3.5 py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-plus-minus"></i> إضافة رصيد ذهب</button>
-              <button type="button" onclick="resetTraderGoldVault()" class="flex-1 sm:flex-initial bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-black px-3.5 py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-rotate-left"></i> تصفير</button>
+            <div class="bg-cardbg/90 p-3 rounded-xl border border-amber-400/30">
+              <span class="text-[11px] text-slate-400 block">خزنة الكاش (دينار):</span>
+              <strong id="trd-vault-iqd" class="text-amber-300 text-base font-black">0 د.ع</strong>
+            </div>
+            <div class="bg-cardbg/90 p-3 rounded-xl border border-cyan-500/30">
+              <span class="text-[11px] text-slate-400 block">المحفظة الإلكترونية:</span>
+              <strong id="trd-vault-electronic" class="text-cyan-300 text-base font-black">0 د.ع</strong>
+            </div>
+            <div class="flex flex-wrap gap-2 lg:justify-end">
+              <button type="button" onclick="toggleTraderStockAdjustBox()" class="flex-1 lg:flex-initial bg-gold/20 hover:bg-gold/30 border border-gold/45 text-gold font-black px-3 py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-plus-minus"></i> إضافة ذهب</button>
+              <button type="button" onclick="resetTraderGoldVault()" class="flex-1 lg:flex-initial bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-black px-3 py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-rotate-left"></i> تصفير</button>
             </div>
           </div>
 
@@ -1561,6 +1569,14 @@ if (!window.handleBrandImageError) {
               <button type="button" id="btn-trd-pay-cash" onclick="setTraderPayMode('cash')" class="bg-cardbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">سداد كامل</button>
             </div>
           </div>
+          <div id="trd-debt-currency-bar" class="flex flex-wrap items-center gap-1.5 bg-cardbg/80 border border-amber-500/25 px-3 py-2 rounded-xl text-[11px]">
+            <span class="text-amber-300 font-bold ml-1">تسجيل الدين (عند الآجل) بـ:</span>
+            <input type="hidden" id="trd-debt-currency" value="auto">
+            <button type="button" id="btn-trd-dcurr-auto" onclick="setTraderDebtCurrency('auto')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer">ذهب + العملة المختارة</button>
+            <button type="button" id="btn-trd-dcurr-gold" onclick="setTraderDebtCurrency('gold_only')" class="bg-darkbg border border-gold/40 text-gold font-bold px-2.5 py-1 rounded-lg cursor-pointer">🥇 ذهب فقط (غ)</button>
+            <button type="button" id="btn-trd-dcurr-usd" onclick="setTraderDebtCurrency('usd')" class="bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💵 دولار ($)</button>
+            <button type="button" id="btn-trd-dcurr-iqd" onclick="setTraderDebtCurrency('iqd')" class="bg-darkbg border border-cyan-500/40 text-cyan-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🇮🇶 دينار (د.ع)</button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="trd-jeweler-name" placeholder="اسم الصائغ / المحل..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white font-bold outline-none">
             <input type="tel" id="trd-jeweler-phone" placeholder="رقم واتساب الصائغ..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-emerald-400 font-mono outline-none">
@@ -1634,7 +1650,14 @@ if (!window.handleBrandImageError) {
     <div id="view-pos" class="hidden space-y-6">
       <div class="system-card p-6 rounded-3xl border border-slate-700/60 shadow-xl space-y-4">
         <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-3 gap-3">
-          <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-cash-register"></i> الكاشير — ARAMKY</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-cash-register"></i> الكاشير — ARAMKY</h3>
+            <div id="pos-cat-switcher" class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-[11px]">
+              <button type="button" id="btn-pos-cat-gold" onclick="setPosCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer">🥇 ذهب</button>
+              <button type="button" id="btn-pos-cat-jewelry" onclick="setPosCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
+              <input type="hidden" id="pos-category-mode" value="gold">
+            </div>
+          </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" id="btn-pos-wholesale-mode" onclick="togglePosWholesaleMode()" class="bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer">وضع التاجر (جملة)</button>
             <button type="button" id="btn-pos-toggle-scrap-exchange" onclick="togglePosScrapExchangePanel()" class="hidden bg-gradient-to-l from-amber-500/25 to-gold/15 border border-gold/60 text-gold px-3.5 py-2.5 rounded-2xl font-black items-center gap-2 shadow cursor-pointer"><i class="fa-solid fa-scale-balanced"></i> <span>تبديل ذهب قديم</span></button>
@@ -1882,7 +1905,12 @@ if (!window.handleBrandImageError) {
       <div class="system-card p-6 rounded-3xl border border-emerald-500/35 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 gap-2">
           <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-scale-balanced"></i> شراء ذهب كسر</h3>
-          <div class="flex items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl">
+              <button type="button" id="btn-scrap-cat-gold" onclick="setScrapCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer">🥇 ذهب كسر</button>
+              <button type="button" id="btn-scrap-cat-jewelry" onclick="setScrapCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
+              <input type="hidden" id="scrap-category-mode" value="gold">
+            </div>
             <button type="button" id="btn-scrap-cust-with" onclick="setScrapCustomerInfoMode('with_customer')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer">معلومات الزبون</button>
             <button type="button" id="btn-scrap-cust-piece" onclick="setScrapCustomerInfoMode('piece_only')" class="bg-darkbg text-amber-300 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">قطعة فقط (بدون زبون)</button>
             <input type="hidden" id="scrap-customer-mode" value="with_customer">
@@ -1908,6 +1936,10 @@ if (!window.handleBrandImageError) {
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="addPieceToScrapCart()" class="bg-gold/20 border border-gold text-gold font-black px-4 py-2.5 rounded-xl text-xs hover:bg-gold/30 transition cursor-pointer"><i class="fa-solid fa-plus"></i> إضافة قطعة كسر أخرى لنفس الوصل</button>
           <button type="button" onclick="clearScrapCart()" class="bg-slate-800 text-slate-300 font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer">مسح القائمة</button>
+        </div>
+        <div id="scrap-jewelry-fields" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#080d1a] border border-sky-400/35 rounded-2xl p-3 text-xs">
+          <input type="text" id="scrap-diamond-specs" placeholder="مواصفات الألماس / الحجر (قيراط، نقاوة، شهادة)..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
+          <input type="text" id="scrap-jewelry-notes" placeholder="ملاحظة فحص المجوهرات..." class="bg-darkbg border border-sky-500/35 rounded-xl p-2.5 text-white outline-none">
         </div>
         <div id="scrap-cart-list" class="hidden space-y-2 bg-darkbg p-3 rounded-2xl border border-gold/30 text-xs"></div>
         <div id="scrap-payment-warning" class="hidden bg-amber-950/50 border border-amber-500/50 text-amber-200 rounded-xl px-3 py-2 text-xs font-bold"></div>
@@ -2115,6 +2147,10 @@ if (!window.handleBrandImageError) {
             <h3 class="font-bold text-gold text-lg">
               <i class="fa-solid fa-boxes-stacked"></i> المخزن — ARAMKY
             </h3>
+          </div>
+          <div class="flex items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-xs">
+            <button type="button" id="btn-inv-quick-gold" onclick="setInvQuickCategory('gold')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-lg cursor-pointer">🥇 ذهب</button>
+            <button type="button" id="btn-inv-quick-jewelry" onclick="setInvQuickCategory('gold_diamond')" class="text-sky-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer">💎 مجوهرات وألماس</button>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2373,6 +2409,14 @@ if (!window.handleBrandImageError) {
         </div>
 
         <div class="bg-darkbg/95 p-5 rounded-3xl border border-gold/30 space-y-4 shadow-inner">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-cardbg/70 border border-gold/25 px-3.5 py-2.5 rounded-2xl text-xs">
+            <span class="text-gold font-black">نوع الدين السريع (يطلبهم +):</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">🥇 ذهب (غرام)</button>
+              <button type="button" onclick="selectLuxuryDebtType('يطلبهم دولار زيادة (+)', 'يطلبهم — زيادة دولار (+)')" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">💵 دولار ($)</button>
+              <button type="button" onclick="selectLuxuryDebtType('يطلبهم أموال زيادة (+)', 'يطلبهم — زيادة دينار (+)')" class="bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">🇮🇶 دينار (د.ع)</button>
+            </div>
+          </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <input type="text" id="debt-customer" oninput="updateDebtLivePreview()" placeholder="الاسم" class="bg-cardbg border border-slate-700 focus:border-gold rounded-2xl p-3 text-sm outline-none">
             <input type="tel" id="debt-phone" oninput="updateDebtLivePreview()" placeholder="رقم الهاتف" class="bg-cardbg border border-slate-700 focus:border-emerald-400 rounded-2xl p-3 text-sm text-emerald-400 font-mono outline-none">
