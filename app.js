@@ -6606,3 +6606,27 @@ function selectLuxuryCategoryOption(catId) {
 window.openLuxuryCategoryPicker = openLuxuryCategoryPicker;
 window.closeLuxuryCategoryPicker = closeLuxuryCategoryPicker;
 window.selectLuxuryCategoryOption = selectLuxuryCategoryOption;
+
+function quickResetInventoryAll() {
+  const cnt = Array.isArray(tenantDb?.inventory) ? tenantDb.inventory.length : 0;
+  if (!cnt) {
+    showToast('المخزن فارغ بالفعل', 'warning');
+    return;
+  }
+  const doClear = () => {
+    tenantDb.inventory = [];
+    if (Array.isArray(posCart) && posCart.length) posCart = [];
+    saveTenantDb(true);
+    renderAll();
+    showToast('تم تصفير المخزن بالكامل إلى 0 ✅', 'success');
+  };
+  if (typeof openAramkyConfirm === 'function') {
+    openAramkyConfirm('تصفير المخزن بالكامل', `هل تريد حذف جميع قطع المخزن (${cnt} موديل) وتصفير المخزن إلى 0؟`, doClear);
+  } else {
+    doClear();
+  }
+}
+window.quickResetInventoryAll = quickResetInventoryAll;
+window.openResetSystemModal = openResetSystemModal;
+window.closeResetSystemModal = closeResetSystemModal;
+window.confirmSystemReset = confirmSystemReset;
