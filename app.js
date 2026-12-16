@@ -911,7 +911,7 @@ function applySavedUiPrefs() {
         wBtn.className = posWholesaleMode
           ? 'bg-emerald-500 text-darkbg font-black px-3 py-2 rounded-xl text-xs shadow cursor-pointer'
           : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer';
-        wBtn.textContent = posWholesaleMode ? 'وضع التاجر (مفعل ✓)' : 'وضع التاجر (جملة)';
+        wBtn.textContent = posWholesaleMode ? 'تاجر جملة (مفعل ✓)' : 'تاجر جملة';
       }
     }
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
@@ -4429,7 +4429,43 @@ function renderAll() {
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
-  if (document.getElementById('active-plan-mode-label')) document.getElementById('active-plan-mode-label').textContent = isStudio ? 'باقة Studio' : (isAidel ? 'باقة ايدل' : (isTrader ? 'باقة التاجر' : 'باقة Mark'));
+  const planLabelsMap = {
+    mark: 'باقة Mark',
+    aidel: 'باقة ايدل',
+    trader: 'باقة تاجر جملة',
+    quality: '💎 باقة كوالتي (ألماس ومجوهرات)',
+    trader_elite: '👑 تاجر نخبة',
+    pro: 'ARAMKY PRO',
+    studio: 'وضع Studio 3D'
+  };
+  if (document.getElementById('active-plan-mode-label')) {
+    document.getElementById('active-plan-mode-label').textContent = planLabelsMap[rawMode] || 'باقة Mark';
+  }
+  const uSel = document.getElementById('unified-plan-select');
+  if (uSel) {
+    const canSw = Boolean(tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
+    if (!canSw) {
+      uSel.innerHTML = `<option value="${escapeHtml(rawMode)}" class="bg-darkbg text-white">${escapeHtml(planLabelsMap[rawMode] || rawMode)}</option>`;
+      uSel.disabled = true;
+      uSel.classList.add('opacity-80', 'cursor-not-allowed');
+    } else {
+      if (uSel.options.length < 7) {
+        uSel.innerHTML = Object.entries(planLabelsMap).map(([k, lbl]) => `<option value="${k}" class="bg-darkbg text-white">${lbl}</option>`).join('');
+      }
+      uSel.disabled = false;
+      uSel.classList.remove('opacity-80', 'cursor-not-allowed');
+    }
+    uSel.value = rawMode;
+  }
+  const wPosBtn = document.getElementById('btn-pos-wholesale-mode');
+  if (wPosBtn) {
+    const allowPosWholesale = (rawMode === 'pro' || rawMode === 'trader' || rawMode === 'trader_elite') || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
+    wPosBtn.classList.toggle('hidden', !allowPosWholesale);
+    if (!allowPosWholesale && posWholesaleMode) {
+      posWholesaleMode = false;
+      invoiceGroupedMode = false;
+    }
+  }
 
   const bMark = document.getElementById('btn-mode-mark');
   const bStudio = document.getElementById('btn-mode-studio');
@@ -5545,7 +5581,7 @@ function togglePosWholesaleMode() {
     btn.className = posWholesaleMode
       ? 'bg-gold text-darkbg font-black px-3 py-2 rounded-xl text-xs shadow cursor-pointer'
       : 'bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer';
-    btn.textContent = posWholesaleMode ? 'وضع التاجر (مفعل ✓)' : 'وضع التاجر (جملة)';
+    btn.textContent = posWholesaleMode ? 'تاجر جملة (مفعل ✓)' : 'تاجر جملة';
   }
   saveUiPref('posWholesaleMode', posWholesaleMode);
   showToast(posWholesaleMode ? 'تم تفعيل وضع التاجر (تجميع الكميات بالفاتورة)' : 'تم الرجوع لوضع الصائغ المفرد', 'info');
@@ -6146,6 +6182,11 @@ function setInvQuickCategory(cat) {
   if (bJ) bJ.className = isJewelry ? 'bg-sky-500 text-white font-black px-3 py-1.5 rounded-lg cursor-pointer shadow' : 'text-sky-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer';
   const goldCondBox = document.getElementById('inv-gold-condition-box');
   if (goldCondBox) goldCondBox.classList.toggle('hidden', isJewelry);
+  const makingInp = document.getElementById('inv-making');
+  if (makingInp) makingInp.classList.toggle('hidden', isJewelry);
+  if (typeof setInventoryPriceMode === 'function') {
+    setInventoryPriceMode(isJewelry ? 'fixed' : 'variable');
+  }
   if (typeof toggleInvDiamondFields === 'function') toggleInvDiamondFields();
   if (typeof renderInventoryTable === 'function') renderInventoryTable();
 }
