@@ -1050,14 +1050,11 @@ function getCartTotals() {
     const item = tenantDb.inventory[entry.invIndex];
     if (!item) return;
     const qty = Math.max(1, Number(entry.qty) || 1);
-    const weight = Math.max(0, Number(item.weight) || 0) * qty;
-    const gramPrice = getGramPriceByKarat(item.karat || '21');
-    const makingPerGram = Math.max(0, Number(item.making) || 0);
-    const makingIqd = Math.round(weight * makingPerGram);
-    const goldIqd = Math.round(weight * gramPrice);
-    totalWeight += weight;
-    totalMaking += makingIqd;
-    totalIqd += goldIqd + makingIqd;
+    const unitW = Number(entry.unitWeight) > 0 ? Number(entry.unitWeight) : (Number(item.weight) || 0);
+    const p = computePiecePricing({ ...item, weight: unitW, qty });
+    totalWeight += (Number(p.weight) || 0) * qty;
+    totalMaking += Number(p.makingTotalIqd) || 0;
+    totalIqd += Number(p.totalIqd) || 0;
   });
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBreakdown = formatUSD100Breakdown(totalIqd, usdRate);
@@ -1110,6 +1107,10 @@ function updateMixedUsd100Preview() {
   const paidTotalIqd = payIqd + usdInIqd + payCard;
   const diff = totalIqd - paidTotalIqd;
 
+  const remLiveEl = document.getElementById('pos-remaining-live');
+  if (remLiveEl) {
+    remLiveEl.textContent = diff >= 0 ? formatIQD(Math.round(diff)) : `باقي للزبون: ${formatIQD(Math.round(Math.abs(diff)))}`;
+  }
   const summaryEl = document.getElementById('usd-100-breakdown-summary');
   if (summaryEl) {
     summaryEl.textContent = `أوراق 100$: ${bills} ورقة ($${validUsdAmount.toLocaleString('en-US')}) • الباقي بالدينار: ${Math.max(0, Math.round(diff)).toLocaleString('en-US')} د.ع (${remMethod === 'electronic' ? 'إلكتروني' : 'كاش'})`;
@@ -5207,8 +5208,14 @@ function renderPublicMarketplace() {
   const allCards = [];
   matchingStores.forEach((s) => {
     if (__pubSelectedJeweler !== 'ALL' && s.code !== __pubSelectedJeweler) return;
-    s.items.forEach((it) => {
-      const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''}`.toLowerCase();
+    s.items.forEach((it, itemIdx) => {
+      const itCat = it.category || 'gold';
+      if (window.__pubSelectedCategory && window.__pubSelectedCategory !== 'all') {
+        if (window.__pubSelectedCategory === 'diamond') {
+          if (itCat !== 'diamond' && itCat !== 'gold_diamond') return;
+        } else if (itCat !== window.__pubSelectedCategory) return;
+      }
+      const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''} ${it.diamondClarity || ''} ${it.rosaryStone || ''} ${it.watchBrand || ''}`.toLowerCase();
       if (iQuery && !hay.includes(iQuery)) return;
       const thumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
       const sp = s.prices || DEFAULT_PRICES;
@@ -5230,8 +5237,8 @@ function renderPublicMarketplace() {
         ? `<span class="shrink-0 font-bold text-sky-300 text-[11px] truncate max-w-[130px]">${escapeHtml(pubMeta.specsText || 'سعر ثابت')}</span>`
         : `<span class="shrink-0 font-bold text-slate-200">${Number(it.weight || 0)} غرام</span>`;
       allCards.push(`
-        <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 space-y-3 flex flex-col justify-between">
-          <div class="bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-2 cursor-zoom-in" onclick="openFullImageZoom('${escapeHtml(thumb)}')">
+        <div onclick="openPublicMarketplaceItemDetails('${escapeHtml(s.code)}', ${itemIdx})" class="bg-cardbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-3 flex flex-col justify-between cursor-pointer transition shadow-lg">
+          <div class="bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-2">
             <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" class="w-full h-56 object-contain">
           </div>
           <div class="space-y-1">
@@ -5248,8 +5255,8 @@ function renderPublicMarketplace() {
               <span class="font-mono font-bold text-cyan-300">$${pieceUsd.toLocaleString('en-US')}</span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
-              <span class="text-slate-400">العدد المتوفر:</span>
-              <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black">${Number(it.qty || 0)} قطعة</span>
+              <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black">المتوفر: ${Number(it.qty || 0)} قطعة</span>
+              <span class="text-gold font-black">التفاصيل <i class="fa-solid fa-arrow-left text-[10px]"></i></span>
             </div>
           </div>
         </div>
@@ -6653,3 +6660,43 @@ window.quickResetInventoryAll = quickResetInventoryAll;
 window.openResetSystemModal = openResetSystemModal;
 window.closeResetSystemModal = closeResetSystemModal;
 window.confirmSystemReset = confirmSystemReset;
+
+window.__pubSelectedCategory = 'all';
+function setPublicMarketplaceCategory(cat) {
+  window.__pubSelectedCategory = cat || 'all';
+  const map = {
+    all: 'pub-cat-all',
+    gold: 'pub-cat-gold',
+    diamond: 'pub-cat-diamond',
+    luxury_jewelry: 'pub-cat-luxury',
+    rosary_gem: 'pub-cat-rosary',
+    luxury_watch: 'pub-cat-watch'
+  };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.className = window.__pubSelectedCategory === k
+        ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow'
+        : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
+    }
+  });
+  if (typeof renderPublicMarketplace === 'function') renderPublicMarketplace();
+}
+window.setPublicMarketplaceCategory = setPublicMarketplaceCategory;
+
+function openPublicMarketplaceItemDetails(storeCode, itemIdx) {
+  const clean = String(storeCode || '').trim().toUpperCase();
+  const store = __pubMarketCache.find((s) => String(s?.code || '').trim().toUpperCase() === clean);
+  if (!store || !Array.isArray(store.items) || !store.items[itemIdx]) return;
+  if (isAuthenticatedUser && tenantDb && !__savedAuthTenantDbBackup) {
+    try { __savedAuthTenantDbBackup = JSON.stringify(tenantDb); } catch (_) { __savedAuthTenantDbBackup = null; }
+  }
+  __activePublicStorePrices = store.prices || DEFAULT_PRICES;
+  if (!tenantDb) tenantDb = JSON.parse(JSON.stringify(DEFAULT_DB || {}));
+  tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '' };
+  tenantDb.inventory = store.items;
+  tenantDb.prices = store.prices || DEFAULT_PRICES;
+  publicStorefrontMode = true;
+  openStorefrontItemDetails(itemIdx);
+}
+window.openPublicMarketplaceItemDetails = openPublicMarketplaceItemDetails;
