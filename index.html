@@ -12,9 +12,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=91">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=91">
-<link rel="apple-touch-icon" href="/icon.png?v=91">
+<link rel="icon" href="/favicon.ico?v=92">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=92">
+<link rel="apple-touch-icon" href="/icon.png?v=92">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -799,8 +799,8 @@ if (!window.handleBrandImageError) {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="./splash-aramky.png?v=91"
-        data-next-src="./icon.png?v=91"
+        src="./splash-aramky.png?v=92"
+        data-next-src="./icon.png?v=92"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -907,7 +907,7 @@ if (!window.handleBrandImageError) {
         <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 flex flex-col items-center justify-center">
           <div class="absolute inset-2 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 55%, transparent 75%); filter: blur(10px);"></div>
           <div class="aramky-splash-d2-wrap relative w-full h-full flex items-center justify-center">
-            <img src="./splash-aramky.png?v=91" data-next-src="./icon.png?v=91" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
+            <img src="./splash-aramky.png?v=92" data-next-src="./icon.png?v=92" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
           </div>
           <span class="relative -mt-3 bg-[#070A12]/95 border border-gold/80 text-gold text-[10px] font-black px-3.5 py-0.5 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
@@ -949,7 +949,7 @@ if (!window.handleBrandImageError) {
               <div class="text-cyan-300 font-black"><i class="fa-solid fa-shield"></i> وضع ايدل</div>
               <div class="text-[10px] text-slate-400">مواصفات AIDEL</div>
             </button>
-            <button type="button" onclick="openAramkyAboutModal('trader')" class="bg-[#0E1629] hover:border-amber-400 border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
+            <button type="button" onclick="openAramkyAboutModal('trader_elite')" class="bg-[#0E1629] hover:border-amber-400 border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1 cursor-pointer transition">
               <div class="text-amber-300 font-black"><i class="fa-solid fa-scale-balanced"></i> تاجر أوزان</div>
               <div class="text-[10px] text-slate-400">باقة TRADER</div>
             </button>
@@ -3081,11 +3081,11 @@ if (!window.handleBrandImageError) {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=91"></script>
-<script src="/aramky-i18n.js?v=91"></script>
-<script src="/aramky-studio.js?v=91"
+<script src="/aramky-core.js?v=92"></script>
+<script src="/aramky-i18n.js?v=92"></script>
+<script src="/aramky-studio.js?v=92"
 ></script>
-<script src="/app.js?v=91"></script>
+<script src="/app.js?v=92"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -3207,6 +3207,8 @@ if (!window.handleBrandImageError) {
         <button type="button" id="about-tab-aidel" onclick="switchAramkyAboutTab('aidel')" class="bg-darkbg border border-cyan-500/40 text-cyan-300 font-bold px-4 py-2 rounded-xl cursor-pointer">وضع ايدل (AIDEL)</button>
         <button type="button" id="about-tab-trader" onclick="switchAramkyAboutTab('trader')" class="bg-darkbg border border-amber-500/40 text-amber-300 font-bold px-4 py-2 rounded-xl cursor-pointer">باقة التاجر (TRADER)</button>
         <button type="button" id="about-tab-pro" onclick="switchAramkyAboutTab('pro')" class="bg-darkbg border border-gold/50 text-gold font-bold px-4 py-2 rounded-xl cursor-pointer">الصايغ والتاجر (ARAMKY PRO)</button>
+        <button type="button" id="about-tab-quality" onclick="switchAramkyAboutTab('quality')" class="bg-darkbg border border-sky-400/50 text-sky-300 font-bold px-4 py-2 rounded-xl cursor-pointer">💎 باقة كوالتي (ألماس ومجوهرات)</button>
+        <button type="button" id="about-tab-trader_elite" onclick="switchAramkyAboutTab('trader_elite')" class="bg-darkbg border border-amber-400/60 text-amber-300 font-bold px-4 py-2 rounded-xl cursor-pointer">👑 باقة تاجر نخبة</button>
         <button type="button" id="about-tab-customer" onclick="switchAramkyAboutTab('customer')" class="bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-4 py-2 rounded-xl cursor-pointer">للزبائن</button>
       </div>
 
@@ -3309,6 +3311,27 @@ if (!window.handleBrandImageError) {
             <div class="text-amber-300 font-black">⚖️ قسم تاجر الأوزان والجملة</div>
             <p class="text-slate-300 text-[11px]">خزنة عيارات معزولة، مراوسة بين العيارات، فاتورة جملة بالدولار والدينار (كاش / إلكتروني / آجل)، ودفتر ذمم الصاغة.</p>
           </div>
+        </div>
+      </div>
+      <div id="about-panel-quality" class="hidden space-y-3 text-xs text-slate-200">
+        <div class="bg-[#0B101D] border border-sky-400/45 rounded-2xl p-4 space-y-2">
+          <h4 class="text-sm font-black text-sky-300">💎 باقة كوالتي (QUALITY) — الذهب والألماس والمجوهرات الفاخرة (بدون تاجر)</h4>
+          <ul class="space-y-1.5 list-disc pr-4 text-slate-300">
+            <li><strong class="text-white">المخزن والقياسات:</strong> دعم الذهب الصافي، الذهب مع الألماس، الألماس الحر، والمجوهرات مع حفظ <strong>القيراط (Carat)</strong>، <strong>النقاوة واللون (Clarity/Color)</strong>، و<strong>رقم الشهادة الدولية (GIA/IGI)</strong>.</li>
+            <li><strong class="text-white">التسعير المرن للسوق العراقي:</strong> تسعير بالدولار أو الدينار (مقطوع أو حسب الوزن والصياغة) مع تعدد الأوزان والباركود لكل قطعة.</li>
+            <li><strong class="text-white">فاتورة الضمان الرسمية:</strong> تطبع مواصفات الذهب والألماس مع <strong>شروط الاستبدال والاسترجاع</strong> التي يحددها الصايغ في إعدادات المحل.</li>
+            <li><strong class="text-white">المعرض الرقمي الفاخر:</strong> فلاتر مستقلة للذهب والألماس والمجوهرات تعرض للزبون التفاصيل الكاملة والأسعار وفرق الوزن.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="about-panel-trader_elite" class="hidden space-y-3 text-xs text-slate-200">
+        <div class="bg-[#0B101D] border border-amber-400/50 rounded-2xl p-4 space-y-2">
+          <h4 class="text-sm font-black text-amber-300">👑 باقة تاجر نخبة (TRADER ELITE) — لتجار الجملة الكبار</h4>
+          <ul class="space-y-1.5 list-disc pr-4 text-slate-300">
+            <li><strong class="text-white">خزنة الأوزان والأجرة:</strong> متابعة فورية لكل عيار (`24K, 22K, 21K, 18K, 9K`) مع التحديث اليدوي للرصيد وفصل ذمة الذهب عن الأجرة بالدولار.</li>
+            <li><strong class="text-white">محوّل العيارات والمراوسة:</strong> حساب صافي المراوسة وخصم اللحام والفصوص بدقة، وإصدار فواتير الجملة بالدولار أو الدينار (كاش / إلكتروني / آجل).</li>
+            <li><strong class="text-white">واجهة معزولة بالكامل:</strong> بدون تبويبات التجزئة والكاشير — فقط الجملة، الديون، الجرد، والدعم.</li>
+          </ul>
         </div>
       </div>
 
