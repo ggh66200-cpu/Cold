@@ -797,7 +797,7 @@ function switchTab(tabName) {
     tabName = 'support';
     showToast('الاشتراك منتهي أو متوقف — تم قفل جميع الأقسام وفتح الدعم فقط', 'warning');
   }
-  if (tenantDb?.meta?.activeMode === 'trader' && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
+  if ((tenantDb?.meta?.activeMode === 'trader' || tenantDb?.meta?.activeMode === 'trader_elite') && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
     tabName = 'trader';
   }
   activeMainTab = tabName || 'dashboard';
@@ -839,7 +839,7 @@ function switchTab(tabName) {
 }
 
 function switchWorkspacePlanMode(mode) {
-  const targetMode = mode === 'studio' ? 'studio' : (mode === 'aidel' ? 'aidel' : (mode === 'trader' ? 'trader' : (mode === 'pro' ? 'pro' : 'mark')));
+  const targetMode = ['studio', 'aidel', 'trader', 'trader_elite', 'pro', 'quality'].includes(mode) ? mode : 'mark';
   const effPlan = targetMode === 'studio' ? 'studio' : 'mark';
   if (!tenantDb.meta.canSwitch && targetMode !== (tenantDb.meta.plan || 'mark')) {
     showToast('غير مسموح بالتبديل: هذه الباقة غير مفعلة لحسابك من الإدارة', 'error');
@@ -858,7 +858,7 @@ function switchWorkspacePlanMode(mode) {
   } else if (activeMainTab === 'trader') {
     switchTab('dashboard');
   }
-  const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل' : (targetMode === 'trader' ? 'التاجر (الجملة)' : 'Mark'));
+  const label = targetMode === 'studio' ? 'Studio' : (targetMode === 'aidel' ? 'ايدل' : (targetMode === 'trader' ? 'التاجر' : (targetMode === 'trader_elite' ? 'تاجر نخبة' : (targetMode === 'quality' ? 'كوالتي (ألماس ومجوهرات)' : (targetMode === 'pro' ? 'أرامكي برو' : 'Mark')))));
   showToast(`تم التبديل إلى باقة ${label}`, 'success');
 }
 
@@ -917,7 +917,7 @@ function applySavedUiPrefs() {
     if (p.traderSourceKarat) setTraderSourceKarat(p.traderSourceKarat, true);
     if (p.traderTargetKarat) setTraderTargetKarat(p.traderTargetKarat, true);
     if (p.traderDeductMode) setTraderDeductMode(p.traderDeductMode, true);
-    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'pro', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
+    if (p.activeMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'trader_elite', 'pro', 'quality', 'studio'].includes(p.activeMode) && tenantDb.meta.activeMode !== p.activeMode) {
       tenantDb.meta.activeMode = p.activeMode;
     }
   } finally {
@@ -1887,6 +1887,7 @@ function openInvoiceModalWithData(model) {
             <strong style="font-size:18px;font-weight:900;color:#f3e5ab;">${formatIQD(model.totalIqd)}</strong>
           </div>
 
+          ${(tenantDb?.storeSettings?.diamondPolicy && (tenantDb?.meta?.activeMode === 'quality' || (model.items || []).some((x) => x.diamondCarat > 0 || (x.category && x.category !== 'gold')))) ? `<div style="margin-top:8px;padding:6px 10px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:8px;font-size:10px;color:#0c4a6e;"><strong>💎 شروط ضمان واستبدال الألماس والمجوهرات:</strong> ${escapeHtml(tenantDb.storeSettings.diamondPolicy)}</div>` : ''}
           <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:10px;color:#64748b;padding-top:10px;border-top:1px dashed #cbd5e1;">
             <div>توقيع المستلم: ........................</div>
             <div>ختم وتوقيع الصائغ: ........................</div>
@@ -2157,6 +2158,30 @@ function handleInventoryImagesSelect(fileList) {
   });
 }
 
+
+let currentStorefrontCategoryFilter = 'all';
+function setStorefrontCategoryFilter(cat) {
+  currentStorefrontCategoryFilter = cat || 'all';
+  const map = { all: 'sf-cat-all', gold: 'sf-cat-gold', diamond: 'sf-cat-diamond', luxury_jewelry: 'sf-cat-luxury' };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.className = currentStorefrontCategoryFilter === k
+        ? 'bg-gold text-darkbg font-black px-3 py-1 rounded-xl cursor-pointer'
+        : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1 rounded-xl cursor-pointer';
+    }
+  });
+  renderStorefrontItems();
+}
+window.setStorefrontCategoryFilter = setStorefrontCategoryFilter;
+
+function toggleInvDiamondFields() {
+  const cat = document.getElementById('inv-category')?.value || 'gold';
+  const box = document.getElementById('inv-diamond-fields');
+  if (box) box.classList.toggle('hidden', cat === 'gold');
+}
+window.toggleInvDiamondFields = toggleInvDiamondFields;
+
 async function addNewInventoryItem() {
   const name = String(document.getElementById('inv-name')?.value || '').trim();
   const karat = String(document.getElementById('inv-karat')?.value || '21');
@@ -2179,6 +2204,10 @@ async function addNewInventoryItem() {
   const fixedPriceIqd = Math.max(0, Number(document.getElementById('inv-fixed-price')?.value) || 0);
   const publish = Boolean(document.getElementById('inv-publish')?.checked);
   const notes = String(document.getElementById('inv-notes')?.value || '').trim();
+  const category = String(document.getElementById('inv-category')?.value || 'gold');
+  const diamondCarat = Math.max(0, Number(document.getElementById('inv-diamond-carat')?.value) || 0);
+  const diamondClarity = String(document.getElementById('inv-diamond-clarity')?.value || '').trim();
+  const diamondCert = String(document.getElementById('inv-diamond-cert')?.value || '').trim();
   let manualBarcode = String(document.getElementById('inv-manual-barcode')?.value || '').trim();
 
   if (!name || weight <= 0) {
@@ -2251,6 +2280,10 @@ async function addNewInventoryItem() {
     name,
     karat,
     condition,
+    category,
+    diamondCarat,
+    diamondClarity,
+    diamondCert,
     weight,
     qty,
     making,
@@ -2572,6 +2605,7 @@ function populateStoreSettingsForm() {
   if (document.getElementById('store-open-time')) document.getElementById('store-open-time').value = s.openTime || '09:00';
   if (document.getElementById('store-close-time')) document.getElementById('store-close-time').value = s.closeTime || '22:00';
   if (document.getElementById('store-bio')) document.getElementById('store-bio').value = s.bio || '';
+  if (document.getElementById('store-diamond-policy')) document.getElementById('store-diamond-policy').value = s.diamondPolicy || '';
 
   const logoPrev = document.getElementById('settings-logo-preview');
   const coverPrev = document.getElementById('settings-cover-preview');
@@ -2624,6 +2658,7 @@ function saveStoreSettings() {
   tenantDb.storeSettings.openTime = String(document.getElementById('store-open-time')?.value || '09:00').trim();
   tenantDb.storeSettings.closeTime = String(document.getElementById('store-close-time')?.value || '22:00').trim();
   tenantDb.storeSettings.bio = String(document.getElementById('store-bio')?.value || '').trim();
+  tenantDb.storeSettings.diamondPolicy = String(document.getElementById('store-diamond-policy')?.value || '').trim();
   const renderUrl = String(document.getElementById('store-render-url')?.value || '').trim();
   tenantDb.storeSettings.renderUrl = renderUrl;
 
@@ -2741,6 +2776,10 @@ function renderStorefrontItems() {
     if (qtyNum <= 0 && !item.keepInStorefrontWhenSold) return false;
     if (currentStorefrontConditionFilter !== 'all' && (item.condition || 'new') !== currentStorefrontConditionFilter) return false;
     if (currentStorefrontKaratFilter !== 'all' && String(item.karat || '21') !== currentStorefrontKaratFilter) return false;
+    const cat = item.category || 'gold';
+    if (currentStorefrontCategoryFilter === 'gold' && cat !== 'gold') return false;
+    if (currentStorefrontCategoryFilter === 'diamond' && cat !== 'diamond' && cat !== 'gold_diamond') return false;
+    if (currentStorefrontCategoryFilter === 'luxury_jewelry' && cat !== 'luxury_jewelry') return false;
     if (!q) return true;
     return String(item.name || '').toLowerCase().includes(q) || String(item.karat || '').toLowerCase().includes(q);
   });
@@ -2870,6 +2909,11 @@ function openStorefrontItemDetails(idx) {
       <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1">
         <div><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
         <div id="sf-spec-diff" class="text-[11px] text-amber-300 font-bold"></div>
+      ${(item.diamondCarat > 0 || item.diamondClarity || item.diamondCert || (item.category && item.category !== 'gold')) ? `
+      <div class="col-span-full bg-sky-950/40 border border-sky-400/40 rounded-xl p-2.5 text-[11px] text-sky-200 space-y-1">
+        <div class="font-black text-sky-300"><i class="fa-solid fa-gem"></i> مواصفات الألماس والمجوهرات</div>
+        <div>${item.diamondCarat > 0 ? `القيراط: <strong>${item.diamondCarat} ct</strong>` : ''} ${item.diamondClarity ? `• النقاوة: <strong>${escapeHtml(item.diamondClarity)}</strong>` : ''} ${item.diamondCert ? `• شهادة: <strong>${escapeHtml(item.diamondCert)}</strong>` : ''}</div>
+      </div>` : ''}
       </div>
       ${weightPillsHtml}
     `;
@@ -4312,7 +4356,15 @@ function renderAll() {
   const mode = getEffectivePlanMode();
   const isStudio = mode === 'studio';
   const isAidel = rawMode === 'aidel';
-  const isTrader = rawMode === 'trader';
+  const isTraderElite = rawMode === 'trader_elite';
+  const isTrader = rawMode === 'trader' || isTraderElite;
+  const isQuality = rawMode === 'quality';
+  const eliteBadge = document.getElementById('trd-elite-badge');
+  if (eliteBadge) eliteBadge.classList.toggle('hidden', !isTraderElite);
+  const bQual = document.getElementById('btn-mode-quality');
+  if (bQual) bQual.className = isQuality ? 'bg-sky-400 text-slate-950 font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-sky-300 border border-sky-400/50 font-black px-4 py-2 rounded-xl cursor-pointer';
+  const bElite = document.getElementById('btn-mode-trader-elite');
+  if (bElite) bElite.className = isTraderElite ? 'bg-amber-400 text-slate-950 font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-amber-300 border border-amber-400/60 font-black px-4 py-2 rounded-xl cursor-pointer';
   document.body.classList.toggle('aramky-aidel-ipad', isAidel);
   const lockBtn = document.getElementById('btn-aidel-lock-screen');
   if (lockBtn) lockBtn.classList.toggle('hidden', !isAidel);
