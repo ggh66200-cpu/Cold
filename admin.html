@@ -400,6 +400,9 @@ img{max-width:100%;height:auto}
                 <button type="button" id="btn-active-plan-quality" onclick="setSubscriberActivePlan('quality')" class="py-2 px-2 rounded-xl bg-cardbg text-sky-300 border border-sky-400/50 font-black text-xs transition cursor-pointer">
                   💎 كوالتي
                 </button>
+                <button type="button" id="btn-active-plan-pro" onclick="setSubscriberActivePlan('pro')" class="py-2 px-2 rounded-xl bg-cardbg text-yellow-300 border border-yellow-400/50 font-black text-xs transition cursor-pointer">
+                  🌟 ARAMKY PRO
+                </button>
                 <button type="button" id="btn-active-plan-studio" onclick="setSubscriberActivePlan('studio')" class="py-2 px-2 rounded-xl bg-cardbg text-amber-300 border border-gold/40 font-black text-xs transition cursor-pointer">
                   Studio (ستوديو)
                 </button>
@@ -649,7 +652,7 @@ img{max-width:100%;height:auto}
 
   </div>
 
-  <script src="/aramky-core.js"></script>
+  <script src="/aramky-core.js?v=112"></script>
   <script src="/aramky-i18n.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
@@ -805,35 +808,26 @@ img{max-width:100%;height:auto}
     }
 
     function setSubscriberActivePlan(planVal) {
+      const validPlans = ['mark', 'aidel', 'trader', 'trader_elite', 'quality', 'pro', 'studio'];
+      const raw = String(planVal || '').trim().toLowerCase();
       const clean = CORE && typeof CORE.normalizePlanType === 'function'
-        ? CORE.normalizePlanType(planVal)
-        : (planVal === 'studio' ? 'studio' : (planVal === 'aidel' ? 'aidel' : (planVal === 'trader' ? 'trader' : 'mark')));
+        ? CORE.normalizePlanType(raw)
+        : (validPlans.includes(raw) ? raw : 'mark');
       const hid = document.getElementById('sub-active-plan');
       if (hid) hid.value = clean;
-      const bMark = document.getElementById('btn-active-plan-mark');
-      const bAidel = document.getElementById('btn-active-plan-aidel');
-      const bTrader = document.getElementById('btn-active-plan-trader');
-      const bStudio = document.getElementById('btn-active-plan-studio');
-      if (bMark) {
-        bMark.className = clean === 'mark'
-          ? 'py-2 px-2 rounded-xl bg-gold text-slate-950 font-black text-xs transition cursor-pointer shadow'
-          : 'py-2 px-2 rounded-xl bg-cardbg text-gold border border-gold/40 font-black text-xs transition cursor-pointer';
-      }
-      if (bAidel) {
-        bAidel.className = clean === 'aidel'
-          ? 'py-2 px-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs transition cursor-pointer shadow'
-          : 'py-2 px-2 rounded-xl bg-cardbg text-cyan-300 border border-cyan-500/40 font-black text-xs transition cursor-pointer';
-      }
-      if (bTrader) {
-        bTrader.className = clean === 'trader'
-          ? 'py-2 px-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs transition cursor-pointer shadow'
-          : 'py-2 px-2 rounded-xl bg-cardbg text-emerald-300 border border-emerald-500/40 font-black text-xs transition cursor-pointer';
-      }
-      if (bStudio) {
-        bStudio.className = clean === 'studio'
-          ? 'py-2 px-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer shadow'
-          : 'py-2 px-2 rounded-xl bg-cardbg text-amber-300 border border-gold/40 font-black text-xs transition cursor-pointer';
-      }
+      const styles = {
+        mark: ['btn-active-plan-mark', 'bg-gold text-slate-950 shadow', 'bg-cardbg text-gold border border-gold/40'],
+        aidel: ['btn-active-plan-aidel', 'bg-cyan-500 text-slate-950 shadow', 'bg-cardbg text-cyan-300 border border-cyan-500/40'],
+        trader: ['btn-active-plan-trader', 'bg-emerald-500 text-slate-950 shadow', 'bg-cardbg text-emerald-300 border border-emerald-500/40'],
+        trader_elite: ['btn-active-plan-trader-elite', 'bg-amber-400 text-slate-950 shadow', 'bg-cardbg text-amber-300 border border-amber-400/60'],
+        quality: ['btn-active-plan-quality', 'bg-sky-400 text-slate-950 shadow', 'bg-cardbg text-sky-300 border border-sky-400/50'],
+        pro: ['btn-active-plan-pro', 'bg-yellow-400 text-slate-950 shadow', 'bg-cardbg text-yellow-300 border border-yellow-400/50'],
+        studio: ['btn-active-plan-studio', 'bg-amber-400 text-slate-950 shadow', 'bg-cardbg text-amber-300 border border-gold/40']
+      };
+      Object.entries(styles).forEach(([k, [id, act, inact]]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = `py-2 px-2 rounded-xl font-black text-xs transition cursor-pointer ${clean === k ? act : inact}`;
+      });
     }
 
     function updateCanSwitchLabel() {
@@ -1017,14 +1011,6 @@ img{max-width:100%;height:auto}
       document.getElementById('admin-login-gate').classList.add('hidden');
       document.getElementById('admin-workspace').classList.remove('hidden');
 
-      if (CORE && typeof CORE.hydrateCloudConfigFromServer === 'function') {
-        await CORE.hydrateCloudConfigFromServer().catch(() => {});
-      }
-      if (CORE && typeof CORE.pullSubscribersFromSupabase === 'function') {
-        await CORE.pullSubscribersFromSupabase().catch(() => {});
-      }
-
-      saveLocalSafetySnapshot('session_unlock');
       loadContactConfigForm();
       loadCloudConfigForm();
       setUserEntryMode(document.getElementById('sub-entry-mode')?.value || 'auto');
@@ -1039,8 +1025,21 @@ img{max-width:100%;height:auto}
       renderAdminTickets();
       updateCloudStatusBadge();
 
+      if (navigator.onLine && CORE) {
+        Promise.allSettled([
+          typeof CORE.hydrateCloudConfigFromServer === 'function' ? CORE.hydrateCloudConfigFromServer() : Promise.resolve(),
+          typeof CORE.pullSubscribersFromSupabase === 'function' ? CORE.pullSubscribersFromSupabase() : Promise.resolve()
+        ]).then(() => {
+          renderSubscribersTable();
+          renderAdminTickets();
+          updateCloudStatusBadge();
+        }).catch(() => {});
+      }
+      setTimeout(() => { try { saveLocalSafetySnapshot('session_unlock'); } catch (_) {} }, 1200);
+
       if (!subCountdownTimer) {
         subCountdownTimer = setInterval(() => {
+          if (document.hidden) return;
           refreshLiveFormCountdown();
           document.querySelectorAll('[data-sub-countdown]').forEach((el) => {
             const exp = el.getAttribute('data-sub-countdown') || '';
@@ -1400,7 +1399,7 @@ img{max-width:100%;height:auto}
       const list = getSubscribersListSafe();
       if (!list[idx]) return;
       const cur = CORE.normalizePlanType(list[idx].active_plan);
-      list[idx].active_plan = cur === 'mark' ? 'aidel' : (cur === 'aidel' ? 'trader' : (cur === 'trader' ? 'studio' : 'mark'));
+      const _order = ['mark', 'aidel', 'trader', 'trader_elite', 'quality', 'pro', 'studio']; list[idx].active_plan = _order[(_order.indexOf(cur) + 1) % _order.length];
       list[idx].updatedAt = new Date().toISOString();
       saveSubscribersListSafe(list);
       await pushSubscriberStateToCloud(list[idx]);
