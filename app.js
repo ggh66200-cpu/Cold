@@ -594,6 +594,7 @@ function restoreAuthSessionIfValid() {
 }
 
 function showLoginScreen() {
+  document.documentElement.classList.remove('aramky-has-session');
   setAuthSessionState('', false);
   if (typeof CORE.setAdminSession === 'function') CORE.setAdminSession(false);
   syncAdminAccessElements();
@@ -602,6 +603,7 @@ function showLoginScreen() {
 }
 
 function hideLoginScreen() {
+  document.documentElement.classList.add('aramky-has-session');
   const loginEl = document.getElementById('tenant-login-screen');
   if (loginEl) loginEl.classList.add('hidden');
 }
@@ -2189,8 +2191,12 @@ window.setStorefrontCategoryFilter = setStorefrontCategoryFilter;
 
 function toggleInvDiamondFields() {
   const cat = document.getElementById('inv-category')?.value || 'gold';
-  const box = document.getElementById('inv-diamond-fields');
-  if (box) box.classList.toggle('hidden', cat === 'gold');
+  const dBox = document.getElementById('inv-diamond-fields');
+  const rBox = document.getElementById('inv-rosary-fields');
+  const wBox = document.getElementById('inv-watch-fields');
+  if (dBox) dBox.classList.toggle('hidden', !['gold_diamond', 'diamond', 'luxury_jewelry'].includes(cat));
+  if (rBox) rBox.classList.toggle('hidden', cat !== 'rosary_gem');
+  if (wBox) wBox.classList.toggle('hidden', cat !== 'luxury_watch');
 }
 window.toggleInvDiamondFields = toggleInvDiamondFields;
 
@@ -2220,6 +2226,14 @@ async function addNewInventoryItem() {
   const diamondCarat = Math.max(0, Number(document.getElementById('inv-diamond-carat')?.value) || 0);
   const diamondClarity = String(document.getElementById('inv-diamond-clarity')?.value || '').trim();
   const diamondCert = String(document.getElementById('inv-diamond-cert')?.value || '').trim();
+  const rosaryStone = String(document.getElementById('inv-rosary-stone')?.value || '').trim();
+  const rosaryBeads = String(document.getElementById('inv-rosary-beads')?.value || '').trim();
+  const rosarySize = String(document.getElementById('inv-rosary-size')?.value || '').trim();
+  const rosaryCap = String(document.getElementById('inv-rosary-cap')?.value || '').trim();
+  const watchBrand = String(document.getElementById('inv-watch-brand')?.value || '').trim();
+  const watchSerial = String(document.getElementById('inv-watch-serial')?.value || '').trim();
+  const watchCondition = String(document.getElementById('inv-watch-condition')?.value || '').trim();
+  const watchMovement = String(document.getElementById('inv-watch-movement')?.value || '').trim();
   let manualBarcode = String(document.getElementById('inv-manual-barcode')?.value || '').trim();
 
   if (!name || weight <= 0) {
@@ -2296,6 +2310,14 @@ async function addNewInventoryItem() {
     diamondCarat,
     diamondClarity,
     diamondCert,
+    rosaryStone,
+    rosaryBeads,
+    rosarySize,
+    rosaryCap,
+    watchBrand,
+    watchSerial,
+    watchCondition,
+    watchMovement,
     weight,
     qty,
     making,
@@ -2383,7 +2405,9 @@ function renderInventoryTable() {
   const list = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
     const cat = item.category || 'gold';
     if (invSpec === 'gold' && cat !== 'gold') return false;
-    if (invSpec === 'jewelry' && cat === 'gold') return false;
+    if (invSpec === 'jewelry' && !['gold_diamond', 'diamond', 'luxury_jewelry'].includes(cat)) return false;
+    if (invSpec === 'rosary_gem' && cat !== 'rosary_gem') return false;
+    if (invSpec === 'luxury_watch' && cat !== 'luxury_watch') return false;
     if (currentInventoryConditionFilter !== 'all' && (item.condition || 'new') !== currentInventoryConditionFilter) return false;
     if (currentInventoryKaratFilter !== 'all' && String(item.karat || '21') !== currentInventoryKaratFilter) return false;
     if (!q) return true;
@@ -6135,64 +6159,92 @@ function setTraderDebtCurrency(mode) {
 window.setTraderDebtCurrency = setTraderDebtCurrency;
 
 function setPosCategoryMode(mode) {
-  const m = mode === 'jewelry' ? 'jewelry' : 'gold';
+  const m = ['jewelry', 'rosary_gem', 'luxury_watch'].includes(mode) ? mode : 'gold';
   const inp = document.getElementById('pos-category-mode');
   if (inp) inp.value = m;
-  const bG = document.getElementById('btn-pos-cat-gold');
-  const bJ = document.getElementById('btn-pos-cat-jewelry');
-  if (bG) bG.className = m === 'gold' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow' : 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
-  if (bJ) bJ.className = m === 'jewelry' ? 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow' : 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  const map = {
+    gold: ['btn-pos-cat-gold', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    jewelry: ['btn-pos-cat-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    rosary_gem: ['btn-pos-cat-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    luxury_watch: ['btn-pos-cat-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
+  };
+  Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = k === m ? actCls : inactCls;
+  });
+  const placeholders = {
+    gold: 'اكتب باركود قطعة الذهب يدوياً...',
+    jewelry: 'اكتب باركود قطعة الألماس أو المجوهرات...',
+    rosary_gem: 'اكتب باركود السبحة أو الحجر الكريم...',
+    luxury_watch: 'اكتب باركود الساعة أو الرقم التسلسلي...'
+  };
   const scanInp = document.getElementById('mark-manual-barcode-input') || document.getElementById('pos-barcode-scan-input');
-  if (scanInp) {
-    scanInp.placeholder = m === 'jewelry'
-      ? 'اكتب باركود قطعة الألماس أو المجوهرات...'
-      : 'اكتب باركود قطعة الذهب يدوياً...';
-  }
-  const scrapExBtn = document.getElementById('btn-pos-toggle-scrap-exchange');
-  if (scrapExBtn && m === 'jewelry') scrapExBtn.classList.add('opacity-50');
-  else if (scrapExBtn) scrapExBtn.classList.remove('opacity-50');
+  if (scanInp) scanInp.placeholder = placeholders[m];
 }
 window.setPosCategoryMode = setPosCategoryMode;
 
 function setScrapCategoryMode(mode) {
-  const m = mode === 'jewelry' ? 'jewelry' : 'gold';
+  const m = ['jewelry', 'rosary_gem', 'luxury_watch'].includes(mode) ? mode : 'gold';
   const inp = document.getElementById('scrap-category-mode');
   if (inp) inp.value = m;
-  const bG = document.getElementById('btn-scrap-cat-gold');
-  const bJ = document.getElementById('btn-scrap-cat-jewelry');
-  if (bG) bG.className = m === 'gold' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow' : 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
-  if (bJ) bJ.className = m === 'jewelry' ? 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow' : 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
+  const map = {
+    gold: ['btn-scrap-cat-gold', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    jewelry: ['btn-scrap-cat-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    rosary_gem: ['btn-scrap-cat-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    luxury_watch: ['btn-scrap-cat-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
+  };
+  Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = k === m ? actCls : inactCls;
+  });
   const jFields = document.getElementById('scrap-jewelry-fields');
   const gFields = document.getElementById('scrap-gold-only-fields');
   const kBtn = document.getElementById('scrap-karat-btn');
-  if (jFields) jFields.classList.toggle('hidden', m !== 'jewelry');
-  if (gFields) gFields.classList.toggle('hidden', m === 'jewelry');
-  if (kBtn) kBtn.classList.toggle('hidden', m === 'jewelry');
+  const isNonGold = m !== 'gold';
+  if (jFields) jFields.classList.toggle('hidden', !isNonGold);
+  if (gFields) gFields.classList.toggle('hidden', isNonGold);
+  if (kBtn) kBtn.classList.toggle('hidden', isNonGold);
+  const specInp = document.getElementById('scrap-diamond-specs');
+  if (specInp) {
+    specInp.placeholder = m === 'rosary_gem'
+      ? 'مواصفات السبحة / الحجر (النوع، عدد الخرزات، المقاس)...'
+      : (m === 'luxury_watch' ? 'مواصفات الساعة (الماركة، الموديل، الرقم التسلسلي، العلبة)...' : 'مواصفات الألماس (قيراط، نقاوة، شهادة)...');
+  }
 }
 window.setScrapCategoryMode = setScrapCategoryMode;
 
 function setInvQuickCategory(cat) {
-  const isJewelry = cat !== 'gold';
-  window.__invQuickSpecialty = isJewelry ? 'jewelry' : 'gold';
+  const norm = cat === 'rosary_gem' ? 'rosary_gem' : (cat === 'luxury_watch' ? 'luxury_watch' : (cat === 'gold' ? 'gold' : 'jewelry'));
+  window.__invQuickSpecialty = norm;
+  const isNonGold = norm !== 'gold';
   const sel = document.getElementById('inv-category');
-  if (sel) sel.value = isJewelry ? (cat === 'diamond' || cat === 'luxury_jewelry' ? cat : 'gold_diamond') : 'gold';
-  const bG = document.getElementById('btn-inv-quick-gold');
-  const bJ = document.getElementById('btn-inv-quick-jewelry');
-  if (bG) bG.className = !isJewelry ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-lg cursor-pointer shadow' : 'text-amber-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer';
-  if (bJ) bJ.className = isJewelry ? 'bg-sky-500 text-white font-black px-3 py-1.5 rounded-lg cursor-pointer shadow' : 'text-sky-300 font-bold px-3 py-1.5 rounded-lg cursor-pointer';
+  if (sel) {
+    sel.value = norm === 'gold' ? 'gold' : (norm === 'rosary_gem' ? 'rosary_gem' : (norm === 'luxury_watch' ? 'luxury_watch' : (['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? cat : 'gold_diamond')));
+  }
+  const map = {
+    gold: ['btn-inv-quick-gold', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    jewelry: ['btn-inv-quick-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    rosary_gem: ['btn-inv-quick-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    luxury_watch: ['btn-inv-quick-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer']
+  };
+  Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = k === norm ? actCls : inactCls;
+  });
   const goldCondBox = document.getElementById('inv-gold-condition-box');
-  if (goldCondBox) goldCondBox.classList.toggle('hidden', isJewelry);
+  if (goldCondBox) goldCondBox.classList.toggle('hidden', isNonGold);
   const makingInp = document.getElementById('inv-making');
-  if (makingInp) makingInp.classList.toggle('hidden', isJewelry);
+  if (makingInp) makingInp.classList.toggle('hidden', isNonGold);
   if (typeof setInventoryPriceMode === 'function') {
-    setInventoryPriceMode(isJewelry ? 'fixed' : 'variable');
+    setInventoryPriceMode(isNonGold ? 'fixed' : 'variable');
   }
   if (typeof toggleInvDiamondFields === 'function') toggleInvDiamondFields();
   if (typeof renderInventoryTable === 'function') renderInventoryTable();
 }
 window.setInvQuickCategory = setInvQuickCategory;
 
-function renderJewelryAudit() {
+function renderJewelryAudit(specFilter) {
+  const mode = specFilter || document.getElementById('logs-audit-specialty')?.value || 'jewelry';
   const tbody = document.getElementById('jwl-audit-tbody');
   let soldCount = 0;
   let soldCarats = 0;
@@ -6200,10 +6252,16 @@ function renderJewelryAudit() {
   let totalProfit = 0;
   const rows = [];
 
+  const matchesSpec = (cat, it) => {
+    if (mode === 'rosary_gem') return cat === 'rosary_gem';
+    if (mode === 'luxury_watch') return cat === 'luxury_watch';
+    return ['gold_diamond', 'diamond', 'luxury_jewelry'].includes(cat) || (cat === 'gold' && (Number(it?.diamondCarat) > 0 || Boolean(it?.diamondCert)));
+  };
+
   (tenantDb.logs || []).filter((l) => l.type === 'عملية بيع' && !l.profitReset && isLogInSelectedPeriod(l)).forEach((log) => {
     (log.items || []).forEach((it) => {
       const cat = it.category || 'gold';
-      if (cat === 'gold' && !(Number(it.diamondCarat) > 0) && !it.diamondCert) return;
+      if (!matchesSpec(cat, it)) return;
       const qty = Number(it.qty) || 1;
       const carat = Number(it.diamondCarat) || 0;
       const saleVal = Number(it.totalIqd) || Number(log.totalIqd) || 0;
@@ -6212,33 +6270,41 @@ function renderJewelryAudit() {
       soldCarats += carat * qty;
       totalSales += saleVal;
       totalProfit += profitVal;
-      const catLbl = cat === 'diamond' ? 'ألماس حر' : (cat === 'luxury_jewelry' ? 'مجوهرات' : 'ذهب + ألماس');
-      const certTxt = [it.diamondClarity || '', it.diamondCert || ''].filter(Boolean).join(' • ') || '--';
-      rows.push(`<tr><td class="p-2.5 font-bold text-white">${escapeHtml(it.name || log.id)}</td><td class="p-2.5 text-sky-300">${catLbl}</td><td class="p-2.5 font-mono text-amber-300">${carat > 0 ? carat.toFixed(2) + ' ct' : '--'}</td><td class="p-2.5 text-slate-300">${escapeHtml(certTxt)}</td><td class="p-2.5 text-emerald-400 font-bold">${formatIQD(saleVal)}</td><td class="p-2.5 text-gold font-bold">${formatIQD(profitVal)}</td></tr>`);
+      const catLbl = cat === 'rosary_gem' ? 'سبحة / حجر' : (cat === 'luxury_watch' ? 'ساعة فاخرة' : (cat === 'diamond' ? 'ألماس حر' : 'مجوهرات / ألماس'));
+      const specTxt = cat === 'rosary_gem'
+        ? ([it.rosaryStone, it.rosaryBeads ? `${it.rosaryBeads} خرزة` : '', it.rosarySize].filter(Boolean).join(' • ') || '--')
+        : (cat === 'luxury_watch' ? ([it.watchBrand, it.watchSerial].filter(Boolean).join(' • ') || '--') : ([it.diamondClarity, it.diamondCert].filter(Boolean).join(' • ') || '--'));
+      rows.push(`<tr><td class="p-2.5 font-bold text-white">${escapeHtml(it.name || log.id)}</td><td class="p-2.5 text-sky-300">${catLbl}</td><td class="p-2.5 font-mono text-amber-300">${carat > 0 ? carat.toFixed(2) + ' ct' : '--'}</td><td class="p-2.5 text-slate-300">${escapeHtml(specTxt)}</td><td class="p-2.5 text-emerald-400 font-bold">${formatIQD(saleVal)}</td><td class="p-2.5 text-gold font-bold">${formatIQD(profitVal)}</td></tr>`);
     });
   });
 
-  const remPieces = (tenantDb.inventory || []).filter((it) => it && (it.category || 'gold') !== 'gold' && (Number(it.qty) || 0) > 0).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+  const remPieces = (tenantDb.inventory || []).filter((it) => it && matchesSpec(it.category || 'gold', it) && (Number(it.qty) || 0) > 0).reduce((s, it) => s + (Number(it.qty) || 0), 0);
   if (document.getElementById('jwl-audit-stock-rem')) document.getElementById('jwl-audit-stock-rem').textContent = `المتوفر بالمخزن: ${remPieces} قطعة`;
   if (document.getElementById('jwl-audit-sold-count')) document.getElementById('jwl-audit-sold-count').textContent = String(soldCount);
   if (document.getElementById('jwl-audit-sold-carat')) document.getElementById('jwl-audit-sold-carat').textContent = `${soldCarats.toFixed(2)} ct`;
   if (document.getElementById('jwl-audit-sales-total')) document.getElementById('jwl-audit-sales-total').textContent = formatIQD(totalSales);
   if (document.getElementById('jwl-audit-profit-total')) document.getElementById('jwl-audit-profit-total').textContent = formatIQD(totalProfit);
-  if (tbody) tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد مبيعات ألماس أو مجوهرات مسجلة بعد.</td></tr>';
+  if (tbody) tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد مبيعات مطابقة لهذا التخصص بعد.</td></tr>';
 }
 window.renderJewelryAudit = renderJewelryAudit;
 
 function setLogsAuditSpecialty(mode) {
-  const m = mode === 'jewelry' ? 'jewelry' : 'gold';
+  const m = ['jewelry', 'rosary_gem', 'luxury_watch'].includes(mode) ? mode : 'gold';
   const inp = document.getElementById('logs-audit-specialty');
   if (inp) inp.value = m;
-  const bG = document.getElementById('btn-logs-spec-gold');
-  const bJ = document.getElementById('btn-logs-spec-jewelry');
-  if (bG) bG.className = m === 'gold' ? 'bg-gold text-darkbg font-black px-3.5 py-2 rounded-xl cursor-pointer shadow' : 'bg-cardbg border border-gold/40 text-amber-300 font-bold px-3.5 py-2 rounded-xl cursor-pointer';
-  if (bJ) bJ.className = m === 'jewelry' ? 'bg-sky-500 text-white font-black px-3.5 py-2 rounded-xl cursor-pointer shadow' : 'bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3.5 py-2 rounded-xl cursor-pointer';
-  document.getElementById('logs-gold-audit-card')?.classList.toggle('hidden', m === 'jewelry');
-  document.getElementById('logs-jewelry-audit-card')?.classList.toggle('hidden', m !== 'jewelry');
-  if (m === 'jewelry') renderJewelryAudit();
+  const map = {
+    gold: ['btn-logs-spec-gold', 'bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-gold/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
+    jewelry: ['btn-logs-spec-jewelry', 'bg-sky-500 text-white font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
+    rosary_gem: ['btn-logs-spec-rosary', 'bg-amber-500 text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-amber-400/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
+    luxury_watch: ['btn-logs-spec-watch', 'bg-emerald-500 text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-emerald-400/40 text-emerald-300 font-bold px-3 py-2 rounded-xl cursor-pointer']
+  };
+  Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = k === m ? actCls : inactCls;
+  });
+  document.getElementById('logs-gold-audit-card')?.classList.toggle('hidden', m !== 'gold');
+  document.getElementById('logs-jewelry-audit-card')?.classList.toggle('hidden', m === 'gold');
+  if (m !== 'gold') renderJewelryAudit(m);
   else if (typeof renderMithqalMakingAudit === 'function') renderMithqalMakingAudit();
 }
 window.setLogsAuditSpecialty = setLogsAuditSpecialty;
