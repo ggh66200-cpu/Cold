@@ -3285,6 +3285,14 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       <input type="text" id="pub-mkt-search-item" oninput="renderPublicMarketplace()" placeholder="ابحث باسم القطعة أو العيار (مثلاً: محبس، 21)..." class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-2xl px-4 py-3 text-sm text-white outline-none">
     </div>
 
+    <div class="flex flex-wrap gap-1.5 text-[11px]">
+      <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">الكل</button>
+      <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 الذهب</button>
+      <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">💎 الألماس</button>
+      <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">✨ مجوهرات فاخرة</button>
+      <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="bg-darkbg text-amber-300 border border-amber-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
+      <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="bg-darkbg text-emerald-300 border border-emerald-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">⌚ الساعات الفاخرة</button>
+    </div>
     <div id="pub-mkt-jewelers-bar" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
     <div id="pub-mkt-status" class="text-xs text-amber-300 font-bold"></div>
     <div id="pub-mkt-stores-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
