@@ -1438,6 +1438,8 @@ function updatePosPreview() {
     });
     return;
   }
+  const posMeta = getNonGoldItemMeta(item);
+  const isNonGoldPos = posMeta.isNonGoldRow;
   if (photoCard) {
     photoCard.classList.remove('hidden');
     const pImg = document.getElementById('pos-preview-img');
@@ -1445,9 +1447,14 @@ function updatePosPreview() {
     const pMeta = document.getElementById('pos-preview-meta');
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
     if (pImg) pImg.src = thumb;
-    if (pName) pName.textContent = `${item.name || 'قطعة'} • عيار ${item.karat || '21'}K`;
-    if (pMeta) pMeta.textContent = `الوزن: ${Number(item.weight || 0).toFixed(2)} غ • المتبقي: ${Number(item.qty || 0)} قطعة • رمز: ${item.barcode_id || item.id || '--'}`;
+    if (pName) pName.textContent = isNonGoldPos ? `${item.name || 'قطعة'} • ${posMeta.badgeText}` : `${item.name || 'قطعة'} • عيار ${item.karat || '21'}K`;
+    if (pMeta) pMeta.textContent = isNonGoldPos
+      ? `${posMeta.specsText ? posMeta.specsText + ' • ' : ''}سعر ثابت • المتبقي: ${Number(item.qty || 0)} قطعة • رمز: ${item.barcode_id || item.id || '--'}`
+      : `الوزن: ${Number(item.weight || 0).toFixed(2)} غ • المتبقي: ${Number(item.qty || 0)} قطعة • رمز: ${item.barcode_id || item.id || '--'}`;
   }
+  ['pos-preview-gold-box-1', 'pos-preview-gold-box-2', 'pos-preview-gold-box-3', 'pos-preview-gold-box-4'].forEach((bid) => {
+    document.getElementById(bid)?.classList.toggle('hidden', isNonGoldPos);
+  });
   const p = computePiecePricing(item);
   const gNet = document.getElementById('prev-gram-net');
   const gWithM = document.getElementById('prev-gram-with-making');
@@ -1595,25 +1602,33 @@ function renderCart() {
   } else {
     container.innerHTML = filtered.map(({ entry, idx }) => {
       const item = tenantDb.inventory[entry.invIndex];
-      const curW = Number(entry.unitWeight) || Number(item.weight) || 0;
+      const cartMeta = getNonGoldItemMeta(item);
+      const isNonGoldCart = cartMeta.isNonGoldRow;
+      const curW = isNonGoldCart ? 0 : (Number(entry.unitWeight) || Number(item.weight) || 0);
       const p = computePiecePricing({ ...item, weight: curW, qty: entry.qty });
-      const availUnits = getAvailableItemUnits(item);
-      const uniqueWeights = [...new Set(availUnits.map((u) => Number(u.weight).toFixed(2)))];
+      const availUnits = isNonGoldCart ? [] : getAvailableItemUnits(item);
+      const uniqueWeights = isNonGoldCart ? [] : [...new Set(availUnits.map((u) => Number(u.weight).toFixed(2)))];
       const weightSelectHtml = uniqueWeights.length > 1
         ? `<select onchange="updateCartItemWeight(${idx}, this.value)" class="bg-darkbg border border-gold/40 text-amber-200 rounded-lg px-1.5 py-0.5 text-[10px] font-bold outline-none">
             ${uniqueWeights.map((wStr) => `<option value="${wStr}" ${Number(wStr) === Number(curW.toFixed(2)) ? 'selected' : ''}>${wStr} غ</option>`).join('')}
           </select>`
         : '';
-      return `
-        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="min-w-0 flex-1 space-y-1">
-            <strong class="text-gold block truncate">${escapeHtml(item.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(item.karat)}K • عدد: ${entry.qty})</span></strong>
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+      const cartTitleBadge = isNonGoldCart
+        ? `<span class="text-[10px] ${cartMeta.badgeClass} px-2 py-0.5 rounded-full font-bold">${escapeHtml(cartMeta.badgeText)}</span> <span class="text-[10px] text-slate-400">(عدد: ${entry.qty})</span>`
+        : `<span class="text-[10px] text-slate-400">(${escapeHtml(item.karat)}K • عدد: ${entry.qty})</span>`;
+      const cartSubRow = isNonGoldCart
+        ? `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-sky-300 font-bold"><span>${escapeHtml(cartMeta.specsText || 'سعر ثابت حسب المواصفات')}</span></div>`
+        : `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
               <span>الوزن:</span>
               <input type="number" step="0.01" min="0.01" value="${curW}" onchange="updateCartItemWeight(${idx}, this.value)" class="w-20 bg-darkbg border border-slate-700 focus:border-gold rounded-lg px-2 py-0.5 text-white font-bold text-center outline-none">
               <span>غ</span>
               ${weightSelectHtml}
-            </div>
+            </div>`;
+      return `
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex-1 space-y-1">
+            <strong class="text-gold block truncate">${escapeHtml(item.name)} ${cartTitleBadge}</strong>
+            ${cartSubRow}
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-black text-emerald-400">${formatIQD(p.totalIqd)}</span>
@@ -1630,6 +1645,13 @@ function renderCart() {
   if (totPrice) totPrice.textContent = formatIQD(totalIqd);
   if (totAlt) totAlt.textContent = usdBreakdown.fullText;
   if (cart.length > 0) {
+    const allNonGoldCart = cart.every((e) => {
+      const it = tenantDb.inventory[e.invIndex];
+      return it ? getNonGoldItemMeta(it).isNonGoldRow : false;
+    });
+    ['pos-preview-gold-box-1', 'pos-preview-gold-box-2', 'pos-preview-gold-box-3', 'pos-preview-gold-box-4'].forEach((bid) => {
+      document.getElementById(bid)?.classList.toggle('hidden', allNonGoldCart);
+    });
     let sumMaking = 0;
     let lastP = null;
     cart.forEach((entry) => {
@@ -6615,7 +6637,7 @@ function quickResetInventoryAll() {
   }
   const doClear = () => {
     tenantDb.inventory = [];
-    if (Array.isArray(posCart) && posCart.length) posCart = [];
+    if (typeof cart !== 'undefined' && Array.isArray(cart) && cart.length) cart = [];
     saveTenantDb(true);
     renderAll();
     showToast('تم تصفير المخزن بالكامل إلى 0 ✅', 'success');
