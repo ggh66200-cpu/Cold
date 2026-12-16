@@ -674,27 +674,44 @@ body.aramky-windows-mode #aramky-smart-dock { display: flex !important; }
 ::-webkit-scrollbar-track { background: #070A12; }
 ::-webkit-scrollbar-thumb { background: #D4AF37; border-radius: 4px; }
 @media print {
-  body * { visibility: hidden !important; }
+  html, body {
+    height: auto !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body:not([data-print-mode="label"]) > *:not(#invoice-modal) { display: none !important; }
+  body[data-print-mode="label"] > *:not(#label-print-modal) { display: none !important; }
   body:not([data-print-mode="label"]) #invoice-modal,
-  body:not([data-print-mode="label"]) #invoice-modal * { visibility: visible !important; }
+  body:not([data-print-mode="label"]) #invoice-modal * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   body:not([data-print-mode="label"]) #invoice-modal {
     position: static !important;
     display: block !important;
     width: 100% !important;
     height: auto !important;
-    background: white !important;
+    background: #ffffff !important;
     color: #0f172a !important;
     padding: 0 !important;
     margin: 0 !important;
   }
   body:not([data-print-mode="label"]) #invoice-modal > div {
+    width: 100% !important;
     max-width: 100% !important;
     max-height: none !important;
     overflow: visible !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
+    margin: 0 !important;
   }
+  body:not([data-print-mode="label"]) #invoice-modal .print\:hidden { display: none !important; }
   body[data-print-mode="label"] #label-print-modal,
   body[data-print-mode="label"] #label-print-area,
   body[data-print-mode="label"] #label-print-area * { visibility: visible !important; }
