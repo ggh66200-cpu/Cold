@@ -2937,8 +2937,8 @@ function openStorefrontView() {
   if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode && !__openedFromPublicMarketplace);
   if (shareBox) shareBox.classList.remove('hidden');
 
-  const shareFullUrl = buildCustomerStorefrontUrl();
-  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareFullUrl;
+  const shareDisplayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
+  if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareDisplayRef;
   renderStorefrontItems();
   modal.style.zIndex = '305';
   modal.classList.remove('hidden');
@@ -2962,8 +2962,9 @@ function closeStorefrontView() {
 function copyStorefrontShareUrl() {
   const inp = document.getElementById('sf-share-url-input');
   const val = buildCustomerStorefrontUrl();
+  const displayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : val;
   if (inp) {
-    inp.value = val;
+    inp.value = displayRef;
     inp.select();
     try { inp.setSelectionRange(0, val.length); } catch (_) {}
   }
