@@ -1796,6 +1796,34 @@ function setInvoicePrintFormat(fmt) {
   if (lastInvoiceModel) openInvoiceModalWithData(lastInvoiceModel);
 }
 
+function getNonGoldItemMeta(item) {
+  const cat = item?.category || 'gold';
+  const isPureNonGold = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(cat);
+  const isNonGoldRow = isPureNonGold || (cat === 'gold_diamond' && item?.priceMode === 'fixed' && !(Number(item?.weight) > 0)) || String(item?.karat || '') === '--';
+  let badgeText = '🥇 ذهب';
+  let badgeClass = 'bg-gold/15 text-gold';
+  if (cat === 'diamond') { badgeText = '💎 ألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
+  else if (cat === 'gold_diamond') { badgeText = '💎 ذهب وألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
+  else if (cat === 'luxury_jewelry') { badgeText = '✨ مجوهرات'; badgeClass = 'bg-purple-500/20 text-purple-300 border border-purple-400/40'; }
+  else if (cat === 'rosary_gem') { badgeText = '📿 سبحة / حجر'; badgeClass = 'bg-amber-500/20 text-amber-300 border border-amber-400/40'; }
+  else if (cat === 'luxury_watch') { badgeText = '⌚ ساعة فاخرة'; badgeClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'; }
+
+  const parts = [];
+  if (Number(item?.diamondCarat) > 0) parts.push(`${item.diamondCarat} ct`);
+  if (item?.diamondClarity) parts.push(item.diamondClarity);
+  if (item?.diamondCert) parts.push(item.diamondCert);
+  if (item?.rosaryStone) parts.push(item.rosaryStone);
+  if (item?.rosaryBeads) parts.push(`${item.rosaryBeads} خرزة`);
+  if (item?.rosarySize) parts.push(item.rosarySize);
+  if (item?.rosaryCap) parts.push(item.rosaryCap);
+  if (item?.watchBrand) parts.push(item.watchBrand);
+  if (item?.watchSerial) parts.push(`SN: ${item.watchSerial}`);
+  if (item?.watchMovement) parts.push(item.watchMovement);
+  if (item?.watchCondition) parts.push(item.watchCondition);
+  if (!parts.length && item?.specsText) parts.push(item.specsText);
+  return { cat, isPureNonGold, isNonGoldRow, badgeText, badgeClass, specsText: parts.join(' • ') };
+}
+
 function openInvoiceModalWithData(model) {
   const modal = document.getElementById('invoice-modal');
   const content = document.getElementById('invoice-content');
@@ -1808,12 +1836,31 @@ function openInvoiceModalWithData(model) {
   const storePhone = tenantDb.storeSettings.phone || tenantDb.meta.phone || '';
   const storeLogo = tenantDb.storeSettings.logo || './icon.png';
   const isScrap = String(model.id || '').startsWith('SCR-');
-  const docTitle = isScrap ? 'وصل شراء ذهب كسر' : 'فاتورة مبيعات مجوهرات';
+  const isPurchase = String(model.id || '').startsWith('PUR-') || Boolean(model.isPurchaseReceipt);
+  const docTitle = isScrap ? 'وصل شراء ذهب كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : 'فاتورة مبيعات مجوهرات');
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
 
   const displayItems = groupInvoiceItemsIfEnabled(model.items || []);
   const rowsHtml = displayItems.map((it, i) => {
+    const meta = getNonGoldItemMeta(it);
+    const isNonGoldRow = isPurchase || meta.isNonGoldRow || (it.priceMode === 'fixed' && !(Number(it.weight) > 0));
+    if (isNonGoldRow) {
+      const specsHtml = meta.specsText
+        ? `<div style="font-size:${is80 ? '9px' : '10px'};font-weight:700;color:#0369a1;margin-top:2px;">${escapeHtml(meta.specsText)}</div>`
+        : `<div style="font-size:${is80 ? '9px' : '10px'};font-weight:600;color:#475569;margin-top:2px;">سعر ثابت حسب المواصفات</div>`;
+      const weightCol = Number(it.weight || 0) > 0 ? `${Number(it.weight).toFixed(2)} غ` : 'سعر ثابت';
+      return `
+      <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#fffdf7;' : ''}">
+        <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">
+          <div>${escapeHtml(it.name)}</div>
+          ${specsHtml}
+        </td>
+        <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:center;color:#0369a1;font-weight:800;font-size:${is80 ? '9px' : '11px'};">${escapeHtml(meta.badgeText)}</td>
+        <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:center;font-weight:700;color:#475569;">${weightCol}</td>
+        <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:left;font-weight:900;color:#0f172a;">${formatIQD(it.totalIqd)}</td>
+      </tr>`;
+    }
     const w = Math.max(0.01, Number(it.weight || 0));
     const tot = Math.round(Number(it.totalIqd || 0));
     const gramNet = Math.round(Number(it.gramPrice) || getGramPriceByKarat(String(it.karat || '21')));
@@ -1836,7 +1883,7 @@ function openInvoiceModalWithData(model) {
   }).join('');
 
   const customerLine = model.pieceOnly
-    ? `<span>نوع الفاتورة: <strong>مبيع قطعة مباشر</strong></span>`
+    ? `<span>نوع الفاتورة: <strong>${isPurchase ? 'شراء مقتنيات مباشر' : (isScrap ? 'شراء ذهب كسر مباشر' : 'مبيع قطعة مباشر')}</strong></span>`
     : `<span>العميل: <strong>${escapeHtml(model.customer || '-')}</strong>${model.phone ? ` &nbsp;|&nbsp; الهاتف: <span dir="ltr">${escapeHtml(model.phone)}</span>` : ''}</span>`;
 
   const copiesCount = Math.max(1, Number(model.copies) || 1);
@@ -2082,18 +2129,31 @@ function buyScrapGold() {
   tenantDb.logs.unshift(entry);
   saveTenantDb(true);
   renderAll();
-  showToast('تم تسجيل شراء ذهب الكسر', 'success');
+  showToast(isNonGold ? 'تم تسجيل وصل شراء المقتنيات بنجاح' : 'تم تسجيل شراء ذهب الكسر', 'success');
 
   if (invCopies !== 'none') {
+    const purItemCat = scrapCat === 'jewelry' ? 'diamond' : scrapCat;
+    const purLabel = catNames[scrapCat] || 'شراء مقتنيات فاخرة';
     openInvoiceModalWithData({
       id: code,
       date: entry.date,
       customer: seller,
       phone,
       pieceOnly: custMode === 'piece_only',
+      isPurchaseReceipt: isNonGold,
       totalIqd,
       copies: Number(invCopies) || 1,
-      items: [{ name: `ذهب كسر (${notes || seller})`, karat, weight, totalIqd }]
+      items: [isNonGold
+        ? {
+            name: `${purLabel}${specTxt || jNotes || notes ? ` (${specTxt || jNotes || notes})` : ''}`,
+            category: purItemCat,
+            karat: '--',
+            weight: 0,
+            priceMode: 'fixed',
+            specsText: mergedNotes,
+            totalIqd
+          }
+        : { name: `ذهب كسر (${notes || seller})`, category: 'gold', karat, weight, totalIqd }]
     });
   }
 }
@@ -2209,6 +2269,16 @@ function handleInventoryImagesSelect(fileList) {
 let currentStorefrontCategoryFilter = 'all';
 function setStorefrontCategoryFilter(cat) {
   currentStorefrontCategoryFilter = cat || 'all';
+  const isNonGoldSf = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(currentStorefrontCategoryFilter);
+  const sfKaratBar = document.getElementById('sf-karat-filter-bar');
+  if (sfKaratBar) sfKaratBar.classList.toggle('hidden', isNonGoldSf);
+  if (isNonGoldSf && currentStorefrontKaratFilter !== 'all') {
+    currentStorefrontKaratFilter = 'all';
+    ['all', '24', '22', '21', '18', '9'].forEach((k) => {
+      const b = document.getElementById(`sf-karat-${k}`);
+      if (b) b.className = k === 'all' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl';
+    });
+  }
   const map = {
     all: 'sf-cat-all',
     gold: 'sf-cat-gold',
@@ -2231,12 +2301,29 @@ window.setStorefrontCategoryFilter = setStorefrontCategoryFilter;
 
 function toggleInvDiamondFields() {
   const cat = document.getElementById('inv-category')?.value || 'gold';
+  const isPureNonGold = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(cat);
   const dBox = document.getElementById('inv-diamond-fields');
   const rBox = document.getElementById('inv-rosary-fields');
   const wBox = document.getElementById('inv-watch-fields');
   if (dBox) dBox.classList.toggle('hidden', !['gold_diamond', 'diamond', 'luxury_jewelry'].includes(cat));
   if (rBox) rBox.classList.toggle('hidden', cat !== 'rosary_gem');
   if (wBox) wBox.classList.toggle('hidden', cat !== 'luxury_watch');
+
+  const karatBtn = document.getElementById('inv-karat-btn');
+  const weightInp = document.getElementById('inv-weight');
+  const weightModeBox = document.getElementById('inv-weight-mode-box');
+  const makingInp = document.getElementById('inv-making');
+  const goldCondBox = document.getElementById('inv-gold-condition-box');
+  const varPriceBtn = document.getElementById('btn-inv-price-variable');
+  if (karatBtn) karatBtn.classList.toggle('hidden', isPureNonGold);
+  if (weightInp) weightInp.classList.toggle('hidden', isPureNonGold);
+  if (weightModeBox) weightModeBox.classList.toggle('hidden', isPureNonGold);
+  if (makingInp) makingInp.classList.toggle('hidden', isPureNonGold);
+  if (goldCondBox) goldCondBox.classList.toggle('hidden', isPureNonGold);
+  if (varPriceBtn) varPriceBtn.classList.toggle('hidden', isPureNonGold);
+  if (isPureNonGold && typeof setInventoryPriceMode === 'function') {
+    setInventoryPriceMode('fixed');
+  }
 }
 window.toggleInvDiamondFields = toggleInvDiamondFields;
 
@@ -2276,8 +2363,10 @@ async function addNewInventoryItem() {
   const watchMovement = String(document.getElementById('inv-watch-movement')?.value || '').trim();
   let manualBarcode = String(document.getElementById('inv-manual-barcode')?.value || '').trim();
 
-  if (!name || weight <= 0) {
-    showToast('أدخل اسم القطعة ووزنها بالغرام', 'warning');
+  const isPureNonGoldInv = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(category);
+  const effectiveKarat = isPureNonGoldInv ? '--' : karat;
+  if (!name || (!isPureNonGoldInv && priceMode !== 'fixed' && weight <= 0)) {
+    showToast(isPureNonGoldInv ? 'أدخل اسم القطعة' : 'أدخل اسم القطعة ووزنها بالغرام', 'warning');
     return;
   }
   if (priceMode === 'fixed' && fixedPriceIqd <= 0) {
@@ -2344,7 +2433,7 @@ async function addNewInventoryItem() {
     barcode_id: unitBarcodes[0],
     units,
     name,
-    karat,
+    karat: effectiveKarat,
     condition,
     category,
     diamondCarat,
@@ -2378,7 +2467,9 @@ async function addNewInventoryItem() {
     id: itemObj.id,
     date: new Date().toISOString(),
     type: 'تعديل مخزن',
-    details: `إضافة قطعة: ${name} (${karat}K - ${weight} غ - عدد ${qty} - ${priceMode === 'fixed' ? 'سعر ثابت' : 'سعر متغير'})`,
+    details: isPureNonGoldInv
+      ? `إضافة قطعة: ${name} (${getNonGoldItemMeta({ category }).badgeText} - عدد ${qty} - سعر ثابت)`
+      : `إضافة قطعة: ${name} (${effectiveKarat}K - ${weight} غ - عدد ${qty} - ${priceMode === 'fixed' ? 'سعر ثابت' : 'سعر متغير'})`,
     totalIqd: computePiecePricing(itemObj).totalIqd
   });
 
@@ -2388,7 +2479,7 @@ async function addNewInventoryItem() {
   if (document.getElementById('inv-qty')) document.getElementById('inv-qty').value = '';
   if (document.getElementById('inv-making')) document.getElementById('inv-making').value = '';
   if (document.getElementById('inv-fixed-price')) document.getElementById('inv-fixed-price').value = '';
-  setInventoryPriceMode('variable');
+  setInventoryPriceMode(isPureNonGoldInv ? 'fixed' : 'variable');
   if (document.getElementById('inv-manual-barcode')) document.getElementById('inv-manual-barcode').value = '';
   if (document.getElementById('inv-notes')) document.getElementById('inv-notes').value = '';
   if (document.getElementById('studio-video-file')) document.getElementById('studio-video-file').value = '';
@@ -2488,10 +2579,21 @@ function renderInventoryTable() {
               <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
               <div class="flex items-center gap-1 shrink-0">
                 ${priceBadge}
-                <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.karat || '21')}K</span>
+                ${(() => {
+                  const m = getNonGoldItemMeta(item);
+                  return m.isNonGoldRow
+                    ? `<span class="text-[10px] ${m.badgeClass} px-2 py-0.5 rounded-full font-bold">${escapeHtml(m.badgeText)}</span>`
+                    : `<span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.karat || '21')}K</span>`;
+                })()}
               </div>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5">الوزن: <strong class="text-white">${item.weight} غ</strong> • المتبقي: <strong class="text-emerald-300">${item.qty}</strong> / ${unitsCount}</p>
+            ${(() => {
+              const m = getNonGoldItemMeta(item);
+              if (m.isNonGoldRow) {
+                return `<p class="text-[11px] text-slate-400 mt-0.5">${m.specsText ? `<span class="text-sky-300 font-bold">${escapeHtml(m.specsText)}</span> • ` : ''}المتبقي: <strong class="text-emerald-300">${item.qty}</strong> / ${unitsCount}</p>`;
+              }
+              return `<p class="text-[11px] text-slate-400 mt-0.5">الوزن: <strong class="text-white">${item.weight} غ</strong> • المتبقي: <strong class="text-emerald-300">${item.qty}</strong> / ${unitsCount}</p>`;
+            })()}
             <p class="text-[10px] font-mono text-amber-200/80 mt-0.5 truncate">${escapeHtml(barcodeLabel)}</p>
           </div>
         </div>
@@ -2892,7 +2994,9 @@ function renderStorefrontItems() {
     const badge3d = (item.model_3d_url || getEffectivePlanMode() === 'studio')
       ? '<span class="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">3D</span>'
       : '';
-    const smartWeightsBtn = (weightGroups.length > 1 || qtyRem > 1)
+    const itemMeta = getNonGoldItemMeta(item);
+    const isNonGoldSfItem = itemMeta.isNonGoldRow;
+    const smartWeightsBtn = (!isNonGoldSfItem && (weightGroups.length > 1 || qtyRem > 1))
       ? `<button type="button" onclick="event.stopPropagation(); toggleStorefrontCardWeights(${idx})" class="w-full bg-amber-500/10 hover:bg-amber-500/20 border border-gold/40 text-amber-200 text-[11px] font-black py-1.5 px-2.5 rounded-xl flex items-center justify-between cursor-pointer transition">
           <span><i class="fa-solid fa-scale-balanced text-gold"></i> الأوزان المتوفرة (${weightGroups.length}) وأسعارها</span>
           <i id="sf-card-weights-icon-${idx}" class="fa-solid fa-chevron-down text-[10px]"></i>
@@ -2908,20 +3012,26 @@ function renderStorefrontItems() {
           }).join('')}
         </div>`
       : '';
+    const sfTopBadge = isNonGoldSfItem
+      ? `<span class="text-[10px] ${itemMeta.badgeClass} px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(itemMeta.badgeText)}</span>`
+      : `<span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>`;
+    const sfSubInfo = isNonGoldSfItem
+      ? `<span class="text-sky-200 font-bold truncate">${escapeHtml(itemMeta.specsText || 'قطعة فاخرة بسعر ثابت')}</span>`
+      : `<span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}</span>`;
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
         <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
         <div class="flex items-center justify-between gap-2">
           <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
-          <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
+          ${sfTopBadge}
         </div>
         <div class="flex items-center justify-between gap-2 text-xs bg-[#080C16] border border-slate-800 rounded-xl px-2.5 py-1.5">
-          <span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}</span>
+          ${sfSubInfo}
           ${stockPill}
         </div>
         ${smartWeightsBtn}
         <div class="flex items-center justify-between text-xs px-0.5">
-          <span class="text-slate-400 text-[11px]">${weightGroups.length > 1 ? 'يبدأ من:' : 'السعر التقديري:'}</span>
+          <span class="text-slate-400 text-[11px]">${isNonGoldSfItem ? 'السعر الثابت:' : (weightGroups.length > 1 ? 'يبدأ من:' : 'السعر التقديري:')}</span>
           <span class="font-black text-emerald-400">${formatIQD(m.totalIqd)}</span>
         </div>
         <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
@@ -2996,7 +3106,9 @@ function openStorefrontItemDetails(idx) {
     const activeW = baseW;
     const activeP = computePiecePricing({ ...item, weight: activeW, qty: 1 });
     const m = computeItemUsdAndDelta(item, activeP);
-    const weightPillsHtml = weightsList.length > 1
+    const itemMetaModal = getNonGoldItemMeta(item);
+    const isNonGoldModal = itemMetaModal.isNonGoldRow;
+    const weightPillsHtml = (!isNonGoldModal && weightsList.length > 1)
       ? `<div class="col-span-full border-t border-slate-800 pt-2.5 space-y-1.5">
           <span class="text-[11px] text-amber-300 font-bold block">الأوزان المتوفرة لهذه القطعة (اضغط لمعرفة السعر والفرق):</span>
           <div class="flex flex-wrap gap-1.5">
@@ -3011,8 +3123,12 @@ function openStorefrontItemDetails(idx) {
         </div>`
       : '';
     specs.innerHTML = `
-      <div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(item.karat || '21')}K</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">الوزن المختار</span><strong id="sf-spec-weight" class="text-white">${activeW.toFixed(2)} غ</strong></div>
+      ${isNonGoldModal
+        ? `<div><span class="text-slate-400 block text-[10px]">التخصص</span><strong class="text-sky-300">${escapeHtml(itemMetaModal.badgeText)}</strong></div>
+           <div><span class="text-slate-400 block text-[10px]">التسعير</span><strong id="sf-spec-weight" class="text-emerald-300">سعر ثابت</strong></div>`
+        : `<div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(item.karat || '21')}K</strong></div>
+           <div><span class="text-slate-400 block text-[10px]">الوزن المختار</span><strong id="sf-spec-weight" class="text-white">${activeW.toFixed(2)} غ</strong></div>`
+      }
       <div><span class="text-slate-400 block text-[10px]">السعر بالدينار</span><strong id="sf-spec-iqd" class="text-emerald-400">${formatIQD(m.totalIqd)}</strong></div>
       <div><span class="text-slate-400 block text-[10px]">السعر بالدولار</span><strong id="sf-spec-usd" class="text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
       <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -3051,7 +3167,9 @@ function openStorefrontItemDetails(idx) {
         ? CORE.normalizeWhatsappNumber(explicitStoreNumber)
         : digitsOnly;
       const itemUrl = buildCustomerStorefrontUrl();
-      const txt = encodeURIComponent(`مرحباً، أود الاستفسار عن قطعة: ${item.name} (${item.karat || '21'}K - ${item.weight} غ)\n${itemUrl}`);
+      const waMeta = getNonGoldItemMeta(item);
+      const waDesc = waMeta.isNonGoldRow ? `${waMeta.badgeText}${waMeta.specsText ? ' - ' + waMeta.specsText : ''}` : `${item.karat || '21'}K - ${item.weight} غ`;
+      const txt = encodeURIComponent(`مرحباً، أود الاستفسار عن قطعة: ${item.name} (${waDesc})\n${itemUrl}`);
       waLinkEl.href = `https://wa.me/${normalizedWa}?text=${txt}`;
       waLinkEl.classList.remove('hidden');
     } else {
@@ -6269,7 +6387,7 @@ function setInvQuickCategory(cat) {
   const isNonGold = norm !== 'gold';
   const sel = document.getElementById('inv-category');
   if (sel) {
-    sel.value = norm === 'gold' ? 'gold' : (norm === 'rosary_gem' ? 'rosary_gem' : (norm === 'luxury_watch' ? 'luxury_watch' : (['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? cat : 'gold_diamond')));
+    sel.value = norm === 'gold' ? 'gold' : (norm === 'rosary_gem' ? 'rosary_gem' : (norm === 'luxury_watch' ? 'luxury_watch' : (['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? cat : 'diamond')));
   }
   const map = {
     gold: ['btn-inv-quick-gold', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
@@ -6281,10 +6399,11 @@ function setInvQuickCategory(cat) {
     const el = document.getElementById(id);
     if (el) el.className = k === norm ? actCls : inactCls;
   });
-  const goldCondBox = document.getElementById('inv-gold-condition-box');
-  if (goldCondBox) goldCondBox.classList.toggle('hidden', isNonGold);
-  const makingInp = document.getElementById('inv-making');
-  if (makingInp) makingInp.classList.toggle('hidden', isNonGold);
+  const invKaratBar = document.getElementById('inv-karat-filter-bar');
+  if (invKaratBar) invKaratBar.classList.toggle('hidden', isNonGold);
+  if (isNonGold && typeof currentInventoryKaratFilter !== 'undefined' && currentInventoryKaratFilter !== 'all') {
+    currentInventoryKaratFilter = 'all';
+  }
   if (typeof setInventoryPriceMode === 'function') {
     setInventoryPriceMode(isNonGold ? 'fixed' : 'variable');
   }
