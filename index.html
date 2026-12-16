@@ -2186,7 +2186,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input type="text" id="inv-name" placeholder="اسم الصنف" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
-          <button type="button" onclick="openLuxuryKaratPicker('inv-karat', 'inv-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
+          <button type="button" id="inv-karat-btn" onclick="openLuxuryKaratPicker('inv-karat', 'inv-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
             <span id="inv-karat-label">عيار 21</span>
             <i class="fa-solid fa-crown text-xs text-amber-300"></i>
           </button>
@@ -2333,7 +2333,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
               <button type="button" onclick="setInventoryConditionFilter('new')" id="inv-cond-filter-new" class="bg-cardbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">جديد</button>
               <button type="button" onclick="setInventoryConditionFilter('used')" id="inv-cond-filter-used" class="bg-cardbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">مستخدم</button>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div id="inv-karat-filter-bar" class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="setInventoryKaratFilter('all')" id="inv-karat-filter-all" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl border border-gold shadow">كل العيارات</button>
               <button type="button" onclick="setInventoryKaratFilter('24')" id="inv-karat-filter-24" class="bg-cardbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">24</button>
               <button type="button" onclick="setInventoryKaratFilter('22')" id="inv-karat-filter-22" class="bg-cardbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">22</button>
@@ -3185,7 +3185,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <button type="button" onclick="setStorefrontConditionFilter('new')" id="sf-cond-new" class="bg-darkbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">جديد</button>
           <button type="button" onclick="setStorefrontConditionFilter('used')" id="sf-cond-used" class="bg-darkbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">مستخدم</button>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <div id="sf-karat-filter-bar" class="flex flex-wrap items-center gap-1.5 text-xs">
           <button type="button" onclick="setStorefrontKaratFilter('all')" id="sf-karat-all" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl">كل العيارات</button>
           <button type="button" onclick="setStorefrontKaratFilter('24')" id="sf-karat-24" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">24</button>
           <button type="button" onclick="setStorefrontKaratFilter('22')" id="sf-karat-22" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">22</button>
