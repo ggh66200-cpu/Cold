@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v110";
+const CACHE_NAME = "aramky-gold-os-v111";
 const ASSETS = [
   "./",
   "./index.html",
@@ -114,7 +114,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return res;
-      }).catch(() => caches.match(event.request).then((c) => c || (ASSET_NAMES.has(baseName) ? caches.match("./" + baseName) : undefined)))
+      }).catch(() => caches.match(event.request, { ignoreSearch: true }).then((c) => c || (ASSET_NAMES.has(baseName) ? caches.match("./" + baseName, { ignoreSearch: true }) : undefined)))
     );
     return;
   }
