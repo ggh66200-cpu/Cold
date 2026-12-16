@@ -1386,14 +1386,19 @@ if (!window.handleBrandImageError) {
           <strong id="active-plan-mode-label" class="text-gold font-black text-sm">باقة Mark</strong>
         </div>
         <div id="dashboard-mode-actions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button type="button" id="btn-mode-mark" onclick="switchWorkspacePlanMode('mark')" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer"><span id="i18n-mode-mark-label">وضع Mark</span></button>
-          <button type="button" id="btn-mode-aidel" onclick="switchWorkspacePlanMode('aidel')" class="bg-cardbg text-cyan-300 border border-cyan-500/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span>باقة ايدل</span></button>
+          <div id="unified-plan-switcher-box" class="col-span-2 sm:col-span-1 flex items-center gap-2 bg-darkbg border border-gold/50 rounded-xl px-3 py-1.5 shadow">
+            <i class="fa-solid fa-crown text-gold text-xs shrink-0"></i>
+            <select id="unified-plan-select" onchange="switchWorkspacePlanMode(this.value)" class="bg-transparent text-gold font-black text-xs outline-none cursor-pointer">
+              <option value="mark" class="bg-darkbg text-white">باقة Mark</option>
+              <option value="aidel" class="bg-darkbg text-white">باقة ايدل</option>
+              <option value="trader" class="bg-darkbg text-white">باقة تاجر جملة</option>
+              <option value="quality" class="bg-darkbg text-white">💎 باقة كوالتي (ألماس ومجوهرات)</option>
+              <option value="trader_elite" class="bg-darkbg text-white">👑 تاجر نخبة</option>
+              <option value="pro" class="bg-darkbg text-white">ARAMKY PRO</option>
+              <option value="studio" class="bg-darkbg text-white">وضع Studio 3D</option>
+            </select>
+          </div>
           <button type="button" id="btn-aidel-lock-screen" onclick="lockAidelScreen()" class="hidden bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-lock"></i> <span>قفل الشاشة</span></button>
-          <button type="button" id="btn-mode-trader" onclick="switchWorkspacePlanMode('trader')" class="bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span>باقة التاجر</span></button>
-          <button type="button" id="btn-mode-quality" onclick="switchWorkspacePlanMode('quality')" class="bg-cardbg text-sky-300 border border-sky-400/50 font-black px-4 py-2 rounded-xl cursor-pointer"><span>💎 كوالتي (ألماس ومجوهرات)</span></button>
-          <button type="button" id="btn-mode-trader-elite" onclick="switchWorkspacePlanMode('trader_elite')" class="bg-cardbg text-amber-300 border border-amber-400/60 font-black px-4 py-2 rounded-xl cursor-pointer"><span>👑 تاجر نخبة</span></button>
-          <button type="button" id="btn-mode-pro" onclick="switchWorkspacePlanMode('pro')" class="bg-cardbg text-gold border border-gold/50 font-black px-4 py-2 rounded-xl cursor-pointer"><span>ARAMKY PRO</span></button>
-          <button type="button" id="btn-mode-studio" onclick="switchWorkspacePlanMode('studio')" class="bg-cardbg text-amber-300 border border-gold/40 font-black px-4 py-2 rounded-xl cursor-pointer"><span id="i18n-mode-studio-label">وضع Studio</span></button>
           <button type="button" id="dash-btn-return" onclick="openReturnModal()" class="bg-rose-500/15 border border-rose-500/45 text-rose-300 px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-rotate-left"></i> <span id="i18n-return-label">إرجاع فاتورة</span></button>
           <button type="button" id="dash-btn-calc" onclick="toggleCalcModal()" class="bg-cardbg border border-gold/50 text-gold px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-calculator"></i> <span id="i18n-calc-label">حاسبة ARAMKY</span></button>
           <button type="button" id="dash-btn-prices" onclick="openPriceModal()" class="bg-cardbg border border-slate-700 text-slate-300 px-3.5 py-2 rounded-xl"><i class="fa-solid fa-coins"></i> <span id="i18n-prices-label">الأسعار (5)</span></button>
@@ -1455,14 +1460,7 @@ if (!window.handleBrandImageError) {
       <div class="system-card p-5 sm:p-6 rounded-3xl border border-emerald-500/40 shadow-xl space-y-5">
         <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 gap-2">
           <div>
-            <div id="trd-pkg-switcher-bar" class="flex flex-wrap gap-1.5 mb-2 text-[11px]">
-          <button type="button" onclick="switchWorkspacePlanMode('mark')" class="bg-cardbg border border-gold/40 text-gold px-2.5 py-1 rounded-lg font-bold cursor-pointer">وضع مارك</button>
-          <button type="button" onclick="switchWorkspacePlanMode('aidel')" class="bg-cardbg border border-cyan-500/40 text-cyan-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">باقة ايدل</button>
-          <button type="button" onclick="switchWorkspacePlanMode('trader')" class="bg-emerald-500 text-darkbg px-2.5 py-1 rounded-lg font-black cursor-pointer">التاجر (الحالي)</button>
-          <button type="button" onclick="switchWorkspacePlanMode('pro')" class="bg-cardbg border border-gold/50 text-gold px-2.5 py-1 rounded-lg font-bold cursor-pointer">ARAMKY PRO</button>
-          <button type="button" onclick="switchWorkspacePlanMode('trader_elite')" class="bg-cardbg border border-amber-400/60 text-amber-300 px-2.5 py-1 rounded-lg font-black cursor-pointer">👑 تاجر نخبة</button>
-          <button type="button" onclick="switchWorkspacePlanMode('quality')" class="bg-cardbg border border-sky-400/50 text-sky-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">💎 كوالتي</button>
-        </div>
+
         <div class="flex items-center gap-2 flex-wrap"><h3 class="font-black text-emerald-300 text-lg"><i class="fa-solid fa-scale-unbalanced"></i> ARAMKY التاجر — حساب الجملة</h3><span id="trd-elite-badge" class="hidden bg-gradient-to-l from-amber-400 to-yellow-200 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">👑 تاجر نخبة ELITE</span></div>
             <p class="text-[11px] text-slate-400">تحويل فوري بين العيارات وفصل ذمة الذهب (غرام) عن الأجرة ($) — مربوط بدفتر الديون</p>
           </div>
@@ -1675,7 +1673,7 @@ if (!window.handleBrandImageError) {
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" id="btn-pos-wholesale-mode" onclick="togglePosWholesaleMode()" class="bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer">وضع التاجر (جملة)</button>
+            <button type="button" id="btn-pos-wholesale-mode" onclick="togglePosWholesaleMode()" class="hidden bg-cardbg text-amber-300 border border-gold/40 font-black px-3 py-2 rounded-xl text-xs cursor-pointer">تاجر جملة</button>
             <button type="button" id="btn-pos-toggle-scrap-exchange" onclick="togglePosScrapExchangePanel()" class="hidden bg-gradient-to-l from-amber-500/25 to-gold/15 border border-gold/60 text-gold px-3.5 py-2.5 rounded-2xl font-black items-center gap-2 shadow cursor-pointer"><i class="fa-solid fa-scale-balanced"></i> <span>تبديل ذهب قديم</span></button>
             <button type="button" id="pos-customer-display-btn" onclick="openCustomerDisplayWindow()" class="hidden bg-amber-500/20 border border-amber-400/60 text-amber-200 px-3.5 py-2.5 rounded-2xl font-bold items-center gap-2 shadow">
               <i class="fa-solid fa-tv text-amber-300"></i> <span>شاشة الزبون (Studio)</span>
