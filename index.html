@@ -562,6 +562,22 @@ img,svg,video{display:block;max-width:100%}
 html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 input, select, textarea { font-size: 16px !important; }
 
+
+.bg-sky-400{background-color:#38bdf8;}
+.bg-sky-500{background-color:#0284c7;}
+.bg-sky-600{background-color:#0284c7;}
+.bg-sky-950\/40{background-color:rgba(8,47,73,0.4);}
+.text-sky-200{color:#bae6fd;}
+.text-sky-300{color:#7dd3fc;}
+.text-slate-950{color:#020617;}
+.border-sky-400\/35{border-color:rgba(56,189,248,0.35);}
+.border-sky-400\/40{border-color:rgba(56,189,248,0.4);}
+.border-sky-400\/50{border-color:rgba(56,189,248,0.5);}
+.border-sky-500\/35{border-color:rgba(14,165,233,0.35);}
+.bg-amber-500{background-color:#f59e0b;}
+.text-amber-200{color:#fde68a;}
+.bg-gold.text-darkbg,.gold-gradient.text-darkbg,.bg-amber-500.text-darkbg{color:#04060c !important;font-weight:900 !important;text-shadow:none !important;}
+.bg-sky-500.text-white,.bg-sky-400.text-white{background-color:#0284c7 !important;color:#ffffff !important;font-weight:900 !important;}
 </style>
 <style>
 html, body {
@@ -1922,13 +1938,13 @@ if (!window.handleBrandImageError) {
             <input type="text" id="scrap-customer" placeholder="اسم البائع" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
             <input type="tel" id="scrap-phone" placeholder="رقم الهاتف" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm text-emerald-400 font-mono outline-none">
           </div>
-          <button type="button" onclick="openLuxuryKaratPicker('scrap-karat', 'scrap-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
+          <button type="button" id="scrap-karat-btn" onclick="openLuxuryKaratPicker('scrap-karat', 'scrap-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
             <span id="scrap-karat-label">عيار 21</span>
             <i class="fa-solid fa-crown text-xs text-amber-300"></i>
           </button>
           <input type="hidden" id="scrap-karat" value="21">
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div id="scrap-gold-only-fields" class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div><label class="text-xs text-slate-400 block mb-1">سعر المثقال:</label><input type="number" id="scrap-mithqal-price" oninput="this.dataset.manual='1'; updateScrapPreview()" class="w-full bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm text-gold font-bold outline-none"></div>
           <div><label class="text-xs text-slate-400 block mb-1">الوزن (غرام):</label><input type="number" step="0.001" id="scrap-weight" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none"></div>
           <div><label class="text-xs text-amber-300 block mb-1">خصم الغرام الواحد (د.ع):</label><input type="number" placeholder="0" id="scrap-deduct" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-amber-500/50 rounded-2xl p-3 text-sm text-amber-300 font-bold outline-none"></div>
@@ -2161,7 +2177,7 @@ if (!window.handleBrandImageError) {
           </button>
           <input type="hidden" id="inv-karat" value="21">
 
-          <div class="md:col-span-2 bg-darkbg p-3.5 rounded-2xl border border-gold/30 flex flex-wrap items-center justify-between gap-3">
+          <div id="inv-gold-condition-box" class="md:col-span-2 bg-darkbg p-3.5 rounded-2xl border border-gold/30 flex flex-wrap items-center justify-between gap-3">
             <span class="font-bold text-gold text-xs">حالة القطعة:</span>
             <div class="flex items-center gap-2">
               <button type="button" id="btn-inv-cond-new" onclick="setInventoryCondition('new')" class="bg-gold text-darkbg font-black px-4 py-2 rounded-xl text-xs shadow">ذهب جديد</button>
@@ -2523,7 +2539,59 @@ if (!window.handleBrandImageError) {
 
     
     <div id="view-logs" class="hidden space-y-6">
-      <div class="system-card p-6 rounded-3xl border border-amber-500/40 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-darkbg border border-gold/35 p-3 rounded-2xl text-xs">
+        <span class="font-black text-gold"><i class="fa-solid fa-layer-group"></i> تخصص الجرد والأرباح:</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-logs-spec-gold" onclick="setLogsAuditSpecialty('gold')" class="bg-gold text-darkbg font-black px-3.5 py-2 rounded-xl cursor-pointer shadow">🥇 جرد الذهب والمثاقيل</button>
+          <button type="button" id="btn-logs-spec-jewelry" onclick="setLogsAuditSpecialty('jewelry')" class="bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3.5 py-2 rounded-xl cursor-pointer">💎 جرد الألماس والمجوهرات</button>
+          <input type="hidden" id="logs-audit-specialty" value="gold">
+        </div>
+      </div>
+
+      <div id="logs-jewelry-audit-card" class="hidden system-card p-6 rounded-3xl border border-sky-400/40 shadow-xl space-y-4">
+        <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-3 gap-3">
+          <div>
+            <h3 class="font-bold text-sky-300 text-base"><i class="fa-solid fa-gem"></i> جرد الألماس والمجوهرات الفاخرة</h3>
+            <p class="text-[11px] text-slate-400">معزول عن جرد الذهب — يتتبع القيراط، الشهادات، والقطع المتبقية</p>
+          </div>
+          <span id="jwl-audit-stock-rem" class="bg-sky-950/40 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-xl text-xs font-black">المتوفر بالمخزن: 0 قطعة</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800">
+            <span class="text-slate-400 block text-[10px]">قطع المجوهرات المباعة:</span>
+            <span id="jwl-audit-sold-count" class="text-base font-black text-white">0</span>
+          </div>
+          <div class="bg-darkbg p-3.5 rounded-2xl border border-sky-400/35">
+            <span class="text-slate-400 block text-[10px]">إجمالي القيراط المباع:</span>
+            <span id="jwl-audit-sold-carat" class="text-sm font-black text-sky-300">0.00 ct</span>
+          </div>
+          <div class="bg-darkbg p-3.5 rounded-2xl border border-emerald-500/40">
+            <span class="text-slate-400 block text-[10px]">إجمالي مبيعات المجوهرات:</span>
+            <span id="jwl-audit-sales-total" class="text-base font-black text-emerald-400">0 د.ع</span>
+          </div>
+          <div class="bg-darkbg p-3.5 rounded-2xl border border-gold/40">
+            <span class="text-slate-400 block text-[10px]">صافي أرباح المجوهرات:</span>
+            <span id="jwl-audit-profit-total" class="text-base font-black text-gold">0 د.ع</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-darkbg text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="p-2.5">القطعة / الفاتورة</th>
+                <th class="p-2.5">النوع</th>
+                <th class="p-2.5">القيراط</th>
+                <th class="p-2.5">النقاوة / الشهادة</th>
+                <th class="p-2.5">سعر البيع</th>
+                <th class="p-2.5">الربح</th>
+              </tr>
+            </thead>
+            <tbody id="jwl-audit-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="logs-gold-audit-card" class="system-card p-6 rounded-3xl border border-amber-500/40 shadow-xl space-y-4">
         <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-3 gap-3">
           <div>
             <h3 class="font-bold text-amber-400 text-base"><i class="fa-solid fa-scale-balanced"></i> جرد المثقال وأجور الصياغة</h3>
