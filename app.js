@@ -797,7 +797,7 @@ function switchTab(tabName) {
     tabName = 'support';
     showToast('الاشتراك منتهي أو متوقف — تم قفل جميع الأقسام وفتح الدعم فقط', 'warning');
   }
-  if ((tenantDb?.meta?.activeMode === 'trader' || tenantDb?.meta?.activeMode === 'trader_elite') && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
+  if (tenantDb?.meta?.activeMode === 'trader' && ['dashboard', 'pos', 'scrap', 'inventory', 'store-settings', 'studio3d'].includes(tabName)) {
     tabName = 'trader';
   }
   activeMainTab = tabName || 'dashboard';
@@ -4406,7 +4406,7 @@ function renderAll() {
   const isStudio = mode === 'studio';
   const isAidel = rawMode === 'aidel';
   const isTraderElite = rawMode === 'trader_elite';
-  const isTrader = rawMode === 'trader' || isTraderElite;
+  const isTrader = rawMode === 'trader';
   const isQuality = rawMode === 'quality';
   const eliteBadge = document.getElementById('trd-elite-badge');
   if (eliteBadge) eliteBadge.classList.toggle('hidden', !isTraderElite);
@@ -4474,7 +4474,7 @@ function renderAll() {
   const bTrader = document.getElementById('btn-mode-trader');
   if (bTrader) bTrader.className = isTrader ? 'bg-emerald-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   const isPro = rawMode === 'pro';
-  const showTraderTab = isTrader || isPro;
+  const showTraderTab = isTrader || isTraderElite || isPro;
   const showJewelerTabs = !isTrader; // In pure Trader mode, hide retail jeweler tabs & dashboard
   const tabTrader = document.getElementById('btn-tab-trader');
   if (tabTrader) tabTrader.classList.toggle('hidden', !showTraderTab);
