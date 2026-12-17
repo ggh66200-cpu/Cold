@@ -2007,11 +2007,11 @@ function openInvoiceModalWithData(model) {
   const singleCopyHtml = is80
     ? `
       <div style="width:74mm;margin:0 auto;padding:4px 0;font-family:'Cairo',sans-serif;${copiesCount > 1 ? 'border-bottom:2px dashed #64748b;margin-bottom:10px;padding-bottom:10px;' : ''}">
-        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:6px;">
+        <div style="text-align:center;border-bottom:2px solid ${allNonGoldInvoice ? '#0284c7' : '#92400e'};padding-bottom:6px;margin-bottom:6px;">
           <strong style="font-size:14px;color:#0f172a;">${escapeHtml(storeName)}</strong>
           ${storeAddr ? `<div style="font-size:10px;color:#475569;">${escapeHtml(storeAddr)}</div>` : ''}
           ${storePhone ? `<div style="font-size:10px;color:#475569;" dir="ltr">${escapeHtml(storePhone)}</div>` : ''}
-          <div style="font-size:11px;font-weight:900;margin-top:4px;background:#0f172a;color:#f3e5ab;padding:2px 6px;border-radius:4px;display:inline-block;">${docTitle}</div>
+          <div style="font-size:10px;font-weight:900;margin-top:4px;background:${allNonGoldInvoice ? '#0b132b' : '#451a03'};color:${allNonGoldInvoice ? '#7dd3fc' : '#fde68a'};border:1px solid ${allNonGoldInvoice ? '#38bdf8' : '#d4af37'};padding:2px 7px;border-radius:4px;display:inline-block;">${allNonGoldInvoice ? '💎 ' + docTitle : '🥇 ' + docTitle}</div>
         </div>
         <div style="font-size:10px;display:flex;justify-content:space-between;margin-bottom:4px;">
           <span>رقم: <strong dir="ltr">${escapeHtml(model.id)}</strong></span>
@@ -2019,14 +2019,17 @@ function openInvoiceModalWithData(model) {
         </div>
         <div style="font-size:10px;margin-bottom:6px;">${customerLine}</div>
         <table style="width:100%;border-collapse:collapse;font-size:10px;">
-          <thead><tr style="background:#f1f5f9;border-top:1px solid #0f172a;border-bottom:1px solid #0f172a;"><th style="padding:4px 2px;text-align:right;">الصنف</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'التخصص' : 'عيار'}</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'التسعير' : 'وزن'}</th><th style="padding:4px 2px;text-align:left;">المبلغ</th></tr></thead>
+          <thead><tr style="background:${allNonGoldInvoice ? '#e0f2fe' : '#fef3c7'};border-top:1px solid ${allNonGoldInvoice ? '#0284c7' : '#92400e'};border-bottom:1px solid ${allNonGoldInvoice ? '#0284c7' : '#92400e'};"><th style="padding:4px 2px;text-align:right;">${allNonGoldInvoice ? 'القطعة' : 'الصنف'}</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'التخصص' : 'عيار'}</th><th style="padding:4px 2px;">${allNonGoldInvoice ? 'السعر' : 'وزن'}</th><th style="padding:4px 2px;text-align:left;">المبلغ</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
-        <div style="margin-top:6px;padding-top:6px;border-top:2px solid #0f172a;display:flex;justify-content:space-between;font-size:13px;font-weight:900;">
+        <div style="margin-top:6px;padding-top:6px;border-top:2px solid ${allNonGoldInvoice ? '#0284c7' : '#92400e'};display:flex;justify-content:space-between;font-size:13px;font-weight:900;">
           <span>الإجمالي:</span>
           <span>${formatIQD(model.totalIqd)}</span>
         </div>
         <div style="font-size:10px;color:#475569;text-align:left;">${escapeHtml(usdBd.shortText)}</div>
+        <div style="margin-top:5px;padding-top:4px;border-top:1px dashed #cbd5e1;text-align:center;font-size:9px;color:${allNonGoldInvoice ? '#0369a1' : '#92400e'};font-weight:700;">
+          ${allNonGoldInvoice ? '💎 شهادة أصالة وضمان القطعة الفاخرة معتمدة' : '🥇 فاتورة الذهب الصافي وأجور الصياغة المعتمدة'}
+        </div>
       </div>
     `
     : `
@@ -3032,6 +3035,27 @@ function openStorefrontView() {
   const shareBox = document.getElementById('sf-share-box');
   if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode && !__openedFromPublicMarketplace);
   if (shareBox) shareBox.classList.remove('hidden');
+
+  const isJewStorefront = tenantDb?.meta?.activeMode === 'jewelry';
+  if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
+  const sfKaratBar = document.getElementById('sf-karat-filter-bar');
+  if (sfKaratBar) sfKaratBar.classList.toggle('hidden', isJewStorefront);
+  const sfCatGold = document.getElementById('sf-cat-gold');
+  if (sfCatGold) sfCatGold.classList.toggle('hidden', isJewStorefront);
+  const sfGoldNote = document.getElementById('sf-gold-fx-note');
+  if (sfGoldNote) sfGoldNote.classList.toggle('hidden', isJewStorefront);
+  const sfTrustBtn = document.getElementById('sf-trust-calc-btn');
+  if (sfTrustBtn) sfTrustBtn.classList.toggle('hidden', isJewStorefront);
+  const sfBrowseAllBtn = document.getElementById('sf-browse-all-btn');
+  if (sfBrowseAllBtn) {
+    sfBrowseAllBtn.innerHTML = isJewStorefront
+      ? '<i class="fa-solid fa-gem"></i> تصفح جميع معارض المجوهرات والصاغة'
+      : '<i class="fa-solid fa-store"></i> تصفح جميع معارض الصاغة';
+  }
+  if (isJewStorefront) {
+    currentStorefrontKaratFilter = 'all';
+    if (currentStorefrontCategoryFilter === 'gold') currentStorefrontCategoryFilter = 'all';
+  }
 
   const shareDisplayRef = typeof buildCustomerStorefrontDisplayRef === 'function' ? buildCustomerStorefrontDisplayRef() : buildCustomerStorefrontUrl();
   if (document.getElementById('sf-share-url-input')) document.getElementById('sf-share-url-input').value = shareDisplayRef;
@@ -4131,20 +4155,33 @@ function addCustomSystemKarat() {
   if (!Array.isArray(tenantDb.customKarats)) tenantDb.customKarats = [];
   if (!PERMANENT_KARATS.includes(kStr) && !tenantDb.customKarats.includes(kStr)) {
     tenantDb.customKarats.push(kStr);
-    saveTenantDb(true);
   }
+  if (!tenantDb.prices.customMithqals || typeof tenantDb.prices.customMithqals !== 'object') {
+    tenantDb.prices.customMithqals = {};
+  }
+  if (!PERMANENT_KARATS.includes(kStr) && !tenantDb.prices.customMithqals[kStr]) {
+    const m24 = Math.max(1, Number(tenantDb?.prices?.m24) || DEFAULT_PRICES.m24);
+    tenantDb.prices.customMithqals[kStr] = Math.round(m24 * (num / 24));
+  }
+  saveTenantDb(true);
   if (inp) inp.value = '';
   renderLuxuryKaratPickerList();
   selectLuxuryKaratValue(kStr, `عيار ${kStr}`);
-  showToast(`تمت إضافة عيار ${kStr} بنجاح — سيبقى ظاهراً طالما تتوفر منه قطع بالمخزن`, 'success');
+  renderAll();
+  showToast(`تمت إضافة عيار ${kStr} وتحديث الأسعار والمخزن والمعرض تلقائياً`, 'success');
 }
 
 function deleteCustomSystemKarat(kStr) {
-  if (!Array.isArray(tenantDb.customKarats)) return;
-  tenantDb.customKarats = tenantDb.customKarats.filter((k) => String(k) !== String(kStr));
+  if (Array.isArray(tenantDb.customKarats)) {
+    tenantDb.customKarats = tenantDb.customKarats.filter((k) => String(k) !== String(kStr));
+  }
+  if (tenantDb?.prices?.customMithqals) {
+    delete tenantDb.prices.customMithqals[String(kStr)];
+  }
   saveTenantDb(true);
   renderLuxuryKaratPickerList();
-  showToast(`تم حذف العيار المخصص ${kStr}`, 'info');
+  renderAll();
+  showToast(`تم حذف العيار المخصص ${kStr} من السستم`, 'info');
 }
 
 function openLuxuryKaratPicker(inputId, labelId, onSelectFn) {
@@ -5073,6 +5110,12 @@ function renderAll() {
   if (btnInvGold) btnInvGold.classList.toggle('hidden', isJewelryOnly);
   const btnPubGold = document.getElementById('pub-cat-gold');
   if (btnPubGold) btnPubGold.classList.toggle('hidden', isJewelryOnly);
+  const btnCondNew = document.getElementById('btn-inv-cond-new');
+  const btnCondUsed = document.getElementById('btn-inv-cond-used');
+  if (btnCondNew) btnCondNew.textContent = isJewelryOnly ? 'قطعة جديدة' : 'ذهب جديد';
+  if (btnCondUsed) btnCondUsed.textContent = isJewelryOnly ? 'قطعة مستخدمة' : 'ذهب مستخدم';
+  const invKaratBtnEl = document.getElementById('inv-karat-btn');
+  if (invKaratBtnEl && isJewelryOnly) invKaratBtnEl.classList.add('hidden');
   if (isJewelryOnly) {
     const curPosCat = document.getElementById('pos-category-mode')?.value || 'gold';
     if (curPosCat === 'gold' && typeof setPosCategoryMode === 'function') setPosCategoryMode('jewelry');
@@ -7287,12 +7330,12 @@ function renderImportCalcRows() {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-end">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-end">
         <div>
           <label class="text-[10px] text-[#D4AF37] font-bold block mb-1">الباركود المنظم مع المخزن:</label>
-          <div class="flex items-center gap-1.5">
-            <input type="text" value="${escapeHtml(r.barcode || '')}" oninput="updateImportCalcField(${i}, 'barcode', this.value)" placeholder="${pfx}-001" class="min-w-0 flex-1 bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-mono font-bold outline-none">
-            <button type="button" onclick="generateOrganizedImportBarcodeForRow(${i})" class="shrink-0 bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3 py-2.5 rounded-xl text-[11px] cursor-pointer">توليد باركود</button>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+            <input type="text" value="${escapeHtml(r.barcode || '')}" oninput="updateImportCalcField(${i}, 'barcode', this.value)" placeholder="${pfx}-001" class="w-full min-w-0 flex-1 bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-mono font-bold outline-none">
+            <button type="button" onclick="generateOrganizedImportBarcodeForRow(${i})" class="shrink-0 bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3 py-2.5 rounded-xl text-[11px] whitespace-nowrap cursor-pointer">توليد باركود</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
