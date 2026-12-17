@@ -12,9 +12,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=114">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=114">
-<link rel="apple-touch-icon" href="/icon.png?v=114">
+<link rel="icon" href="/favicon.ico?v=115">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=115">
+<link rel="apple-touch-icon" href="/icon.png?v=115">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -838,8 +838,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="./splash-aramky.png?v=114"
-        data-next-src="./icon.png?v=114"
+        src="./splash-aramky.png?v=115"
+        data-next-src="./icon.png?v=115"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -946,7 +946,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 flex flex-col items-center justify-center">
           <div class="absolute inset-2 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 55%, transparent 75%); filter: blur(10px);"></div>
           <div class="aramky-splash-d2-wrap relative w-full h-full flex items-center justify-center">
-            <img src="./splash-aramky.png?v=114" data-next-src="./icon.png?v=114" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
+            <img src="./splash-aramky.png?v=115" data-next-src="./icon.png?v=115" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
           </div>
           <span class="relative -mt-3 bg-[#070A12]/95 border border-gold/80 text-gold text-[10px] font-black px-3.5 py-0.5 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
@@ -1348,7 +1348,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <option value="mark">⚜️ باقة Mark الفاخرة</option>
         <option value="aidel">🛡️ باقة ايدل (Aidel)</option>
         <option value="trader">⚖️ باقة تاجر الجملة</option>
-        <option value="trader_elite">👑 باقة تاجر نخبة (الذهبية الشاملة)</option>
+        <option value="trader_elite">👑 تاجر نخبة (Mark + المجوهرات + التاجر)</option>
         <option value="jewelry">💎 باقة المجوهرات</option>
         <option value="quality">✨ باقة كواليتي للذهب والمجوهرات</option>
         <option value="pro">🌟 باقة ARAMKY PRO</option>
@@ -3016,21 +3016,26 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
 </div>
 
 <div id="price-modal" class="fixed inset-0 modal-overlay z-50 flex items-center justify-center hidden p-4">
-  <div class="system-card p-6 rounded-3xl border border-gold/50 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-    <h3 class="font-bold text-gold text-lg border-b border-slate-800 pb-2"><i class="fa-solid fa-coins"></i> الأسعار (5)</h3>
+  <div class="system-card p-5 sm:p-6 rounded-3xl border border-gold/50 w-full max-w-lg space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+      <h3 class="font-bold text-gold text-base sm:text-lg"><i class="fa-solid fa-coins"></i> أسعار الصرف والمثاقيل (جميع العيارات)</h3>
+      <button type="button" onclick="autoDeriveAllMithqalsFrom24()" class="bg-gold/15 hover:bg-gold/25 border border-gold/45 text-gold text-[11px] font-black px-2.5 py-1 rounded-xl cursor-pointer">تحديث تلقائي من 24</button>
+    </div>
     <div class="space-y-3 text-xs">
       <div class="bg-darkbg p-3 rounded-xl border border-emerald-500/40"><label class="text-emerald-400 font-bold block mb-1">الورقة (100$):</label><input type="number" id="price-usd" class="w-full bg-cardbg border border-slate-700 p-2.5 rounded-xl text-emerald-400 font-bold outline-none"></div>
-      <div class="grid grid-cols-2 gap-2">
-        <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><label class="text-gold font-bold block mb-1">مثقال 24:</label><input type="number" id="price-m24" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-white font-bold outline-none"></div>
-        <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><label class="text-gold font-bold block mb-1">مثقال 22:</label><input type="number" id="price-m22" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-white font-bold outline-none"></div>
-        <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><label class="text-gold font-bold block mb-1">مثقال 21:</label><input type="number" id="price-m21" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-white font-bold outline-none"></div>
-        <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><label class="text-gold font-bold block mb-1">مثقال 18:</label><input type="number" id="price-m18" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-white font-bold outline-none"></div>
-        <div class="bg-darkbg p-2.5 rounded-xl border border-amber-500/50 col-span-2"><label class="text-amber-300 font-bold block mb-1">مثقال عيار 9:</label><input type="number" id="price-m9" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-amber-300 font-bold outline-none"></div>
+      <div id="price-modal-karats-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      <div class="bg-darkbg/95 border border-cyan-500/35 rounded-2xl p-3 space-y-2">
+        <span class="text-cyan-300 font-black block text-[11px]"><i class="fa-solid fa-plus-circle"></i> إضافة عيار ومثقال جديد للسستم بالكامل (مثلاً: عيار 15):</span>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="number" step="0.5" min="1" max="24" id="new-price-karat-num" oninput="previewNewKaratMithqalFrom24()" placeholder="العيار (15)" class="bg-cardbg border border-slate-700 focus:border-cyan-400 rounded-xl p-2 text-cyan-200 font-bold outline-none">
+          <input type="number" id="new-price-karat-mq" placeholder="سعر المثقال د.ع" class="bg-cardbg border border-slate-700 focus:border-gold rounded-xl p-2 text-gold font-bold outline-none">
+          <button type="button" onclick="addNewKaratAndMithqalFromPrices()" class="gold-gradient text-darkbg font-black rounded-xl py-2 px-2 cursor-pointer shadow">+ إضافة للسستم</button>
+        </div>
       </div>
     </div>
     <div class="flex gap-2">
-      <button type="button" onclick="savePrices()" class="flex-1 gold-gradient text-darkbg font-bold py-3 rounded-xl text-xs shadow-lg">حفظ</button>
-      <button type="button" onclick="closePriceModal()" class="px-4 py-3 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold">إغلاق</button>
+      <button type="button" onclick="savePrices()" class="flex-1 gold-gradient text-darkbg font-bold py-3 rounded-xl text-xs shadow-lg cursor-pointer">حفظ الأسعار وتحديث السستم</button>
+      <button type="button" onclick="closePriceModal()" class="px-4 py-3 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold cursor-pointer">إغلاق</button>
     </div>
   </div>
 </div>
@@ -3343,11 +3348,11 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
   </div>
 </div>
 
-<script src="/aramky-core.js?v=114"></script>
-<script src="/aramky-i18n.js?v=114"></script>
-<script src="/aramky-studio.js?v=114"
+<script src="/aramky-core.js?v=115"></script>
+<script src="/aramky-i18n.js?v=115"></script>
+<script src="/aramky-studio.js?v=115"
 ></script>
-<script src="/app.js?v=114"></script>
+<script src="/app.js?v=115"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
