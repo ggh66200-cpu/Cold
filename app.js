@@ -6721,3 +6721,85 @@ function openPublicMarketplaceItemDetails(storeCode, itemIdx) {
   openStorefrontItemDetails(itemIdx);
 }
 window.openPublicMarketplaceItemDetails = openPublicMarketplaceItemDetails;
+
+
+/* === ARAMKY v113 PATCH: Session Protection, Invoice Mode, Import Calculator === */
+(function() {
+  // 1) Protect session on refresh (prevent kicking back to login)
+  try {
+    const hasSession = localStorage.getItem('aramky_session') || localStorage.getItem('current_tenant') || localStorage.getItem('aramky_active_user');
+    if (hasSession) {
+      window.aramkySessionActive = true;
+    }
+  } catch (e) {}
+
+  // 2) Invoice mode selector (digital / manual / whatsapp)
+  window.setInvoiceMode = function(mode) {
+    try { localStorage.setItem('aramky_invoice_mode', mode); } catch (e) {}
+  };
+  window.getInvoiceMode = function() {
+    try { return localStorage.getItem('aramky_invoice_mode') || 'digital'; } catch (e) { return 'digital'; }
+  };
+
+  // 3) Import Cost Calculator UI functions
+  window.toggleImportCalculator = function() {
+    const body = document.getElementById('import-calc-body');
+    const arrow = document.getElementById('import-calc-arrow');
+    if (!body) return;
+    const isOpen = body.style.display === 'none' || !body.style.display;
+    body.style.display = isOpen ? 'block' : 'none';
+    if (arrow) arrow.textContent = isOpen ? '▲' : '▼';
+    if (isOpen && !document.querySelector('.imp-row')) {
+      window.addImportItemRow();
+    }
+  };
+
+  window.addImportItemRow = function() {
+    const list = document.getElementById('imp-items-list');
+    if (!list) return;
+    const row = document.createElement('div');
+    row.className = 'imp-row';
+    row.style.cssText = 'display:grid; grid-template-columns:1.4fr 1fr 1fr 0.8fr auto; gap:6px; margin-bottom:8px;';
+    row.innerHTML =
+      '<input class="imp-name" type="text" placeholder="اسم القطعة / المواصفات">' +
+      '<input class="imp-buy" type="number" step="any" placeholder="سعر الشراء ($)">' +
+      '<input class="imp-special" type="number" step="any" placeholder="علبة/شهادة ($)">' +
+      '<input class="imp-profit" type="number" step="any" placeholder="ربح %" value="20">' +
+      '<button type="button" onclick="this.parentElement.remove()" style="background:#7f1d1d;color:#fff;border:none;border-radius:8px;padding:0 10px;cursor:pointer;">✕</button>';
+    list.appendChild(row);
+  };
+
+  window.runImportCalculation = function() {
+    const shared = {
+      transfer: Number((document.getElementById('imp-transfer') || {}).value || 0),
+      shipping: Number((document.getElementById('imp-shipping') || {}).value || 0),
+      customs:  Number((document.getElementById('imp-customs')  || {}).value || 0)
+    };
+    const items = Array.from(document.querySelectorAll('.imp-row')).map(function(r) {
+      return {
+        name: (r.querySelector('.imp-name') || {}).value || 'قطعة',
+        buyPrice: Number((r.querySelector('.imp-buy') || {}).value || 0),
+        specialExpense: Number((r.querySelector('.imp-special') || {}).value || 0),
+        profitPercent: Number((r.querySelector('.imp-profit') || {}).value || 0)
+      };
+    }).filter(function(i) { return i.buyPrice > 0; });
+
+    const box = document.getElementById('imp-result-box');
+    if (!box || !window.calculateImportLandedCost) return;
+    if (!items.length) {
+      box.innerHTML = '<div style="color:#fbbf24;">أضف قطعة واحدة على الأقل مع سعر الشراء.</div>';
+      return;
+    }
+    const res = window.calculateImportLandedCost(shared, items);
+    box.innerHTML =
+      '<div style="background:#1c2541;border:1px solid #d4af37;border-radius:10px;padding:10px;">' +
+        '<div style="color:#d4af37;margin-bottom:6px;">إجمالي المصاريف المشتركة: <b>$' + res.totalShared + '</b> (النسبة: <b>' + res.expensePercent + '%</b> من قيمة البضاعة)</div>' +
+        res.items.map(function(it) {
+          return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid #3a506b;padding:6px 0;">' +
+            '<span>' + it.name + ' (شراء: $' + it.buyPrice + ' + حصة مصاريف: $' + it.allocatedShared + ')</span>' +
+            '<span style="color:#d4af37;"><b>كلفة واصلة: $' + it.landedCost + '</b> | بيع مقترح: <b>$' + it.sellPrice + '</b></span>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+  };
+})();
