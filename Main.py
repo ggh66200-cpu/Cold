@@ -52,7 +52,8 @@ def _serve_html_file(filename):
         html_content = f.read()
     resp = make_response(html_content, 200)
     resp.headers["Content-Type"] = "text/html; charset=utf-8"
-    resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
     return resp
 
 
@@ -218,7 +219,8 @@ def serve_static_asset(filename):
         if os.path.isfile(filepath):
             resp = make_response(send_from_directory(BASE_DIR, clean_name))
             if clean_name.endswith(".js") or clean_name.endswith(".json"):
-                resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+                resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+                resp.headers["Pragma"] = "no-cache"
             return resp
     if not filename.startswith("api/") and "." not in clean_name:
         return _serve_html_file("index.html")
