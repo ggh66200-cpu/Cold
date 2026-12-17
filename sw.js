@@ -1,11 +1,11 @@
-const CACHE_NAME = "aramky-gold-os-v116";
+const CACHE_NAME = "aramky-gold-os-v117";
 const ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
   "./app.js",
-  "./app.js?v=116",
-  "./aramky-core.js?v=116",
+  "./app.js?v=117",
+  "./aramky-core.js?v=117",
   "./manifest.json",
   "./aramky-i18n.js",
   "./aramky-core.js",
@@ -20,7 +20,7 @@ const ALLOWED_CDN_HOSTS = new Set(["cdn.tailwindcss.com", "cdnjs.cloudflare.com"
 function fetchWithTimeout(request, ms = 2500) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("timeout")), ms);
-    fetch(request, { cache: "no-cache" }).then((res) => {
+    fetch(request, { cache: "no-store" }).then((res) => {
       clearTimeout(timer);
       resolve(res);
     }).catch((err) => {
