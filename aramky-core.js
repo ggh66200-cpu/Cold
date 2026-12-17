@@ -2079,3 +2079,60 @@
     queueOrSyncTenant
   };
 })(window);
+
+
+/* === ARAMKY v113 PATCH: 8 Plans, Import Cost Calculator === */
+(function() {
+  window.ARAMKY_PLANS_V113 = [
+    { id: 'mark',    name: 'Mark',                          type: 'gold',    label: 'صايغ ذهب' },
+    { id: 'aidel',   name: 'ايدل (Aidel)',                  type: 'gold',    label: 'صايغ ذهب' },
+    { id: 'trader',  name: 'التاجر (جملة)',                 type: 'gold',    label: 'صايغ ذهب' },
+    { id: 'elite',   name: 'تاجر نخبة',                     type: 'both',    label: 'ذهب ومجوهرات' },
+    { id: 'jewelry', name: 'باقة المجوهرات',                type: 'jewelry', label: 'معرض مجوهرات وألماس' },
+    { id: 'quality', name: 'باقة كواليتي للذهب والمجوهرات', type: 'both',    label: 'ذهب ومجوهرات' },
+    { id: 'pro',     name: 'ARAMKY PRO',                    type: 'both',    label: 'ذهب ومجوهرات' },
+    { id: 'studio',  name: 'Studio 3D',                     type: 'both',    label: 'معرض مجوهرات وألماس' }
+  ];
+
+  const _origNorm = window.normalizePlanType || (window.CORE && window.CORE.normalizePlanType);
+  window.normalizePlanTypeV113 = function(plan) {
+    const p = String(plan || '').toLowerCase().trim();
+    if (p === 'jewelry' || p.includes('مجوهرات فقط') || p === 'باقة المجوهرات') return 'jewelry';
+    if (p.includes('quality') || p.includes('كوالتي') || p.includes('كواليتي')) return 'quality';
+    if (p.includes('elite') || p.includes('نخبة')) return 'elite';
+    if (p.includes('trader') || p.includes('تاجر')) return 'trader';
+    if (p.includes('aidel') || p.includes('ايدل')) return 'aidel';
+    if (p.includes('studio') || p.includes('3d')) return 'studio';
+    if (p.includes('pro')) return 'pro';
+    return _origNorm ? _origNorm(plan) : 'mark';
+  };
+
+  window.calculateImportLandedCost = function(sharedExpenses, items) {
+    const transfer = Number((sharedExpenses && sharedExpenses.transfer) || 0);
+    const shipping = Number((sharedExpenses && sharedExpenses.shipping) || 0);
+    const customs  = Number((sharedExpenses && sharedExpenses.customs)  || 0);
+    const totalShared = transfer + shipping + customs;
+    const list = Array.isArray(items) ? items : [];
+    const totalBaseValue = list.reduce((s, it) => s + Number(it.buyPrice || 0), 0);
+    const ratio = totalBaseValue > 0 ? (totalShared / totalBaseValue) : 0;
+
+    return {
+      totalShared: Math.round(totalShared * 100) / 100,
+      totalBaseValue: Math.round(totalBaseValue * 100) / 100,
+      expensePercent: Math.round(ratio * 10000) / 100,
+      items: list.map(it => {
+        const buyPrice = Number(it.buyPrice || 0);
+        const specialExpense = Number(it.specialExpense || 0);
+        const profitPercent = Number(it.profitPercent || 0);
+        const allocatedShared = buyPrice * ratio;
+        const landedCost = buyPrice + allocatedShared + specialExpense;
+        const sellPrice = landedCost + (landedCost * (profitPercent / 100));
+        return Object.assign({}, it, {
+          allocatedShared: Math.round(allocatedShared * 100) / 100,
+          landedCost: Math.round(landedCost * 100) / 100,
+          sellPrice: Math.round(sellPrice * 100) / 100
+        });
+      })
+    };
+  };
+})();
