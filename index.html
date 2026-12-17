@@ -12,9 +12,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=113">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=113">
-<link rel="apple-touch-icon" href="/icon.png?v=113">
+<link rel="icon" href="/favicon.ico?v=114">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=114">
+<link rel="apple-touch-icon" href="/icon.png?v=114">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -838,8 +838,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="./splash-aramky.png?v=113"
-        data-next-src="./icon.png?v=113"
+        src="./splash-aramky.png?v=114"
+        data-next-src="./icon.png?v=114"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -946,7 +946,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 flex flex-col items-center justify-center">
           <div class="absolute inset-2 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 55%, transparent 75%); filter: blur(10px);"></div>
           <div class="aramky-splash-d2-wrap relative w-full h-full flex items-center justify-center">
-            <img src="./splash-aramky.png?v=113" data-next-src="./icon.png?v=113" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
+            <img src="./splash-aramky.png?v=114" data-next-src="./icon.png?v=114" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
           </div>
           <span class="relative -mt-3 bg-[#070A12]/95 border border-gold/80 text-gold text-[10px] font-black px-3.5 py-0.5 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
@@ -1056,38 +1056,21 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
   </div>
 </div>
 
-<div id="luxury-karat-picker-modal" style="z-index:1010;" class="fixed inset-0 modal-overlay z-[1010] flex items-center justify-center hidden p-4">
-  <div class="luxury-modal-card p-6 rounded-3xl w-full max-w-md space-y-4 shadow-2xl text-center">
-    <div class="w-16 h-16 rounded-full gold-gradient flex items-center justify-center text-darkbg font-black text-2xl mx-auto shadow-lg">
+<div id="luxury-karat-picker-modal" style="z-index:1010;" onclick="if(event.target===this) closeLuxuryKaratPickerModal()" class="fixed inset-0 modal-overlay z-[1010] flex items-center justify-center hidden p-4">
+  <div class="luxury-modal-card p-5 sm:p-6 rounded-3xl w-full max-w-md space-y-3.5 shadow-2xl text-center max-h-[88vh] flex flex-col">
+    <div class="w-12 h-12 rounded-full gold-gradient flex items-center justify-center text-darkbg font-black text-xl mx-auto shadow-lg shrink-0">
       <i class="fa-solid fa-crown"></i>
     </div>
-    <div>
-      <h3 id="luxury-karat-picker-title" class="text-lg font-black text-gold">اختر عيار الذهب</h3>
-      <p id="luxury-karat-picker-subtitle" class="text-xs text-slate-400 mt-1">ARAMKY Gold OS</p>
+    <div class="shrink-0">
+      <h3 id="luxury-karat-picker-title" class="text-base sm:text-lg font-black text-gold">اختر العيار</h3>
+      <p id="luxury-karat-picker-subtitle" class="text-[11px] text-slate-400 mt-0.5">عيارات رئيسية ثابتة + عيارات مخصصة ذكية</p>
     </div>
-    <div class="space-y-2 text-right text-xs">
-      <button type="button" onclick="selectLuxuryKaratValue('24', 'عيار 24')" class="w-full bg-darkbg/90 border border-gold/40 hover:border-gold p-3.5 rounded-2xl font-bold text-gold flex items-center justify-between transition">
-        <span class="flex items-center gap-2.5"><i class="fa-solid fa-crown text-amber-300 text-sm"></i> عيار 24</span>
-        <span class="text-[10px] bg-gold/15 text-gold px-2.5 py-0.5 rounded-full">24K</span>
-      </button>
-      <button type="button" onclick="selectLuxuryKaratValue('22', 'عيار 22')" class="w-full bg-darkbg/90 border border-slate-700 hover:border-gold p-3.5 rounded-2xl font-bold text-slate-100 flex items-center justify-between transition">
-        <span class="flex items-center gap-2.5"><i class="fa-solid fa-gem text-amber-300 text-sm"></i> عيار 22</span>
-        <span class="text-[10px] bg-slate-800 text-amber-300 px-2.5 py-0.5 rounded-full">22K</span>
-      </button>
-      <button type="button" onclick="selectLuxuryKaratValue('21', 'عيار 21')" class="w-full bg-darkbg/90 border border-gold/50 hover:border-gold p-3.5 rounded-2xl font-bold text-amber-200 flex items-center justify-between transition">
-        <span class="flex items-center gap-2.5"><i class="fa-solid fa-star text-gold text-sm"></i> عيار 21</span>
-        <span class="text-[10px] bg-gold/20 text-gold px-2.5 py-0.5 rounded-full">21K</span>
-      </button>
-      <button type="button" onclick="selectLuxuryKaratValue('18', 'عيار 18')" class="w-full bg-darkbg/90 border border-slate-700 hover:border-gold p-3.5 rounded-2xl font-bold text-slate-100 flex items-center justify-between transition">
-        <span class="flex items-center gap-2.5"><i class="fa-solid fa-sparkles text-amber-300 text-sm"></i> عيار 18</span>
-        <span class="text-[10px] bg-slate-800 text-amber-300 px-2.5 py-0.5 rounded-full">18K</span>
-      </button>
-      <button type="button" onclick="selectLuxuryKaratValue('9', 'عيار 9')" class="w-full bg-darkbg/90 border border-gold/50 hover:border-gold p-3.5 rounded-2xl font-bold text-amber-300 flex items-center justify-between transition">
-        <span class="flex items-center gap-2.5"><i class="fa-solid fa-coins text-gold text-sm"></i> عيار 9</span>
-        <span class="text-[10px] bg-gold/20 text-gold px-2.5 py-0.5 rounded-full">9K</span>
-      </button>
+    <div id="luxury-karat-options-list" class="flex-1 overflow-y-auto grid grid-cols-2 gap-2 text-right text-xs pr-0.5"></div>
+    <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-2.5 flex items-center gap-2 text-xs shrink-0">
+      <input type="number" step="0.5" min="1" max="24" id="custom-karat-input" placeholder="عيار مخصص (مثلاً: 15)" class="flex-1 bg-cardbg border border-slate-700 focus:border-gold rounded-xl px-3 py-2 text-gold font-bold outline-none">
+      <button type="button" onclick="addCustomSystemKarat()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer shadow">+ إضافة عيار</button>
     </div>
-    <button type="button" onclick="closeLuxuryKaratPickerModal()" class="w-full bg-slate-800 text-slate-300 py-3 rounded-2xl text-xs font-bold">إغلاق</button>
+    <button type="button" onclick="closeLuxuryKaratPickerModal()" class="w-full bg-slate-800 text-slate-300 py-2.5 rounded-2xl text-xs font-bold shrink-0 cursor-pointer">إغلاق</button>
   </div>
 </div>
 
@@ -1505,7 +1488,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           </div>
 
           <button type="button" onclick="pushImportItemsToInventory()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer">
-            <i class="fa-solid fa-boxes-packing"></i> اعتماد الكلفة وإضافة جميع القطع للمخزن
+            <i class="fa-solid fa-boxes-packing"></i> اعتماد الكلفة وإضافة جميع القطع للمخزن (بالصور والتفاصيل)
           </button>
         </div>
       </div>
@@ -1755,7 +1738,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-cash-register"></i> الكاشير — ARAMKY</h3>
             <div id="pos-cat-switcher" class="flex flex-wrap items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-[11px]">
               <button type="button" id="btn-pos-cat-gold" onclick="setPosCategoryMode('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow">🥇 ذهب</button>
-              <button type="button" id="btn-pos-cat-jewelry" onclick="setPosCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 ألماس</button>
+              <button type="button" id="btn-pos-cat-jewelry" onclick="setPosCategoryMode('jewelry')" class="text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">💎 ألماس ومجوهرات</button>
+              <button type="button" id="btn-pos-cat-silver" onclick="setPosCategoryMode('silver')" class="text-slate-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🥈 فضة 925</button>
               <button type="button" id="btn-pos-cat-rosary" onclick="setPosCategoryMode('rosary_gem')" class="text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">📿 سبح وأحجار</button>
               <button type="button" id="btn-pos-cat-watch" onclick="setPosCategoryMode('luxury_watch')" class="text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer">⌚ ساعات</button>
               <input type="hidden" id="pos-category-mode" value="gold">
@@ -1993,6 +1977,31 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <div class="flex justify-between items-center bg-gold/10 p-4 rounded-2xl border border-gold/30">
             <div><span class="block text-xs text-slate-300">إجمالي الفاتورة:</span><span id="cart-total-alt" class="text-xs text-emerald-400 font-bold">0 ورقة</span></div>
             <span id="cart-total-price" class="text-2xl font-black text-gold">0 د.ع</span>
+          </div>
+
+          <div id="pos-live-invoice-preview" class="bg-gradient-to-br from-[#070A12] via-[#0B132B] to-[#070A12] border border-[#D4AF37]/45 rounded-3xl p-4 sm:p-5 space-y-3 shadow-2xl text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl gold-gradient text-darkbg flex items-center justify-center font-black shadow"><i class="fa-solid fa-file-invoice"></i></span>
+                <div>
+                  <span class="font-black text-[#D4AF37] text-sm block">معاينة الفاتورة المباشرة (أمام الصايغ والزبون)</span>
+                  <span id="live-inv-store-sub" class="text-[10px] text-slate-400">ARAMKY Gold OS • فاتورة معتمدة</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 font-mono text-[11px]">
+                <span id="live-inv-code" class="bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] px-2.5 py-1 rounded-lg font-black">INV-001</span>
+                <span id="live-inv-status-pill" class="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg font-bold">مصفّرة / جاهزة</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-darkbg/90 p-2.5 rounded-2xl border border-slate-800">
+              <div><span class="text-[10px] text-slate-400 block">الزبون:</span><strong id="live-inv-cust" class="text-white truncate block">--</strong></div>
+              <div><span class="text-[10px] text-slate-400 block">عدد القطع:</span><strong id="live-inv-count" class="text-amber-300 font-mono block">0 قطعة</strong></div>
+              <div><span class="text-[10px] text-slate-400 block">إجمالي الوزن:</span><strong id="live-inv-weight" class="text-cyan-300 font-mono block">0.00 غ</strong></div>
+              <div><span class="text-[10px] text-slate-400 block">المستحق للدفع:</span><strong id="live-inv-total" class="text-emerald-400 font-black font-mono block">0 د.ع</strong></div>
+            </div>
+            <div id="live-inv-items-body" class="bg-darkbg/75 border border-slate-800/90 rounded-2xl p-2.5 max-h-36 overflow-y-auto space-y-1.5 text-[11px]">
+              <div class="text-center text-slate-500 py-2">الفاتورة مصفّرة حالياً — أضف قطعاً لتظهر تفاصيلها هنا مباشرة</div>
+            </div>
           </div>
 
           <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2269,7 +2278,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           </div>
           <div class="flex flex-wrap items-center gap-1 bg-darkbg border border-sky-400/35 p-1 rounded-xl text-xs">
             <button type="button" id="btn-inv-quick-gold" onclick="setInvQuickCategory('gold')" class="bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow">🥇 ذهب</button>
-            <button type="button" id="btn-inv-quick-jewelry" onclick="setInvQuickCategory('gold_diamond')" class="text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💎 ألماس</button>
+            <button type="button" id="btn-inv-quick-jewelry" onclick="setInvQuickCategory('gold_diamond')" class="text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💎 ألماس ومجوهرات</button>
+            <button type="button" id="btn-inv-quick-silver" onclick="setInvQuickCategory('silver')" class="text-slate-200 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">🥈 فضة 925</button>
             <button type="button" id="btn-inv-quick-rosary" onclick="setInvQuickCategory('rosary_gem')" class="text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📿 سبح وأحجار</button>
             <button type="button" id="btn-inv-quick-watch" onclick="setInvQuickCategory('luxury_watch')" class="text-emerald-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">⌚ ساعات</button>
           </div>
@@ -2303,6 +2313,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
                 <option value="gold_diamond">ذهب مع ألماس</option>
                 <option value="diamond">ألماس حر / سوليتير</option>
                 <option value="luxury_jewelry">مجوهرات فاخرة</option>
+                <option value="silver">🥈 فضة 925 / فضة خام</option>
                 <option value="rosary_gem">سبح وأحجار كريمة</option>
                 <option value="luxury_watch">ساعات فاخرة</option>
               </select>
@@ -3332,11 +3343,11 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
   </div>
 </div>
 
-<script src="/aramky-core.js?v=113"></script>
-<script src="/aramky-i18n.js?v=113"></script>
-<script src="/aramky-studio.js?v=113"
+<script src="/aramky-core.js?v=114"></script>
+<script src="/aramky-i18n.js?v=114"></script>
+<script src="/aramky-studio.js?v=114"
 ></script>
-<script src="/app.js?v=113"></script>
+<script src="/app.js?v=114"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -3391,6 +3402,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 الذهب</button>
       <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">💎 الألماس</button>
       <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">✨ مجوهرات فاخرة</button>
+      <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="bg-darkbg text-slate-200 border border-slate-500/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥈 الفضة</button>
       <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="bg-darkbg text-amber-300 border border-amber-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
       <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="bg-darkbg text-emerald-300 border border-emerald-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">⌚ الساعات الفاخرة</button>
     </div>

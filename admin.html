@@ -667,7 +667,7 @@ img{max-width:100%;height:auto}
 
   </div>
 
-  <script src="/aramky-core.js?v=113"></script>
+  <script src="/aramky-core.js?v=114"></script>
   <script src="/aramky-i18n.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
@@ -1927,7 +1927,7 @@ function renderSubscribersTable() {
       let appBtnsCount = 0;
       let appMissingIds = [];
       try {
-        const resp = await fetch('./index.html?v=113', { cache: 'no-store' });
+        const resp = await fetch('./index.html?v=114', { cache: 'no-store' });
         if (resp.ok) {
           const txt = await resp.text();
           const doc = new DOMParser().parseFromString(txt, 'text/html');
