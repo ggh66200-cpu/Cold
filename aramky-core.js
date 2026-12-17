@@ -549,7 +549,7 @@
   }
 
   function getSupportedKaratsList() {
-    return ['24', '22', '21', '18', '9'];
+    return ['24', '22', '21', '18', '12', '11', '10', '9', '8', '7', '6'];
   }
 
   function normalizeGoldCondition(cond) {
