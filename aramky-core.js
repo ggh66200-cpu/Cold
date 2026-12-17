@@ -415,8 +415,90 @@
 
   function normalizePlanType(plan) {
     const p = String(plan || '').trim().toLowerCase();
-    if (['studio', 'aidel', 'trader', 'quality', 'trader_elite', 'pro', 'mark'].includes(p)) return p;
+    if (['studio', 'aidel', 'trader', 'jewelry', 'quality', 'trader_elite', 'pro', 'mark'].includes(p)) return p;
     return 'mark';
+  }
+
+  const ALL_PLAN_IDS = ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'];
+
+  function normalizeAllowedPlans(rawPlans, activePlan, canSwitch) {
+    const active = normalizePlanType(activePlan);
+    let list = [];
+    if (Array.isArray(rawPlans)) {
+      list = rawPlans.map(normalizePlanType);
+    } else if (typeof rawPlans === 'string' && rawPlans.trim()) {
+      list = rawPlans.split(',').map(normalizePlanType);
+    }
+    if (!list.length && canSwitch) {
+      list = ALL_PLAN_IDS.slice();
+    }
+    if (!list.includes(active)) {
+      list.unshift(active);
+    }
+    return Array.from(new Set(list));
+  }
+
+  function calculateImportLandedCost(shipment) {
+    const s = shipment && typeof shipment === 'object' ? shipment : {};
+    const transferFee = Math.max(0, Number(s.transferFee) || 0);
+    const shippingFee = Math.max(0, Number(s.shippingFee) || 0);
+    const customsFee = Math.max(0, Number(s.customsFee) || 0);
+    const sharedTotal = transferFee + shippingFee + customsFee;
+    const rawItems = Array.isArray(s.items) ? s.items : [];
+
+    let totalBaseValue = 0;
+    const prepared = rawItems.map((it, idx) => {
+      const qty = Math.max(1, Number(it.qty) || 1);
+      const unitBuy = Math.max(0, Number(it.unitBuy) || 0);
+      const itemExtra = Math.max(0, Number(it.itemExtra) || 0);
+      const profitPct = Math.max(0, Number(it.profitPct) || 0);
+      const lineBase = unitBuy * qty;
+      totalBaseValue += lineBase;
+      return {
+        idx,
+        name: String(it.name || '').trim() || `قطعة مستوردة #${idx + 1}`,
+        category: String(it.category || 'luxury_jewelry').trim(),
+        specs: String(it.specs || '').trim(),
+        qty,
+        unitBuy,
+        itemExtra,
+        profitPct,
+        lineBase
+      };
+    });
+
+    const items = prepared.map((row) => {
+      const weightRatio = totalBaseValue > 0
+        ? (row.lineBase / totalBaseValue)
+        : (prepared.length > 0 ? (1 / prepared.length) : 0);
+      const allocatedShared = sharedTotal * weightRatio;
+      const lineLandedTotal = row.lineBase + allocatedShared + row.itemExtra;
+      const unitLandedCost = row.qty > 0 ? (lineLandedTotal / row.qty) : lineLandedTotal;
+      const unitSuggestedSell = unitLandedCost * (1 + (row.profitPct / 100));
+      const lineSuggestedTotal = unitSuggestedSell * row.qty;
+      const expectedProfit = lineSuggestedTotal - lineLandedTotal;
+      return Object.assign({}, row, {
+        allocatedShared: Number(allocatedShared.toFixed(2)),
+        lineLandedTotal: Number(lineLandedTotal.toFixed(2)),
+        unitLandedCost: Number(unitLandedCost.toFixed(2)),
+        unitSuggestedSell: Number(unitSuggestedSell.toFixed(2)),
+        lineSuggestedTotal: Number(lineSuggestedTotal.toFixed(2)),
+        expectedProfit: Number(expectedProfit.toFixed(2))
+      });
+    });
+
+    const grandLandedTotal = items.reduce((acc, r) => acc + r.lineLandedTotal, 0);
+    const grandSuggestedTotal = items.reduce((acc, r) => acc + r.lineSuggestedTotal, 0);
+    const grandProfitTotal = items.reduce((acc, r) => acc + r.expectedProfit, 0);
+
+    return {
+      sharedTotal: Number(sharedTotal.toFixed(2)),
+      totalBaseValue: Number(totalBaseValue.toFixed(2)),
+      grandLandedTotal: Number(grandLandedTotal.toFixed(2)),
+      grandSuggestedTotal: Number(grandSuggestedTotal.toFixed(2)),
+      grandProfitTotal: Number(grandProfitTotal.toFixed(2)),
+      items
+    };
   }
 
   function extractPhone(obj) {
@@ -895,6 +977,7 @@
         whatsapp_number: extractWhatsappNumber(t),
         active_plan: t.active_plan || t.activePlan || 'mark',
         can_switch: Boolean(t.can_switch !== undefined ? t.can_switch : t.canSwitch),
+        allowed_plans: normalizeAllowedPlans(t.allowed_plans || t.allowedPlans, t.active_plan || t.plan, Boolean(t.can_switch !== undefined ? t.can_switch : t.canSwitch)),
         pass: t.password || t.pass || '',
         planType: t.planType || 'monthly',
         expiresAt: t.expiresAt || '',
@@ -915,6 +998,7 @@
       whatsapp_number: extractWhatsappNumber(s),
       active_plan: normalizePlanType(s.active_plan || s.activePlan),
       can_switch: Boolean(s.can_switch !== undefined ? s.can_switch : s.canSwitch),
+      allowed_plans: normalizeAllowedPlans(s.allowed_plans || s.allowedPlans, s.active_plan || s.plan, Boolean(s.can_switch !== undefined ? s.can_switch : s.canSwitch)),
       password: s.pass || '',
       planType: s.planType || 'monthly',
       expiresAt: s.expiresAt || '',
@@ -1589,6 +1673,7 @@
       pass: subPass,
       active_plan: activePlan,
       can_switch: canSwitch,
+      allowed_plans: normalizeAllowedPlans(subscriber.allowed_plans || subscriber.allowedPlans || (existingTenant && existingTenant.allowed_plans), normalizedPlan, canSwitch),
       disabled: Boolean(subscriber.disabled),
       status: isActive ? 'نشط' : 'متوقف',
       planType: subscriber.planType || 'monthly',
@@ -2009,6 +2094,9 @@
     getHideMastercardFlag,
     setHideMastercardFlag,
     normalizePlanType,
+    ALL_PLAN_IDS,
+    normalizeAllowedPlans,
+    calculateImportLandedCost,
     extractPhone,
     extractWhatsappNumber,
     isMasterCode,
@@ -2079,60 +2167,3 @@
     queueOrSyncTenant
   };
 })(window);
-
-
-/* === ARAMKY v113 PATCH: 8 Plans, Import Cost Calculator === */
-(function() {
-  window.ARAMKY_PLANS_V113 = [
-    { id: 'mark',    name: 'Mark',                          type: 'gold',    label: 'صايغ ذهب' },
-    { id: 'aidel',   name: 'ايدل (Aidel)',                  type: 'gold',    label: 'صايغ ذهب' },
-    { id: 'trader',  name: 'التاجر (جملة)',                 type: 'gold',    label: 'صايغ ذهب' },
-    { id: 'elite',   name: 'تاجر نخبة',                     type: 'both',    label: 'ذهب ومجوهرات' },
-    { id: 'jewelry', name: 'باقة المجوهرات',                type: 'jewelry', label: 'معرض مجوهرات وألماس' },
-    { id: 'quality', name: 'باقة كواليتي للذهب والمجوهرات', type: 'both',    label: 'ذهب ومجوهرات' },
-    { id: 'pro',     name: 'ARAMKY PRO',                    type: 'both',    label: 'ذهب ومجوهرات' },
-    { id: 'studio',  name: 'Studio 3D',                     type: 'both',    label: 'معرض مجوهرات وألماس' }
-  ];
-
-  const _origNorm = window.normalizePlanType || (window.CORE && window.CORE.normalizePlanType);
-  window.normalizePlanTypeV113 = function(plan) {
-    const p = String(plan || '').toLowerCase().trim();
-    if (p === 'jewelry' || p.includes('مجوهرات فقط') || p === 'باقة المجوهرات') return 'jewelry';
-    if (p.includes('quality') || p.includes('كوالتي') || p.includes('كواليتي')) return 'quality';
-    if (p.includes('elite') || p.includes('نخبة')) return 'elite';
-    if (p.includes('trader') || p.includes('تاجر')) return 'trader';
-    if (p.includes('aidel') || p.includes('ايدل')) return 'aidel';
-    if (p.includes('studio') || p.includes('3d')) return 'studio';
-    if (p.includes('pro')) return 'pro';
-    return _origNorm ? _origNorm(plan) : 'mark';
-  };
-
-  window.calculateImportLandedCost = function(sharedExpenses, items) {
-    const transfer = Number((sharedExpenses && sharedExpenses.transfer) || 0);
-    const shipping = Number((sharedExpenses && sharedExpenses.shipping) || 0);
-    const customs  = Number((sharedExpenses && sharedExpenses.customs)  || 0);
-    const totalShared = transfer + shipping + customs;
-    const list = Array.isArray(items) ? items : [];
-    const totalBaseValue = list.reduce((s, it) => s + Number(it.buyPrice || 0), 0);
-    const ratio = totalBaseValue > 0 ? (totalShared / totalBaseValue) : 0;
-
-    return {
-      totalShared: Math.round(totalShared * 100) / 100,
-      totalBaseValue: Math.round(totalBaseValue * 100) / 100,
-      expensePercent: Math.round(ratio * 10000) / 100,
-      items: list.map(it => {
-        const buyPrice = Number(it.buyPrice || 0);
-        const specialExpense = Number(it.specialExpense || 0);
-        const profitPercent = Number(it.profitPercent || 0);
-        const allocatedShared = buyPrice * ratio;
-        const landedCost = buyPrice + allocatedShared + specialExpense;
-        const sellPrice = landedCost + (landedCost * (profitPercent / 100));
-        return Object.assign({}, it, {
-          allocatedShared: Math.round(allocatedShared * 100) / 100,
-          landedCost: Math.round(landedCost * 100) / 100,
-          sellPrice: Math.round(sellPrice * 100) / 100
-        });
-      })
-    };
-  };
-})();
