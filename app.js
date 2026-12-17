@@ -2939,10 +2939,45 @@ function populateStoreSettingsForm() {
   if (document.getElementById('backup-tg-chat')) document.getElementById('backup-tg-chat').value = tenantDb.security?.tgChatId || '';
   const chkMk = document.getElementById('store-show-making-details');
   if (chkMk) chkMk.checked = Boolean(s.showMakingDetails);
-  const invModeSel = document.getElementById('store-invoice-mode');
-  if (invModeSel) invModeSel.value = s.invoiceMode || 'print';
-  if (typeof setPosInvoiceOutputMode === 'function') setPosInvoiceOutputMode(s.invoiceMode || 'print');
+  if (typeof selectStoreInvoiceModeCard === 'function') {
+    selectStoreInvoiceModeCard(s.invoiceMode || 'print', true);
+  }
 }
+
+function selectStoreInvoiceModeCard(mode, silent) {
+  const clean = ['print', 'manual', 'whatsapp'].includes(mode) ? mode : 'print';
+  const hid = document.getElementById('store-invoice-mode');
+  if (hid) hid.value = clean;
+  const cards = {
+    print: ['btn-store-inv-print', 'bg-gradient-to-b from-amber-500/25 to-darkbg border-2 border-gold rounded-2xl p-3 text-right space-y-1 cursor-pointer shadow-lg transition', 'bg-darkbg border border-slate-700 hover:border-gold/60 rounded-2xl p-3 text-right space-y-1 cursor-pointer transition'],
+    manual: ['btn-store-inv-manual', 'bg-gradient-to-b from-amber-500/25 to-darkbg border-2 border-gold rounded-2xl p-3 text-right space-y-1 cursor-pointer shadow-lg transition', 'bg-darkbg border border-slate-700 hover:border-gold/60 rounded-2xl p-3 text-right space-y-1 cursor-pointer transition'],
+    whatsapp: ['btn-store-inv-whatsapp', 'bg-gradient-to-b from-emerald-500/25 to-darkbg border-2 border-emerald-400 rounded-2xl p-3 text-right space-y-1 cursor-pointer shadow-lg transition', 'bg-darkbg border border-slate-700 hover:border-emerald-400/60 rounded-2xl p-3 text-right space-y-1 cursor-pointer transition']
+  };
+  Object.entries(cards).forEach(([k, [id, act, inact]]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = k === clean ? act : inact;
+  });
+  const s = tenantDb?.storeSettings || {};
+  const logoEl = document.getElementById('ss-inv-prev-logo');
+  const nameEl = document.getElementById('ss-inv-prev-name');
+  const metaEl = document.getElementById('ss-inv-prev-meta');
+  const badgeEl = document.getElementById('ss-inv-prev-badge');
+  const polEl = document.getElementById('ss-inv-prev-policy');
+  if (logoEl) logoEl.src = s.logo || './icon.png';
+  if (nameEl) nameEl.textContent = document.getElementById('store-name')?.value || s.name || 'ARAMKY';
+  if (metaEl) metaEl.textContent = `${document.getElementById('store-address')?.value || s.address || 'بغداد'} • ${document.getElementById('store-phone')?.value || s.phone || '--'}`;
+  if (badgeEl) {
+    badgeEl.textContent = clean === 'whatsapp' ? '💬 فاتورة واتساب معتمدة' : (clean === 'manual' ? '✍️ فاتورة رقمية محفوظة' : '🖨️ فاتورة معتمدة (A5 / 80mm)');
+  }
+  if (polEl) {
+    const polText = document.getElementById('store-diamond-policy')?.value || s.diamondPolicy || 'شروط الضمان والأصالة المعتمدة للمحل تظهر أسفل كل فاتورة';
+    polEl.textContent = polText;
+  }
+  if (!silent && typeof setPosInvoiceOutputMode === 'function') {
+    setPosInvoiceOutputMode(clean);
+  }
+}
+window.selectStoreInvoiceModeCard = selectStoreInvoiceModeCard;
 
 function handleStoreLogoUpload(ev) {
   const file = ev.target?.files?.[0];
@@ -5727,43 +5762,49 @@ function computeItemUsdAndDelta(item, unitPricing) {
 }
 window.computeItemUsdAndDelta = computeItemUsdAndDelta;
 
-const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v1';
+const ARAMKY_FIXED_SCALE_KEY = 'aramky_device_template_v2';
 
-function applyFixedScaleMode(enabled) {
-  const isFixed = !!enabled;
+function applyFixedScaleMode(isMobileTemplate) {
+  const isMobile = !!isMobileTemplate;
   const vp = document.querySelector('meta[name="viewport"]');
   const lbl = document.getElementById('fixed-scale-label');
   const btn = document.getElementById('btn-fixed-scale-mode');
   if (vp) {
-    if (isFixed) {
-      const sw = Math.max(320, (window.screen && window.screen.width) || 390);
-      const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
-    } else {
-      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
-    }
+    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
   }
-  if (lbl) lbl.textContent = isFixed ? 'قالب الهاتف' : 'قالب ثابت';
+  document.body.classList.toggle('aramky-mobile-template', isMobile);
+  if (lbl) lbl.textContent = isMobile ? '📱 قالب الهاتف (نشط)' : '📱 قالب الهاتف';
   if (btn) {
-    btn.className = isFixed
+    btn.className = isMobile
       ? 'gold-gradient text-darkbg text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
       : 'bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer';
   }
 }
 
 function toggleFixedScaleMode() {
-  let cur = false;
-  try { cur = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
-  const next = !cur;
-  try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, next ? '1' : '0'); } catch (_) {}
-  applyFixedScaleMode(next);
-  showToast(next ? 'تم تفعيل القالب الثابت المتناسق 📐' : 'تم التبديل لقالب الهاتف المريح 📱', 'success');
+  const nextMobile = !document.body.classList.contains('aramky-mobile-template');
+  try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, nextMobile ? 'mobile' : 'desktop'); } catch (_) {}
+  applyFixedScaleMode(nextMobile);
+  if (nextMobile) {
+    applyAramkyWindowsMode(false);
+    try { localStorage.setItem(ARAMKY_WINDOWS_MODE_KEY, '0'); } catch (_) {}
+    showToast('تم تفعيل قالب الهاتف الذكي المريح 📱', 'success');
+  } else {
+    showToast('تم التبديل للعرض القياسي 🖥️', 'info');
+  }
 }
 
 (function initFixedScaleMode() {
-  let saved = false;
-  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
-  if (saved) applyFixedScaleMode(true);
+  let saved = null;
+  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY); } catch (_) {}
+  const autoPhone = window.innerWidth < 768;
+  const useMobile = saved ? saved === 'mobile' : autoPhone;
+  const run = () => {
+    applyFixedScaleMode(useMobile);
+    if (useMobile) applyAramkyWindowsMode(false);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
 })();
 
 window.toggleFixedScaleMode = toggleFixedScaleMode;
