@@ -5762,49 +5762,44 @@ function computeItemUsdAndDelta(item, unitPricing) {
 }
 window.computeItemUsdAndDelta = computeItemUsdAndDelta;
 
-const ARAMKY_FIXED_SCALE_KEY = 'aramky_device_template_v2';
+const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v1';
 
-function applyFixedScaleMode(isMobileTemplate) {
-  const isMobile = !!isMobileTemplate;
+function applyFixedScaleMode(enabled) {
+  const isFixed = !!enabled;
   const vp = document.querySelector('meta[name="viewport"]');
   const lbl = document.getElementById('fixed-scale-label');
   const btn = document.getElementById('btn-fixed-scale-mode');
+  document.body.classList.remove('aramky-mobile-template');
   if (vp) {
-    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    if (isFixed) {
+      const sw = Math.max(320, (window.screen && window.screen.width) || 390);
+      const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
+      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
+    } else {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    }
   }
-  document.body.classList.toggle('aramky-mobile-template', isMobile);
-  if (lbl) lbl.textContent = isMobile ? '📱 قالب الهاتف (نشط)' : '📱 قالب الهاتف';
+  if (lbl) lbl.textContent = isFixed ? 'قالب الهاتف' : 'قالب ثابت';
   if (btn) {
-    btn.className = isMobile
+    btn.className = isFixed
       ? 'gold-gradient text-darkbg text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
       : 'bg-slate-800 border border-gold/40 text-gold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold shadow cursor-pointer';
   }
 }
 
 function toggleFixedScaleMode() {
-  const nextMobile = !document.body.classList.contains('aramky-mobile-template');
-  try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, nextMobile ? 'mobile' : 'desktop'); } catch (_) {}
-  applyFixedScaleMode(nextMobile);
-  if (nextMobile) {
-    applyAramkyWindowsMode(false);
-    try { localStorage.setItem(ARAMKY_WINDOWS_MODE_KEY, '0'); } catch (_) {}
-    showToast('تم تفعيل قالب الهاتف الذكي المريح 📱', 'success');
-  } else {
-    showToast('تم التبديل للعرض القياسي 🖥️', 'info');
-  }
+  let cur = false;
+  try { cur = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+  const next = !cur;
+  try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, next ? '1' : '0'); } catch (_) {}
+  applyFixedScaleMode(next);
+  showToast(next ? 'تم تفعيل القالب الثابت المتناسق 📐' : 'تم التبديل لقالب الهاتف المريح 📱', 'success');
 }
 
 (function initFixedScaleMode() {
-  let saved = null;
-  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY); } catch (_) {}
-  const autoPhone = window.innerWidth < 768;
-  const useMobile = saved ? saved === 'mobile' : autoPhone;
-  const run = () => {
-    applyFixedScaleMode(useMobile);
-    if (useMobile) applyAramkyWindowsMode(false);
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-  else run();
+  let saved = false;
+  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+  if (saved) applyFixedScaleMode(true);
 })();
 
 window.toggleFixedScaleMode = toggleFixedScaleMode;
@@ -7288,11 +7283,42 @@ const IMPORT_LUXURY_CATEGORIES = [
   { id: 'luxury_watch', label: '⌚ ساعات' }
 ];
 
+function createEmptyImportCalcRow() {
+  return {
+    name: '',
+    category: 'luxury_jewelry',
+    specs: '',
+    barcode: '',
+    condition: 'new',
+    image: '',
+    qty: 1,
+    unitBuy: 0,
+    itemExtra: 0,
+    profitPct: 25,
+    manualFinalPrice: '',
+    diamondCarat: '',
+    diamondClarity: '',
+    diamondCert: '',
+    silverPurity: '925 إيطالي',
+    silverWeight: '',
+    silverOrigin: '',
+    silverStyle: '',
+    rosaryStone: '',
+    rosaryBeads: '',
+    rosarySize: '',
+    rosaryCap: '',
+    watchBrand: '',
+    watchSerial: '',
+    watchCondition: '',
+    watchMovement: '',
+    goldWeight: '',
+    goldKarat: '21'
+  };
+}
+
 function initImportCalcIfEmpty() {
   if (!__importCalcRows.length) {
-    __importCalcRows = [
-      { name: '', category: 'luxury_jewelry', specs: '', barcode: '', condition: 'new', image: '', qty: 1, unitBuy: 0, itemExtra: 0, silverWeight: 0, goldWeight: 0, goldKarat: '21', profitPct: 25, manualFinalPrice: '' }
-    ];
+    __importCalcRows = [createEmptyImportCalcRow()];
     renderImportCalcRows();
   }
 }
@@ -7324,13 +7350,13 @@ function setImportCalcCurrency(curr) {
 }
 
 function addImportCalcRow() {
-  __importCalcRows.push({ name: '', category: 'luxury_jewelry', specs: '', barcode: '', condition: 'new', image: '', qty: 1, unitBuy: 0, itemExtra: 0, silverWeight: 0, goldWeight: 0, goldKarat: '21', profitPct: 25, manualFinalPrice: '' });
+  __importCalcRows.push(createEmptyImportCalcRow());
   renderImportCalcRows();
 }
 
 function removeImportCalcRow(idx) {
   if (__importCalcRows.length <= 1) {
-    __importCalcRows = [{ name: '', category: 'luxury_jewelry', specs: '', barcode: '', condition: 'new', image: '', qty: 1, unitBuy: 0, itemExtra: 0, silverWeight: 0, goldWeight: 0, goldKarat: '21', profitPct: 25, manualFinalPrice: '' }];
+    __importCalcRows = [createEmptyImportCalcRow()];
   } else {
     __importCalcRows.splice(idx, 1);
   }
@@ -7341,7 +7367,7 @@ function resetImportCalcRows() {
   if (document.getElementById('imp-fee-transfer')) document.getElementById('imp-fee-transfer').value = '';
   if (document.getElementById('imp-fee-shipping')) document.getElementById('imp-fee-shipping').value = '';
   if (document.getElementById('imp-fee-customs')) document.getElementById('imp-fee-customs').value = '';
-  __importCalcRows = [{ name: '', category: 'luxury_jewelry', specs: '', barcode: '', condition: 'new', image: '', qty: 1, unitBuy: 0, itemExtra: 0, silverWeight: 0, goldWeight: 0, goldKarat: '21', profitPct: 25, manualFinalPrice: '' }];
+  __importCalcRows = [createEmptyImportCalcRow()];
   renderImportCalcRows();
 }
 
@@ -7362,7 +7388,7 @@ function updateImportCalcField(idx, field, val) {
   if (field === 'manualFinalPrice') {
     const raw = String(val ?? '').trim();
     __importCalcRows[idx].manualFinalPrice = raw === '' ? '' : Math.max(0, Number(raw) || 0);
-  } else if (['qty', 'unitBuy', 'itemExtra', 'silverWeight', 'goldWeight', 'profitPct'].includes(field)) {
+  } else if (['qty', 'unitBuy', 'itemExtra', 'profitPct'].includes(field)) {
     __importCalcRows[idx][field] = Math.max(0, Number(val) || 0);
     if (field === 'profitPct') __importCalcRows[idx].manualFinalPrice = '';
   } else {
@@ -7388,31 +7414,76 @@ function renderImportCalcRows() {
     const isNew = (r.condition || 'new') !== 'used';
     const isSilver = r.category === 'silver';
     const isGoldDiamond = r.category === 'gold_diamond' && allowGoldDiamond;
+    const isDiamondOrJwl = ['diamond', 'luxury_jewelry'].includes(r.category);
+    const isRosary = r.category === 'rosary_gem';
+    const isWatch = r.category === 'luxury_watch';
 
     const customDutyLabel = isSilver
       ? 'كمرك الفضة الخاص (للقطعة):'
       : (isGoldDiamond ? 'كمرك الأحجار والصياغة:' : 'كمرك / فحص خاص بالقطعة:');
 
-    const extraSpecialtyRow = isSilver
-      ? `<div class="bg-slate-900/90 border border-slate-600/50 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-200 font-bold"><i class="fa-solid fa-coins text-slate-300"></i> تفاصيل الفضة 925 (كمرك ووزن مستقل عن الذهب):</span>
-          <div class="flex items-center gap-2">
-            <label class="text-slate-400">وزن الفضة (غ):</label>
-            <input type="number" step="0.1" value="${r.silverWeight || ''}" oninput="updateImportCalcField(${i}, 'silverWeight', this.value)" placeholder="0.0" class="w-24 bg-cardbg border border-slate-600 rounded-lg px-2 py-1 text-white font-mono font-bold outline-none">
+    let specialtyFieldsHtml = '';
+    if (isDiamondOrJwl) {
+      specialtyFieldsHtml = `
+        <div class="bg-sky-950/25 border border-sky-400/35 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-sky-300 font-black block"><i class="fa-solid fa-gem"></i> تفاصيل الألماس والمجوهرات (تُحفظ بالمخزن):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="number" step="0.01" value="${escapeHtml(r.diamondCarat || '')}" oninput="updateImportCalcField(${i}, 'diamondCarat', this.value)" placeholder="وزن الألماس (قيراط مثلاً 0.85)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.diamondClarity || '')}" oninput="updateImportCalcField(${i}, 'diamondClarity', this.value)" placeholder="النقاوة واللون (مثلاً VVS1 / D-F)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.diamondCert || '')}" oninput="updateImportCalcField(${i}, 'diamondCert', this.value)" placeholder="رقم الشهادة (GIA / IGI)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
           </div>
-        </div>`
-      : (isGoldDiamond
-        ? `<div class="bg-amber-950/30 border border-gold/40 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span class="text-amber-200 font-bold"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (متاح لباقات الذهب والمجوهرات المشتركة):</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="text-slate-300">وزن الذهب (غ):</label>
-              <input type="number" step="0.01" value="${r.goldWeight || ''}" oninput="updateImportCalcField(${i}, 'goldWeight', this.value)" placeholder="0.00" class="w-20 bg-cardbg border border-gold/40 rounded-lg px-2 py-1 text-gold font-mono font-bold outline-none">
-              <select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-lg px-2 py-1 text-gold font-bold outline-none">
-                ${['24','22','21','18','12','11','10','9','8','7','6'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
-              </select>
-            </div>
-          </div>`
-        : '');
+        </div>`;
+    } else if (isSilver) {
+      specialtyFieldsHtml = `
+        <div class="bg-slate-900/90 border border-slate-500/45 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-slate-200 font-black block"><i class="fa-solid fa-coins"></i> تفاصيل الفضة 925 وكمركها المستقل (تُحفظ بالمخزن):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <select onchange="updateImportCalcField(${i}, 'silverPurity', this.value)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white font-bold outline-none">
+              <option value="925 إيطالي" ${(r.silverPurity || '925 إيطالي') === '925 إيطالي' ? 'selected' : ''}>🥈 عيار 925 إيطالي</option>
+              <option value="999 خام" ${r.silverPurity === '999 خام' ? 'selected' : ''}>🥈 عيار 999 خام</option>
+              <option value="800 فضة" ${r.silverPurity === '800 فضة' ? 'selected' : ''}>🥈 عيار 800 فضة</option>
+            </select>
+            <input type="number" step="0.01" value="${escapeHtml(r.silverWeight || '')}" oninput="updateImportCalcField(${i}, 'silverWeight', this.value)" placeholder="وزن الفضة (غرام)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.silverOrigin || '')}" oninput="updateImportCalcField(${i}, 'silverOrigin', this.value)" placeholder="المنشأ / الدمغة (إيطالي، تركي...)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.silverStyle || '')}" oninput="updateImportCalcField(${i}, 'silverStyle', this.value)" placeholder="نوع القطعة (محبس، سلسلة، سوار)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
+          </div>
+        </div>`;
+    } else if (isRosary) {
+      specialtyFieldsHtml = `
+        <div class="bg-amber-950/25 border border-amber-500/35 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-amber-300 font-black block"><i class="fa-solid fa-spa"></i> تفاصيل السبحة / الحجر الكريم (تُحفظ بالمخزن):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input type="text" value="${escapeHtml(r.rosaryStone || '')}" oninput="updateImportCalcField(${i}, 'rosaryStone', this.value)" placeholder="نوع الحجر (كهرب، عقيق، فيروز)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="number" value="${escapeHtml(r.rosaryBeads || '')}" oninput="updateImportCalcField(${i}, 'rosaryBeads', this.value)" placeholder="عدد الخرزات (33 / 45 / 99)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.rosarySize || '')}" oninput="updateImportCalcField(${i}, 'rosarySize', this.value)" placeholder="مقاس الخرزة (مثلاً 10mm)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.rosaryCap || '')}" oninput="updateImportCalcField(${i}, 'rosaryCap', this.value)" placeholder="الطربوش / الصياغة (فضة 925 / ذهب)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
+          </div>
+        </div>`;
+    } else if (isWatch) {
+      specialtyFieldsHtml = `
+        <div class="bg-emerald-950/25 border border-emerald-500/35 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-emerald-300 font-black block"><i class="fa-solid fa-clock"></i> تفاصيل الساعة الفاخرة (تُحفظ بالمخزن):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input type="text" value="${escapeHtml(r.watchBrand || '')}" oninput="updateImportCalcField(${i}, 'watchBrand', this.value)" placeholder="الماركة والموديل (Rolex Datejust)" class="bg-cardbg border border-emerald-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.watchSerial || '')}" oninput="updateImportCalcField(${i}, 'watchSerial', this.value)" placeholder="الرقم التسلسلي (Serial No.)" class="bg-cardbg border border-emerald-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.watchCondition || '')}" oninput="updateImportCalcField(${i}, 'watchCondition', this.value)" placeholder="الحالة (جديد/مستخدم + العلبة)" class="bg-cardbg border border-emerald-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.watchMovement || '')}" oninput="updateImportCalcField(${i}, 'watchMovement', this.value)" placeholder="الحركة (أوتوماتيك / كوارتز)" class="bg-cardbg border border-emerald-500/35 rounded-xl p-2 text-xs text-white outline-none">
+          </div>
+        </div>`;
+    } else if (isGoldDiamond) {
+      specialtyFieldsHtml = `
+        <div class="bg-amber-950/30 border border-gold/45 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (متاح لباقات الذهب والمجوهرات المشتركة):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input type="number" step="0.01" value="${escapeHtml(r.goldWeight || '')}" oninput="updateImportCalcField(${i}, 'goldWeight', this.value)" placeholder="وزن الذهب (غ)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
+            <select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
+              ${['24','22','21','18','12','11','10','9','8','7','6'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
+            </select>
+            <input type="number" step="0.01" value="${escapeHtml(r.diamondCarat || '')}" oninput="updateImportCalcField(${i}, 'diamondCarat', this.value)" placeholder="وزن الألماس (قيراط)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.diamondCert || '')}" oninput="updateImportCalcField(${i}, 'diamondCert', this.value)" placeholder="النقاوة / الشهادة (GIA)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+          </div>
+        </div>`;
+    }
 
     return `
     <div class="bg-[#080d1a] border border-[#D4AF37]/40 rounded-2xl p-3.5 sm:p-4 space-y-3 text-xs shadow-lg">
@@ -7429,7 +7500,7 @@ function renderImportCalcRows() {
         ${catPills}
       </div>
 
-      ${extraSpecialtyRow}
+      ${specialtyFieldsHtml}
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         <div>
@@ -7437,8 +7508,8 @@ function renderImportCalcRows() {
           <input type="text" value="${escapeHtml(r.name)}" oninput="updateImportCalcField(${i}, 'name', this.value)" placeholder="مثلاً: خاتم سوليتير 1.2ct" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-white font-bold outline-none">
         </div>
         <div>
-          <label class="text-[11px] text-slate-300 font-bold block mb-1 leading-snug">المواصفات الفنية (النقاوة / الشهادة / الموديل):</label>
-          <input type="text" value="${escapeHtml(r.specs)}" oninput="updateImportCalcField(${i}, 'specs', this.value)" placeholder="VVS1 / GIA / سيريال أو عيار 925" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-slate-200 outline-none">
+          <label class="text-[11px] text-slate-300 font-bold block mb-1 leading-snug">ملاحظات إضافية / مواصفات عامة:</label>
+          <input type="text" value="${escapeHtml(r.specs)}" oninput="updateImportCalcField(${i}, 'specs', this.value)" placeholder="أي ملاحظات إضافية عن القطعة..." class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-slate-200 outline-none">
         </div>
       </div>
 
@@ -7474,7 +7545,7 @@ function renderImportCalcRows() {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-cardbg/95 px-3 py-2.5 rounded-xl border border-[#D4AF37]/35 text-[11px]">
         <div class="flex items-center justify-between sm:block"><span class="text-slate-400 block">حصة الشحن والكمرك:</span><strong id="imp-row-alloc-${i}" class="text-amber-300 font-mono">0</strong></div>
         <div class="flex items-center justify-between sm:block"><span class="text-slate-400 block">الكلفة الواصلة للقطعة:</span><strong id="imp-row-landed-${i}" class="text-[#D4AF37] font-black font-mono">0</strong></div>
-        <div class="flex items-center justify-between sm:block"><span class="text-slate-400 block">سعر البيع المعتمد (USD + IQD):</span><strong id="imp-row-sell-${i}" class="text-emerald-400 font-black font-mono">0</strong></div>
+        <div class="flex items-center justify-between sm:block"><span class="text-slate-400 block">سعر البيع المعتمد:</span><strong id="imp-row-sell-${i}" class="text-emerald-400 font-black font-mono">0</strong></div>
       </div>
     </div>
   `;
@@ -7558,23 +7629,18 @@ function pushImportItemsToInventory() {
       ? CORE.getNextSequentialBarcode(tenantDb, pfx)
       : `${pfx}-${Date.now().toString().slice(-5)}`);
     const imgs = srcRow.image ? [srcRow.image] : [];
-    const isGoldDiamond = row.category === 'gold_diamond';
-    const isSilver = row.category === 'silver';
+    const cat = row.category || 'luxury_jewelry';
+    const isGoldDiamond = cat === 'gold_diamond';
+    const isSilver = cat === 'silver';
     const silverW = isSilver ? Math.max(0, Number(srcRow.silverWeight) || 0) : 0;
     const goldW = isGoldDiamond ? Math.max(0, Number(srcRow.goldWeight) || 0) : 0;
     const goldK = isGoldDiamond ? String(srcRow.goldKarat || '21') : '--';
-    const extraSpecParts = [];
-    if (row.specs) extraSpecParts.push(row.specs);
-    if (isSilver && silverW > 0) extraSpecParts.push(`وزن الفضة: ${silverW}غ`);
-    if (isGoldDiamond && goldW > 0) extraSpecParts.push(`ذهب ${goldK}K (${goldW}غ) + ألماس`);
-    const specSummary = extraSpecParts.join(' | ');
-
-    tenantDb.inventory.unshift({
+    const itemObj = {
       id: seqCode,
       code: seqCode,
       barcode_id: seqCode,
       name: row.name,
-      category: row.category || 'luxury_jewelry',
+      category: cat,
       karat: goldK,
       weight: isGoldDiamond ? goldW : silverW,
       making: 0,
@@ -7587,12 +7653,28 @@ function pushImportItemsToInventory() {
       initialPriceIqd: sellIqd,
       qty: Math.max(1, row.qty || 1),
       condition: srcRow.condition === 'used' ? 'used' : 'new',
-      notes: specSummary
-        ? `استيراد (${specSummary}) | الأساس: $${baseUsdPrice} | الكلفة الواصلة: ${landedIqd.toLocaleString('en-US')} د.ع`
+      diamondCarat: ['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? Math.max(0, Number(srcRow.diamondCarat) || 0) : 0,
+      diamondClarity: ['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? String(srcRow.diamondClarity || '').trim() : '',
+      diamondCert: ['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? String(srcRow.diamondCert || '').trim() : '',
+      silverPurity: isSilver ? String(srcRow.silverPurity || '925 إيطالي').trim() : '',
+      silverWeight: silverW,
+      silverOrigin: isSilver ? String(srcRow.silverOrigin || '').trim() : '',
+      silverStyle: isSilver ? String(srcRow.silverStyle || '').trim() : '',
+      rosaryStone: cat === 'rosary_gem' ? String(srcRow.rosaryStone || '').trim() : '',
+      rosaryBeads: cat === 'rosary_gem' ? String(srcRow.rosaryBeads || '').trim() : '',
+      rosarySize: cat === 'rosary_gem' ? String(srcRow.rosarySize || '').trim() : '',
+      rosaryCap: cat === 'rosary_gem' ? String(srcRow.rosaryCap || '').trim() : '',
+      watchBrand: cat === 'luxury_watch' ? String(srcRow.watchBrand || '').trim() : '',
+      watchSerial: cat === 'luxury_watch' ? String(srcRow.watchSerial || '').trim() : '',
+      watchCondition: cat === 'luxury_watch' ? String(srcRow.watchCondition || '').trim() : '',
+      watchMovement: cat === 'luxury_watch' ? String(srcRow.watchMovement || '').trim() : '',
+      notes: row.specs
+        ? `استيراد (${row.specs}) | الأساس: $${baseUsdPrice} | الكلفة الواصلة: ${landedIqd.toLocaleString('en-US')} د.ع`
         : `استيراد | الأساس: $${baseUsdPrice} | الكلفة الواصلة: ${landedIqd.toLocaleString('en-US')} د.ع`,
       publish: true,
       images: imgs
-    });
+    };
+    tenantDb.inventory.unshift(itemObj);
     added++;
   });
 
@@ -7602,7 +7684,7 @@ function pushImportItemsToInventory() {
   }
   saveTenantDb(true);
   renderAll();
-  showToast(`تم اعتماد الكلفة وإضافة ${added} صنف للمخزن مع ربط تلقائي بسعر صرف الدولار`, 'success');
+  showToast(`تم اعتماد الكلفة وإضافة ${added} صنف للمخزن بكامل تفاصيل التخصص والسعر المربوط بالدولار`, 'success');
 }
 window.setImportRowCategory = setImportRowCategory;
 window.setImportRowCondition = setImportRowCondition;
