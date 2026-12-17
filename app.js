@@ -149,8 +149,11 @@ function formatUSD100Breakdown(totalIqd, usdRate) {
 function getMithqalPriceByKarat(karat, pricesObj) {
   const kStr = String(karat || '21').trim();
   const p = pricesObj || tenantDb?.prices || DEFAULT_PRICES;
-  const map = { '24': Number(p.m24), '22': Number(p.m22), '21': Number(p.m21), '18': Number(p.m18), '9': Number(p.m9) };
-  if (map[kStr] && map[kStr] > 0) return map[kStr];
+  if (p.customMithqals && Number(p.customMithqals[kStr]) > 0) {
+    return Number(p.customMithqals[kStr]);
+  }
+  const directKey = 'm' + kStr;
+  if (Number(p[directKey]) > 0) return Number(p[directKey]);
   const base24 = Number(p.m24) || DEFAULT_PRICES.m24;
   const kNum = Number(kStr);
   const factor = KARAT_FACTOR[kStr] || ((Number.isFinite(kNum) && kNum > 0 && kNum <= 24) ? (kNum / 24) : KARAT_FACTOR['21']);
@@ -1354,15 +1357,20 @@ function lookupMarkBarcodeAndAdd() {
   const rawCode = String(manualInp?.value || '').trim().toUpperCase();
 
   if (rawCode) {
-    const foundIdx = (tenantDb.inventory || []).findIndex((it) =>
-      String(it.barcode_id || '').trim().toUpperCase() === rawCode ||
-      String(it.code || '').trim().toUpperCase() === rawCode ||
-      String(it.id || '').trim().toUpperCase() === rawCode
-    );
+    const { foundIdx, matchedUnitCode } = typeof findInventoryByBarcodeFlexible === 'function'
+      ? findInventoryByBarcodeFlexible(rawCode)
+      : { foundIdx: (tenantDb.inventory || []).findIndex((it) => [it.barcode_id, it.code, it.id].some((v) => String(v || '').trim().toUpperCase() === rawCode)), matchedUnitCode: '' };
     if (foundIdx >= 0) {
-      addToCart(foundIdx);
+      const matchedItem = tenantDb.inventory[foundIdx];
+      if (matchedItem && Number(matchedItem.qty || 0) <= 0) {
+        showToast('هذه القطعة مباعة بالكامل (المتبقي 0)', 'warning');
+        return;
+      }
+      addToCart(foundIdx, matchedUnitCode);
       if (manualInp) manualInp.value = '';
       if (idxInp) idxInp.value = '';
+      const lbl = document.getElementById('mark-inventory-picker-label');
+      if (lbl) lbl.textContent = '-- اختر قطعة من المخزن --';
       return;
     }
     showToast('لم يتم العثور على قطعة بهذا الباركود في المخزن', 'warning');
@@ -1496,7 +1504,8 @@ function updatePosPreview() {
     });
     const altEl = document.getElementById('prev-piece-alt');
     if (altEl) altEl.textContent = '0';
-    if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
+    if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
+  if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
     return;
   }
   const posMeta = getNonGoldItemMeta(item);
@@ -1529,6 +1538,7 @@ function updatePosPreview() {
   if (mTot) mTot.textContent = formatIQD(p.makingTotalIqd);
   if (pIqd) pIqd.textContent = formatIQD(p.totalIqd);
   if (pAlt) pAlt.textContent = p.usdBreakdown.shortText;
+  if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
   if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
 }
 
@@ -1937,7 +1947,13 @@ function openInvoiceModalWithData(model) {
   const storeLogo = tenantDb.storeSettings.logo || './icon.png';
   const isScrap = String(model.id || '').startsWith('SCR-');
   const isPurchase = String(model.id || '').startsWith('PUR-') || Boolean(model.isPurchaseReceipt);
-  const docTitle = isScrap ? 'وصل شراء ذهب كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : 'فاتورة مبيعات مجوهرات');
+  const _preItems = groupInvoiceItemsIfEnabled(model.items || []);
+  const _hasNonGold = _preItems.some((it) => getNonGoldItemMeta(it).isNonGoldRow || (it.priceMode === 'fixed' && !(Number(it.weight) > 0)));
+  const _hasGold = _preItems.some((it) => !getNonGoldItemMeta(it).isNonGoldRow && !(it.priceMode === 'fixed' && !(Number(it.weight) > 0)));
+  const _salesDocTitle = (_hasNonGold && !_hasGold)
+    ? 'فاتورة مبيعات مجوهرات وأحجار كريمة وساعات'
+    : ((_hasNonGold && _hasGold) ? 'فاتورة مبيعات ذهب ومجوهرات معتمدة' : 'فاتورة مبيعات الذهب المصاغ المعتمدة');
+  const docTitle = isScrap ? 'وصل شراء ذهب كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : _salesDocTitle);
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
 
@@ -3858,13 +3874,89 @@ function addExpenseFromStudioVault() {
   showToast('تم تسجيل المصروف في خزنة Studio', 'success');
 }
 
+function renderPriceModalKaratsGrid() {
+  const grid = document.getElementById('price-modal-karats-grid');
+  if (!grid) return;
+  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  const customSet = new Set(Array.isArray(tenantDb?.customKarats) ? tenantDb.customKarats.map(String) : []);
+  grid.innerHTML = karats.map((k) => {
+    const isCustom = customSet.has(k);
+    const val = getMithqalPriceByKarat(k);
+    return `
+      <div class="bg-darkbg p-2.5 rounded-xl border ${isCustom ? 'border-cyan-500/45' : 'border-slate-800'}">
+        <div class="flex items-center justify-between mb-1">
+          <label class="${isCustom ? 'text-cyan-300' : 'text-gold'} font-bold">مثقال ${escapeHtml(k)}:</label>
+          ${isCustom ? `<button type="button" onclick="deleteCustomKaratFromPrices('${escapeHtml(k)}')" class="text-rose-400 font-black text-xs cursor-pointer">×</button>` : ''}
+        </div>
+        <input type="number" data-price-karat="${escapeHtml(k)}" id="price-m${escapeHtml(k)}" value="${val}" class="w-full bg-cardbg border border-slate-700 p-2 rounded-lg text-white font-bold outline-none">
+      </div>
+    `;
+  }).join('');
+}
+
+function autoDeriveAllMithqalsFrom24() {
+  const m24 = Math.max(1, Number(document.getElementById('price-m24')?.value) || DEFAULT_PRICES.m24);
+  document.querySelectorAll('[data-price-karat]').forEach((inp) => {
+    const k = String(inp.getAttribute('data-price-karat') || '');
+    if (k === '24') return;
+    const kNum = Number(k);
+    if (Number.isFinite(kNum) && kNum > 0) {
+      inp.value = String(Math.round(m24 * (kNum / 24)));
+    }
+  });
+  showToast('تم احتساب مثاقيل جميع العيارات تلقائياً من عيار 24', 'info');
+}
+
+function previewNewKaratMithqalFrom24() {
+  const kNum = Number(document.getElementById('new-price-karat-num')?.value);
+  const mqInp = document.getElementById('new-price-karat-mq');
+  const m24 = Math.max(1, Number(document.getElementById('price-m24')?.value) || tenantDb?.prices?.m24 || DEFAULT_PRICES.m24);
+  if (mqInp && Number.isFinite(kNum) && kNum > 0 && kNum <= 24) {
+    mqInp.value = String(Math.round(m24 * (kNum / 24)));
+  }
+}
+
+function addNewKaratAndMithqalFromPrices() {
+  const kNum = Number(document.getElementById('new-price-karat-num')?.value);
+  const mqVal = Math.max(1, Number(document.getElementById('new-price-karat-mq')?.value) || 0);
+  if (!Number.isFinite(kNum) || kNum <= 0 || kNum > 24) {
+    showToast('أدخل رقم عيار صحيح بين 1 و 24 (مثلاً: 15)', 'warning');
+    return;
+  }
+  const kStr = String(kNum);
+  if (!Array.isArray(tenantDb.customKarats)) tenantDb.customKarats = [];
+  if (!PERMANENT_KARATS.includes(kStr) && !tenantDb.customKarats.includes(kStr)) {
+    tenantDb.customKarats.push(kStr);
+  }
+  if (!tenantDb.prices.customMithqals || typeof tenantDb.prices.customMithqals !== 'object') {
+    tenantDb.prices.customMithqals = {};
+  }
+  const m24 = Math.max(1, Number(document.getElementById('price-m24')?.value) || tenantDb?.prices?.m24 || DEFAULT_PRICES.m24);
+  tenantDb.prices.customMithqals[kStr] = mqVal > 0 ? mqVal : Math.round(m24 * (kNum / 24));
+  if (document.getElementById('new-price-karat-num')) document.getElementById('new-price-karat-num').value = '';
+  if (document.getElementById('new-price-karat-mq')) document.getElementById('new-price-karat-mq').value = '';
+  saveTenantDb(true);
+  renderPriceModalKaratsGrid();
+  renderAll();
+  showToast(`تمت إضافة عيار ${kStr} ومثقاله (${tenantDb.prices.customMithqals[kStr].toLocaleString('en-US')} د.ع) في كل السستم`, 'success');
+}
+
+function deleteCustomKaratFromPrices(kStr) {
+  if (Array.isArray(tenantDb.customKarats)) {
+    tenantDb.customKarats = tenantDb.customKarats.filter((k) => String(k) !== String(kStr));
+  }
+  if (tenantDb?.prices?.customMithqals) {
+    delete tenantDb.prices.customMithqals[String(kStr)];
+  }
+  saveTenantDb(true);
+  renderPriceModalKaratsGrid();
+  renderAll();
+  showToast(`تم حذف العيار ${kStr} من السستم`, 'info');
+}
+
 function openPriceModal() {
   if (document.getElementById('price-usd')) document.getElementById('price-usd').value = String(tenantDb.prices.usd || DEFAULT_PRICES.usd);
-  if (document.getElementById('price-m24')) document.getElementById('price-m24').value = String(tenantDb.prices.m24 || DEFAULT_PRICES.m24);
-  if (document.getElementById('price-m22')) document.getElementById('price-m22').value = String(tenantDb.prices.m22 || DEFAULT_PRICES.m22);
-  if (document.getElementById('price-m21')) document.getElementById('price-m21').value = String(tenantDb.prices.m21 || DEFAULT_PRICES.m21);
-  if (document.getElementById('price-m18')) document.getElementById('price-m18').value = String(tenantDb.prices.m18 || DEFAULT_PRICES.m18);
-  if (document.getElementById('price-m9')) document.getElementById('price-m9').value = String(tenantDb.prices.m9 || DEFAULT_PRICES.m9);
+  renderPriceModalKaratsGrid();
   document.getElementById('price-modal')?.classList.remove('hidden');
 }
 
@@ -3873,19 +3965,35 @@ function closePriceModal() {
 }
 
 function savePrices() {
-  tenantDb.prices = {
+  const prevCustom = (tenantDb.prices && tenantDb.prices.customMithqals) ? Object.assign({}, tenantDb.prices.customMithqals) : {};
+  const nextPrices = {
     usd: Math.max(1, Number(document.getElementById('price-usd')?.value) || DEFAULT_PRICES.usd),
     m24: Math.max(1, Number(document.getElementById('price-m24')?.value) || DEFAULT_PRICES.m24),
     m22: Math.max(1, Number(document.getElementById('price-m22')?.value) || DEFAULT_PRICES.m22),
     m21: Math.max(1, Number(document.getElementById('price-m21')?.value) || DEFAULT_PRICES.m21),
     m18: Math.max(1, Number(document.getElementById('price-m18')?.value) || DEFAULT_PRICES.m18),
-    m9: Math.max(1, Number(document.getElementById('price-m9')?.value) || DEFAULT_PRICES.m9)
+    m9: Math.max(1, Number(document.getElementById('price-m9')?.value) || DEFAULT_PRICES.m9),
+    customMithqals: prevCustom
   };
+  document.querySelectorAll('[data-price-karat]').forEach((inp) => {
+    const k = String(inp.getAttribute('data-price-karat') || '').trim();
+    const val = Math.max(1, Number(inp.value) || getMithqalPriceByKarat(k));
+    if (['24', '22', '21', '18', '12', '11', '10', '9', '8', '7', '6'].includes(k)) {
+      nextPrices['m' + k] = val;
+    } else if (k) {
+      nextPrices.customMithqals[k] = val;
+    }
+  });
+  tenantDb.prices = nextPrices;
   saveTenantDb(true);
   renderAll();
   closePriceModal();
-  showToast('تم حفظ الأسعار', 'success');
+  showToast('تم حفظ أسعار الصرف والمثاقيل لجميع العيارات', 'success');
 }
+window.autoDeriveAllMithqalsFrom24 = autoDeriveAllMithqalsFrom24;
+window.previewNewKaratMithqalFrom24 = previewNewKaratMithqalFrom24;
+window.addNewKaratAndMithqalFromPrices = addNewKaratAndMithqalFromPrices;
+window.deleteCustomKaratFromPrices = deleteCustomKaratFromPrices;
 
 let __activePublicStorePrices = null;
 let __openedFromPublicMarketplace = false;
@@ -4735,30 +4843,40 @@ window.installAramkyPwa = installPWA;
 })();
 
 async function refreshAppAndClearCache() {
+  try { saveTenantDb(navigator.onLine); } catch (_) {}
+  if (typeof showToast === 'function') {
+    showToast(navigator.onLine ? 'جاري تحديث النظام وجلب أحدث نسخة...' : 'جاري تحديث الواجهة محلياً...', 'info');
+  }
   if (!navigator.onLine) {
-    if (typeof showToast === 'function') {
-      showToast('أنت بدون إنترنت حالياً — النظام مستمر بالعمل أوفلاين على النسخة المحفوظة', 'warning');
-    }
     if (typeof renderAll === 'function') renderAll();
+    setTimeout(() => { window.location.reload(); }, 250);
     return;
   }
-  try {
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(async (reg) => {
-        try {
-          if (reg.waiting) reg.waiting.postMessage({ type: 'ARAMKY_SW_SKIP_WAITING' });
-          await reg.update();
-          await reg.unregister();
-        } catch (_) {}
-      }));
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-  } catch (_) {}
-  window.location.reload();
+  const cleanupPromise = (async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(async (reg) => {
+          try {
+            if (reg.waiting) reg.waiting.postMessage({ type: 'ARAMKY_SW_SKIP_WAITING' });
+            await reg.update();
+            await reg.unregister();
+          } catch (_) {}
+        }));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch (_) {}
+  })();
+  await Promise.race([
+    cleanupPromise,
+    new Promise((resolve) => setTimeout(resolve, 1400))
+  ]);
+  const cleanUrl = window.location.href.split('#')[0].replace(/([?&])_r=\d+/, '$1').replace(/[?&]$/, '');
+  const sep = cleanUrl.includes('?') ? '&' : '?';
+  window.location.replace(`${cleanUrl}${sep}_r=${Date.now()}`);
 }
 
 function startRenderKeepAlive() {
@@ -4960,6 +5078,7 @@ function renderAll() {
     const curInvCat = document.getElementById('inv-category')?.value || 'gold';
     if (curInvCat === 'gold' && typeof setInvQuickCategory === 'function') setInvQuickCategory('gold_diamond');
   }
+  if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
   if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
 
   if (document.getElementById('dash-cash')) document.getElementById('dash-cash').textContent = formatIQD(cash);
@@ -6784,7 +6903,7 @@ const LUXURY_PLAN_OPTIONS = [
   { id: 'mark', icon: '⚜️', title: 'باقة Mark الفاخرة', desc: 'الذهب، المخزن، الكاشير، الديون، والمعرض' },
   { id: 'aidel', icon: '🛡️', title: 'باقة ايدل (Aidel)', desc: 'إدارة متوازنة مع تحليلات ومزامنة ذكية' },
   { id: 'trader', icon: '⚖️', title: 'باقة تاجر الجملة', desc: 'مبيعات التجار، ذمم الذهب والدولار، والختم' },
-  { id: 'trader_elite', icon: '👑', title: 'باقة تاجر نخبة (الذهبية الشاملة)', desc: 'تاجر الجملة + كوالتي + تحليلات الأرباح' },
+  { id: 'trader_elite', icon: '👑', title: 'باقة تاجر نخبة (Mark + المجوهرات + التاجر)', desc: 'تجمع باقة Mark + باقة المجوهرات + باقة تاجر الجملة في نظام واحد' },
   { id: 'jewelry', icon: '💎', title: 'باقة المجوهرات', desc: 'معزولة للمجوهرات والألماس والساعات — ديون دينار ودولار فقط' },
   { id: 'quality', icon: '✨', title: 'باقة كواليتي للذهب والمجوهرات', desc: 'إدارة متكاملة للذهب والألماس والمجوهرات الفاخرة' },
   { id: 'pro', icon: '🌟', title: 'باقة ARAMKY PRO', desc: 'النظام المتكامل للذهب والمجوهرات والجملة' },
@@ -7123,7 +7242,10 @@ function renderImportCalcRows() {
         <input type="text" value="${escapeHtml(r.specs)}" oninput="updateImportCalcField(${i}, 'specs', this.value)" placeholder="المواصفات (نقاوة VVS1 / GIA / موديل)" class="bg-cardbg border border-slate-700 rounded-xl p-2 text-slate-200 outline-none">
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input type="text" value="${escapeHtml(r.barcode || '')}" oninput="updateImportCalcField(${i}, 'barcode', this.value)" placeholder="باركود / سيريال اختياري (يُولّد تلقائياً إن تُرك فارغاً)" class="bg-cardbg border border-slate-700 rounded-xl p-2 text-gold font-mono outline-none">
+        <div class="flex items-center gap-1">
+          <input type="text" value="${escapeHtml(r.barcode || '')}" oninput="updateImportCalcField(${i}, 'barcode', this.value)" placeholder="باركود منظم (${getOrganizedImportCategoryPrefix(r.category)}-001)" class="flex-1 bg-cardbg border border-slate-700 focus:border-gold rounded-xl p-2 text-gold font-mono outline-none">
+          <button type="button" onclick="generateOrganizedImportBarcodeForRow(${i})" title="توليد باركود منظم غير مكرر" class="bg-gold/20 border border-gold/45 text-gold font-black px-2.5 py-2 rounded-xl text-[11px] cursor-pointer whitespace-nowrap">توليد</button>
+        </div>
         <select onchange="updateImportCalcField(${i}, 'condition', this.value)" class="bg-cardbg border border-slate-700 rounded-xl p-2 text-amber-200 font-bold outline-none">
           <option value="new" ${(r.condition || 'new') === 'new' ? 'selected' : ''}>✨ قطعة جديدة</option>
           <option value="used" ${r.condition === 'used' ? 'selected' : ''}>♻️ قطعة مستخدمة</option>
@@ -7188,8 +7310,15 @@ function pushImportItemsToInventory() {
     const sellIqd = toIqd(row.unitSuggestedSell);
     const landedIqd = toIqd(row.unitLandedCost);
     const srcRow = __importCalcRows[row.idx] || {};
-    const customBarcode = String(srcRow.barcode || '').trim().toUpperCase();
-    const code = customBarcode || (typeof getNextSequentialDocCode === 'function' ? getNextSequentialDocCode('IMP') : `IMP-${Date.now().toString().slice(-4)}`);
+    const catPfx = getOrganizedImportCategoryPrefix(row.category);
+    const existingSet = new Set((tenantDb?.inventory || []).flatMap((it) => [it.code, it.barcode_id, it.id].filter(Boolean).map((c) => String(c).trim().toUpperCase())));
+    let code = String(srcRow.barcode || '').trim().toUpperCase();
+    if (!code || existingSet.has(code)) {
+      code = typeof getNextSequentialDocCode === 'function' ? getNextSequentialDocCode(catPfx) : `${catPfx}-${Date.now().toString().slice(-4)}`;
+      while (existingSet.has(code) && typeof getNextSequentialDocCode === 'function') {
+        code = getNextSequentialDocCode(catPfx);
+      }
+    }
     const imgs = srcRow.image ? [srcRow.image] : [];
     tenantDb.inventory.unshift({
       code,
@@ -7307,3 +7436,60 @@ window.updateLivePosInvoicePreview = updateLivePosInvoicePreview;
 window.addCustomSystemKarat = addCustomSystemKarat;
 window.deleteCustomSystemKarat = deleteCustomSystemKarat;
 window.getActiveSystemKarats = getActiveSystemKarats;
+
+
+// =========================================================
+// v115: DYNAMIC KARAT FILTER BARS (INVENTORY + STOREFRONT) & ORGANIZED IMPORT BARCODES
+// =========================================================
+function renderDynamicKaratFilterBars() {
+  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  const invBar = document.getElementById('inv-karat-filter-bar');
+  if (invBar) {
+    const curInvK = typeof currentInventoryKaratFilter !== 'undefined' ? String(currentInventoryKaratFilter) : 'all';
+    invBar.innerHTML = [
+      `<button type="button" onclick="setInventoryKaratFilter('all')" id="inv-karat-filter-all" class="${curInvK === 'all' ? 'bg-gold text-darkbg font-black shadow' : 'bg-cardbg text-gold border border-gold/40 font-bold'} px-3 py-1.5 rounded-xl cursor-pointer">كل العيارات</button>`,
+      ...karats.map((k) => `<button type="button" onclick="setInventoryKaratFilter('${escapeHtml(k)}')" id="inv-karat-filter-${escapeHtml(k)}" class="${curInvK === k ? 'bg-gold text-darkbg font-black shadow' : 'bg-cardbg text-gold border border-gold/40 font-bold'} px-2.5 py-1.5 rounded-xl cursor-pointer">${escapeHtml(k)}</button>`)
+    ].join('');
+  }
+  const sfBar = document.getElementById('sf-karat-filter-bar');
+  if (sfBar) {
+    const curSfK = typeof currentStorefrontKaratFilter !== 'undefined' ? String(currentStorefrontKaratFilter) : 'all';
+    sfBar.innerHTML = [
+      `<button type="button" onclick="setStorefrontKaratFilter('all')" id="sf-karat-all" class="${curSfK === 'all' ? 'bg-gold text-darkbg font-black shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold'} px-3 py-1.5 rounded-xl cursor-pointer">كل العيارات</button>`,
+      ...karats.map((k) => `<button type="button" onclick="setStorefrontKaratFilter('${escapeHtml(k)}')" id="sf-karat-${escapeHtml(k)}" class="${curSfK === k ? 'bg-gold text-darkbg font-black shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold'} px-2.5 py-1.5 rounded-xl cursor-pointer">${escapeHtml(k)}</button>`)
+    ].join('');
+  }
+}
+window.renderDynamicKaratFilterBars = renderDynamicKaratFilterBars;
+
+function getOrganizedImportCategoryPrefix(cat) {
+  const map = {
+    diamond: 'DIA',
+    luxury_jewelry: 'JWL',
+    silver: 'SLV',
+    gold_diamond: 'GD',
+    rosary_gem: 'RSR',
+    luxury_watch: 'WTC'
+  };
+  return map[String(cat || '').trim()] || 'IMP';
+}
+
+function generateOrganizedImportBarcodeForRow(idx) {
+  if (!__importCalcRows[idx]) return;
+  const pfx = getOrganizedImportCategoryPrefix(__importCalcRows[idx].category);
+  const existingCodes = new Set(
+    (tenantDb?.inventory || []).flatMap((it) => [it.code, it.barcode_id, it.id].filter(Boolean).map((c) => String(c).trim().toUpperCase()))
+  );
+  __importCalcRows.forEach((r, rIdx) => {
+    if (rIdx !== idx && r.barcode) existingCodes.add(String(r.barcode).trim().toUpperCase());
+  });
+  let seq = Math.max(0, Number(tenantDb?.studioConfig?.docSeqs?.[pfx]) || 0) + 1;
+  let candidate = `${pfx}-${String(seq).padStart(3, '0')}`;
+  while (existingCodes.has(candidate)) {
+    seq++;
+    candidate = `${pfx}-${String(seq).padStart(3, '0')}`;
+  }
+  __importCalcRows[idx].barcode = candidate;
+  renderImportCalcRows();
+}
+window.generateOrganizedImportBarcodeForRow = generateOrganizedImportBarcodeForRow;
