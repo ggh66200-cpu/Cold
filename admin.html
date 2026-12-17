@@ -382,8 +382,8 @@ img{max-width:100%;height:auto}
           </div>
 
           <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-            <div>
-              <label class="block text-gold font-bold mb-1.5">الباقة النشطة (active_plan):</label>
+            <div class="md:col-span-2">
+              <label class="block text-gold font-bold mb-1.5">الباقة الرئيسية النشطة (active_plan):</label>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" id="btn-active-plan-mark" onclick="setSubscriberActivePlan('mark')" class="py-2 px-2 rounded-xl bg-gold text-slate-950 font-black text-xs transition cursor-pointer">
                   Mark (مارك)
@@ -397,8 +397,11 @@ img{max-width:100%;height:auto}
                 <button type="button" id="btn-active-plan-trader-elite" onclick="setSubscriberActivePlan('trader_elite')" class="py-2 px-2 rounded-xl bg-cardbg text-amber-300 border border-amber-400/60 font-black text-xs transition cursor-pointer">
                   👑 تاجر نخبة
                 </button>
+                <button type="button" id="btn-active-plan-jewelry" onclick="setSubscriberActivePlan('jewelry')" class="py-2 px-2 rounded-xl bg-cardbg text-pink-300 border border-pink-400/50 font-black text-xs transition cursor-pointer">
+                  💎 باقة المجوهرات
+                </button>
                 <button type="button" id="btn-active-plan-quality" onclick="setSubscriberActivePlan('quality')" class="py-2 px-2 rounded-xl bg-cardbg text-sky-300 border border-sky-400/50 font-black text-xs transition cursor-pointer">
-                  💎 كوالتي
+                  ✨ كواليتي للذهب والمجوهرات
                 </button>
                 <button type="button" id="btn-active-plan-pro" onclick="setSubscriberActivePlan('pro')" class="py-2 px-2 rounded-xl bg-cardbg text-yellow-300 border border-yellow-400/50 font-black text-xs transition cursor-pointer">
                   🌟 ARAMKY PRO
@@ -410,12 +413,24 @@ img{max-width:100%;height:auto}
               <input type="hidden" id="sub-active-plan" value="mark" />
             </div>
 
-            <div>
-              <label class="block text-emerald-300 font-bold mb-1.5">صلاحية التبديل (can_switch):</label>
-              <label class="flex items-center justify-between bg-cardbg border border-slate-700 rounded-xl px-3 py-2 cursor-pointer">
-                <span id="sub-can-switch-label" class="font-bold text-slate-200">مغلق (false)</span>
-                <input type="checkbox" id="sub-can-switch" onchange="updateCanSwitchLabel()" class="w-4 h-4 accent-emerald-400" />
-              </label>
+            <div class="md:col-span-2 bg-darkbg/80 border border-emerald-500/30 rounded-2xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-emerald-300 font-bold text-xs">تفعيل وتقليل الباقات المسموحة للمشترك (فتح أكثر من باقة أو تقليلها):</label>
+                <label class="flex items-center gap-2 bg-cardbg border border-slate-700 rounded-xl px-3 py-1.5 cursor-pointer text-xs">
+                  <span id="sub-can-switch-label" class="font-bold text-slate-200">مغلق (false)</span>
+                  <input type="checkbox" id="sub-can-switch" onchange="updateCanSwitchLabel()" class="w-4 h-4 accent-emerald-400" />
+                </label>
+              </div>
+              <div id="sub-allowed-plans-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="mark" class="sub-allowed-plan-chk accent-amber-400" checked><span>Mark (مارك)</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="aidel" class="sub-allowed-plan-chk accent-cyan-400"><span>باقة ايدل</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="trader" class="sub-allowed-plan-chk accent-emerald-400"><span>التاجر (جملة)</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="trader_elite" class="sub-allowed-plan-chk accent-amber-400"><span>👑 تاجر نخبة</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="jewelry" class="sub-allowed-plan-chk accent-pink-400"><span>💎 باقة المجوهرات</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="quality" class="sub-allowed-plan-chk accent-sky-400"><span>✨ كواليتي ذهب ومجوهرات</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="pro" class="sub-allowed-plan-chk accent-yellow-400"><span>🌟 ARAMKY PRO</span></label>
+                <label class="flex items-center gap-1.5 bg-cardbg border border-slate-700 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="studio" class="sub-allowed-plan-chk accent-amber-400"><span>Studio 3D</span></label>
+              </div>
             </div>
           </div>
 
@@ -734,7 +749,7 @@ img{max-width:100%;height:auto}
         cloudBox?.classList.remove('hidden');
         subsSection?.classList.remove('hidden');
         ticketsSection?.classList.remove('hidden');
-        document.getElementById('section-diagnostics')?.classList.remove('hidden');
+        if (diagSection) diagSection.classList.add('hidden');
       } else if (currentAdminSection === 'subscribers') {
         restricted?.classList.add('hidden');
         subsSection?.classList.remove('hidden');
@@ -807,8 +822,27 @@ img{max-width:100%;height:auto}
       if (lbl) lbl.textContent = next === 'en' ? 'English (EN)' : (next === 'ku' ? 'کوردی (KU)' : 'العربية (AR)');
     }
 
+    function getSelectedAllowedPlansFromForm(activePlan) {
+      const checked = Array.from(document.querySelectorAll('.sub-allowed-plan-chk:checked')).map((el) => String(el.value || '').trim().toLowerCase());
+      if (CORE && typeof CORE.normalizeAllowedPlans === 'function') {
+        return CORE.normalizeAllowedPlans(checked, activePlan, document.getElementById('sub-can-switch')?.checked);
+      }
+      if (!checked.includes(activePlan)) checked.unshift(activePlan);
+      return Array.from(new Set(checked));
+    }
+
+    function setAllowedPlansCheckboxes(plansList, activePlan) {
+      const norm = CORE && typeof CORE.normalizeAllowedPlans === 'function'
+        ? CORE.normalizeAllowedPlans(plansList, activePlan, false)
+        : Array.from(new Set([activePlan, ...(Array.isArray(plansList) ? plansList : [])]));
+      document.querySelectorAll('.sub-allowed-plan-chk').forEach((chk) => {
+        const val = String(chk.value || '').trim().toLowerCase();
+        chk.checked = norm.includes(val);
+      });
+    }
+
     function setSubscriberActivePlan(planVal) {
-      const validPlans = ['mark', 'aidel', 'trader', 'trader_elite', 'quality', 'pro', 'studio'];
+      const validPlans = ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'];
       const raw = String(planVal || '').trim().toLowerCase();
       const clean = CORE && typeof CORE.normalizePlanType === 'function'
         ? CORE.normalizePlanType(raw)
@@ -820,6 +854,7 @@ img{max-width:100%;height:auto}
         aidel: ['btn-active-plan-aidel', 'bg-cyan-500 text-slate-950 shadow', 'bg-cardbg text-cyan-300 border border-cyan-500/40'],
         trader: ['btn-active-plan-trader', 'bg-emerald-500 text-slate-950 shadow', 'bg-cardbg text-emerald-300 border border-emerald-500/40'],
         trader_elite: ['btn-active-plan-trader-elite', 'bg-amber-400 text-slate-950 shadow', 'bg-cardbg text-amber-300 border border-amber-400/60'],
+        jewelry: ['btn-active-plan-jewelry', 'bg-pink-400 text-slate-950 shadow', 'bg-cardbg text-pink-300 border border-pink-400/50'],
         quality: ['btn-active-plan-quality', 'bg-sky-400 text-slate-950 shadow', 'bg-cardbg text-sky-300 border border-sky-400/50'],
         pro: ['btn-active-plan-pro', 'bg-yellow-400 text-slate-950 shadow', 'bg-cardbg text-yellow-300 border border-yellow-400/50'],
         studio: ['btn-active-plan-studio', 'bg-amber-400 text-slate-950 shadow', 'bg-cardbg text-amber-300 border border-gold/40']
@@ -827,6 +862,9 @@ img{max-width:100%;height:auto}
       Object.entries(styles).forEach(([k, [id, act, inact]]) => {
         const el = document.getElementById(id);
         if (el) el.className = `py-2 px-2 rounded-xl font-black text-xs transition cursor-pointer ${clean === k ? act : inact}`;
+      });
+      document.querySelectorAll('.sub-allowed-plan-chk').forEach((chk) => {
+        if (String(chk.value || '').trim().toLowerCase() === clean) chk.checked = true;
       });
     }
 
@@ -1017,6 +1055,7 @@ img{max-width:100%;height:auto}
       setSubscriberActivePlan('mark');
       const swChk = document.getElementById('sub-can-switch');
       if (swChk) swChk.checked = false;
+      setAllowedPlansCheckboxes(['mark'], 'mark');
       updateCanSwitchLabel();
       if (!document.getElementById('sub-expiry')?.value) {
         applySubscriptionPlan('monthly');
@@ -1181,6 +1220,7 @@ img{max-width:100%;height:auto}
         pass: subPass,
         active_plan: activePlan,
         can_switch: canSwitch,
+        allowed_plans: CORE.normalizeAllowedPlans(subscriber.allowed_plans, activePlan, canSwitch),
         disabled: Boolean(subscriber.disabled),
         status: nextStatus,
         planType: subscriber.planType || existingTenant?.planType || 'monthly',
@@ -1221,6 +1261,7 @@ img{max-width:100%;height:auto}
       setSubscriberActivePlan('mark');
       const swChk = document.getElementById('sub-can-switch');
       if (swChk) swChk.checked = false;
+      setAllowedPlansCheckboxes(['mark'], 'mark');
       updateCanSwitchLabel();
       applySubscriptionPlan('monthly');
     }
@@ -1238,7 +1279,8 @@ img{max-width:100%;height:auto}
       const whatsapp_number = rawWa ? normalizeWhatsappDigits(rawWa) : '';
       const pass = document.getElementById('sub-pass').value.trim();
       const active_plan = CORE.normalizePlanType(document.getElementById('sub-active-plan').value || 'mark');
-      const can_switch = Boolean(document.getElementById('sub-can-switch')?.checked);
+      const allowed_plans = getSelectedAllowedPlansFromForm(active_plan);
+      const can_switch = Boolean(document.getElementById('sub-can-switch')?.checked) || allowed_plans.length > 1;
       const planType = document.getElementById('sub-plan-type').value || 'monthly';
       const expiresAt = document.getElementById('sub-expiry').value || computeExpiryDateByPlan(planType);
       const entryMode = document.getElementById('sub-entry-mode').value || 'auto';
@@ -1264,6 +1306,7 @@ img{max-width:100%;height:auto}
         whatsapp_number: rawWa ? whatsapp_number : (prevRecord.whatsapp_number || ''),
         active_plan,
         can_switch,
+        allowed_plans,
         pass: pass || prevRecord.pass || '1234',
         planType: planType || prevRecord.planType || 'monthly',
         entryMode,
@@ -1304,6 +1347,7 @@ img{max-width:100%;height:auto}
       setSubscriberActivePlan(s.active_plan || 'mark');
       const swChk = document.getElementById('sub-can-switch');
       if (swChk) swChk.checked = Boolean(s.can_switch);
+      setAllowedPlansCheckboxes(s.allowed_plans, s.active_plan || 'mark');
       updateCanSwitchLabel();
       document.getElementById('sub-expiry').value = s.expiresAt || computeExpiryDateByPlan('monthly');
       updatePlanButtonsUi(s.planType || 'monthly');
@@ -1843,7 +1887,7 @@ function renderSubscribersTable() {
       const hasCore = typeof CORE === 'object' && typeof CORE.getSubscribersMaster === 'function';
       const subs = hasCore ? (CORE.getSubscribersMaster() || []) : [];
       const switchableCount = subs.filter((s) => s && s.canSwitch).length;
-      const planCounts = { mark: 0, aidel: 0, trader: 0, studio: 0 };
+      const planCounts = { mark: 0, aidel: 0, trader: 0, trader_elite: 0, jewelry: 0, quality: 0, pro: 0, studio: 0 };
       subs.forEach((s) => {
         const p = String(s?.plan || 'mark').toLowerCase();
         if (planCounts[p] !== undefined) planCounts[p]++;
@@ -1853,7 +1897,7 @@ function renderSubscribersTable() {
         'سلامة الباقات وصلاحية التبديل بدون نت',
         hasCore,
         hasCore
-          ? `إجمالي الحسابات: ${subs.length} | صلاحية التبديل الحر (أوفلاين): ${switchableCount} | توزيع الباقات (مارك: ${planCounts.mark}، ايدل: ${planCounts.aidel}، تاجر: ${planCounts.trader}، 3D: ${planCounts.studio}).`
+          ? `إجمالي الحسابات: ${subs.length} | صلاحية التبديل الحر (أوفلاين): ${switchableCount} | توزيع الباقات (مارك: ${planCounts.mark}، ايدل: ${planCounts.aidel}، تاجر: ${planCounts.trader}، نخبة: ${planCounts.trader_elite}، مجوهرات: ${planCounts.jewelry}، كواليتي: ${planCounts.quality}، PRO: ${planCounts.pro}، 3D: ${planCounts.studio}).`
           : 'محرك CORE غير محمل.'
       );
 
@@ -1883,7 +1927,7 @@ function renderSubscribersTable() {
       let appBtnsCount = 0;
       let appMissingIds = [];
       try {
-        const resp = await fetch('./index.html?v=76', { cache: 'no-store' });
+        const resp = await fetch('./index.html?v=113', { cache: 'no-store' });
         if (resp.ok) {
           const txt = await resp.text();
           const doc = new DOMParser().parseFromString(txt, 'text/html');
@@ -1947,27 +1991,5 @@ function renderSubscribersTable() {
       if (saved) applyAdminFixedScaleMode(true);
     })();
   </script>
-
-<script>
-/* === ARAMKY v113: Multi-Plan Single-Row Update (Zero Lag) === */
-window.toggleSubscriberPlanV113 = function(subscriberId, planId, isEnabled) {
-  try {
-    const key = 'aramky_subscribers_cache';
-    const subs = JSON.parse(localStorage.getItem(key) || '[]');
-    const idx = subs.findIndex(function(s) { return s.id === subscriberId; });
-    if (idx === -1) return;
-    const set = new Set(subs[idx].allowed_plans || [subs[idx].plan || 'mark']);
-    if (isEnabled) set.add(planId); else set.delete(planId);
-    subs[idx].allowed_plans = Array.from(set);
-    localStorage.setItem(key, JSON.stringify(subs));
-    const badge = document.getElementById('plans-badge-' + subscriberId);
-    if (badge) badge.textContent = subs[idx].allowed_plans.join(' ، ');
-    if (typeof window.syncSubscriberToCloud === 'function') {
-      window.syncSubscriberToCloud(subs[idx]).catch(function() {});
-    }
-  } catch (e) {}
-};
-</script>
-
 </body>
 </html>

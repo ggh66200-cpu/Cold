@@ -12,9 +12,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=92">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=92">
-<link rel="apple-touch-icon" href="/icon.png?v=92">
+<link rel="icon" href="/favicon.ico?v=113">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=113">
+<link rel="apple-touch-icon" href="/icon.png?v=113">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -838,8 +838,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="./splash-aramky.png?v=92"
-        data-next-src="./icon.png?v=92"
+        src="./splash-aramky.png?v=113"
+        data-next-src="./icon.png?v=113"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -946,7 +946,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 flex flex-col items-center justify-center">
           <div class="absolute inset-2 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 55%, transparent 75%); filter: blur(10px);"></div>
           <div class="aramky-splash-d2-wrap relative w-full h-full flex items-center justify-center">
-            <img src="./splash-aramky.png?v=92" data-next-src="./icon.png?v=92" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
+            <img src="./splash-aramky.png?v=113" data-next-src="./icon.png?v=113" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
           </div>
           <span class="relative -mt-3 bg-[#070A12]/95 border border-gold/80 text-gold text-[10px] font-black px-3.5 py-0.5 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
@@ -1365,8 +1365,9 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <option value="mark">⚜️ باقة Mark الفاخرة</option>
         <option value="aidel">🛡️ باقة ايدل (Aidel)</option>
         <option value="trader">⚖️ باقة تاجر الجملة</option>
-        <option value="quality">💎 باقة كوالتي (المجوهرات والألماس)</option>
         <option value="trader_elite">👑 باقة تاجر نخبة (الذهبية الشاملة)</option>
+        <option value="jewelry">💎 باقة المجوهرات</option>
+        <option value="quality">✨ باقة كواليتي للذهب والمجوهرات</option>
         <option value="pro">🌟 باقة ARAMKY PRO</option>
         <option value="studio">🧊 باقة Studio 3D</option>
       </select>
@@ -1454,6 +1455,59 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           </div>
           <button type="button" onclick="addExpense()" class="w-full gold-gradient text-darkbg font-bold py-3 rounded-2xl shadow-lg"><span id="i18n-exp-save-btn">تسجيل المصروف</span></button>
         </div>
+        <div id="import-landed-cost-card" class="hidden bg-gradient-to-br from-[#070A12] via-[#0B132B] to-[#070A12] p-5 sm:p-6 rounded-3xl border border-[#D4AF37]/50 shadow-2xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
+              <div>
+                <h3 class="font-black text-[#D4AF37] text-sm sm:text-base">حاسبة كلفة الاستيراد التلقائية (Landed Cost)</h3>
+                <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <input type="hidden" id="imp-currency" value="usd">
+              <button type="button" id="btn-imp-curr-usd" onclick="setImportCalcCurrency('usd')" class="bg-emerald-500 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">دولار ($)</button>
+              <button type="button" id="btn-imp-curr-iqd" onclick="setImportCalcCurrency('iqd')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer">دينار (د.ع)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">حوالة وفرق صرف:</label>
+              <input type="number" step="0.01" id="imp-fee-transfer" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">شحن وتأمين:</label>
+              <input type="number" step="0.01" id="imp-fee-shipping" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">كمرك وفحص:</label>
+              <input type="number" step="0.01" id="imp-fee-customs" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+          </div>
+
+          <div id="imp-items-rows" class="space-y-2.5"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="addImportCalcRow()" class="bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
+              <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
+            </button>
+            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
+              تصفير الحاسبة
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-darkbg/95 p-3.5 rounded-2xl border border-[#D4AF37]/30 text-xs">
+            <div><span class="text-[10px] text-slate-400 block">إجمالي المصاريف المشتركة</span><strong id="imp-sum-fees" class="text-amber-300 font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي الكلفة الواصلة</span><strong id="imp-sum-landed" class="text-[#D4AF37] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي البيع المقترح</span><strong id="imp-sum-sell" class="text-emerald-400 font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">الربح الصافي المتوقع</span><strong id="imp-sum-profit" class="text-cyan-300 font-black">$0.00</strong></div>
+          </div>
+
+          <button type="button" onclick="pushImportItemsToInventory()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer">
+            <i class="fa-solid fa-boxes-packing"></i> اعتماد الكلفة وإضافة جميع القطع للمخزن
+          </button>
+        </div>
       </div>
 
       <div id="studio-vault-section" class="hidden space-y-4">
@@ -1492,7 +1546,12 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div class="flex items-center gap-2 flex-wrap"><h3 class="font-black text-emerald-300 text-lg"><i class="fa-solid fa-scale-unbalanced"></i> ARAMKY التاجر — حساب الجملة</h3><span id="trd-elite-badge" class="hidden bg-gradient-to-l from-amber-400 to-yellow-200 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">👑 تاجر نخبة ELITE</span></div>
             <p class="text-[11px] text-slate-400">تحويل فوري بين العيارات وفصل ذمة الذهب (غرام) عن الأجرة ($) — مربوط بدفتر الديون</p>
           </div>
-          <button type="button" onclick="switchTab('dashboard')" class="bg-cardbg border border-gold/40 text-gold hover:bg-gold/10 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-vault"></i> الخزنة والرئيسية</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="switchTab('debts')" class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-book"></i> ديون التجار (غ / $ / د.ع)</button>
+            <button type="button" onclick="switchTab('logs')" class="bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-scale-balanced"></i> جرد المثاقيل والسجلات</button>
+            <button type="button" onclick="openPriceModal()" class="bg-gold/20 border border-gold/50 text-gold hover:bg-gold/30 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-coins"></i> أسعار المثقال</button>
+            <button type="button" onclick="switchTab('support')" class="bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer"><i class="fa-solid fa-headset"></i> الدعم</button>
+          </div>
         </div>
 
         <div id="trader-vault-bar" class="bg-gradient-to-l from-emerald-950/40 via-darkbg to-amber-950/30 p-4 rounded-2xl border border-emerald-500/35 space-y-3 text-xs">
@@ -1936,8 +1995,18 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             <span id="cart-total-price" class="text-2xl font-black text-gold">0 د.ع</span>
           </div>
 
+          <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-gold font-black"><i class="fa-solid fa-receipt"></i> طريقة إخراج الفاتورة:</span>
+            <input type="hidden" id="pos-invoice-mode" value="print">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="btn-pos-inv-print" onclick="setPosInvoiceOutputMode('print')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">🖨️ طباعة رقمية</button>
+              <button type="button" id="btn-pos-inv-manual" onclick="setPosInvoiceOutputMode('manual')" class="bg-cardbg border border-amber-400/45 text-amber-200 font-bold px-3 py-1.5 rounded-xl cursor-pointer">✍️ فاتورة يدوية (بدون طباعة)</button>
+              <button type="button" id="btn-pos-inv-whatsapp" onclick="setPosInvoiceOutputMode('whatsapp')" class="bg-cardbg border border-emerald-400/45 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer">📲 واتساب فقط</button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <button type="button" onclick="completeSale('cash')" class="gold-gradient text-darkbg font-black py-4 rounded-2xl shadow-xl"><i class="fa-solid fa-money-bill-wave"></i> إتمام البيع وطباعة الفاتورة</button>
+            <button type="button" id="btn-pos-cash-sale" onclick="completeSale('cash')" class="gold-gradient text-darkbg font-black py-4 rounded-2xl shadow-xl"><i class="fa-solid fa-money-bill-wave"></i> إتمام البيع وطباعة الفاتورة</button>
             <button type="button" id="btn-pos-debt-sale" onclick="completeSale('debt')" class="system-card border-2 border-amber-500/70 text-amber-400 font-black py-4 rounded-2xl shadow-xl"><i class="fa-solid fa-user-plus"></i> تسجيل آجل (يطلبهم +)</button>
           </div>
         </div>
@@ -2420,6 +2489,14 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <div class="md:col-span-2"><label class="text-xs text-slate-400 block mb-1">نبذة:</label><textarea id="store-bio" rows="2" class="w-full bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none"></textarea></div>
           <div class="md:col-span-2"><label class="text-xs text-sky-300 font-bold block mb-1"><i class="fa-solid fa-gem"></i> شروط ضمان واستبدال الألماس والمجوهرات (تطبع بالفاتورة):</label><textarea id="store-diamond-policy" rows="2" placeholder="مثال: ضمان أصالة الألماس والأحجار الكريمة؛ يخضع الاستبدال والاسترجاع للفحص وشروط السوق العراقي." class="w-full bg-darkbg border border-sky-500/35 rounded-2xl p-3 text-xs outline-none"></textarea></div>
         </div>
+        <div class="bg-darkbg p-3.5 rounded-2xl border border-gold/30 space-y-2 text-xs">
+          <label class="text-gold font-black block"><i class="fa-solid fa-print"></i> نظام الفاتورة الافتراضي للمحل:</label>
+          <select id="store-invoice-mode" class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-xl p-2.5 text-slate-200 font-bold outline-none">
+            <option value="print">🖨️ فاتورة رقمية + فتح نافذة الطباعة تلقائياً (A5 / 80mm)</option>
+            <option value="manual">✍️ فاتورة يدوية (تسجيل المبيعات بالنظام بدون فتح الطابعة)</option>
+            <option value="whatsapp">📲 إرسال واتساب فقط للزبون (بدون طباعة ورقية)</option>
+          </select>
+        </div>
         <label class="flex items-center gap-2.5 bg-darkbg p-3 rounded-2xl border border-gold/30 text-xs text-amber-200 font-bold cursor-pointer">
             <input type="checkbox" id="store-show-making-details" class="accent-amber-400 w-4 h-4">
             <span>إظهار تفاصيل أجور الصياغة وسعر الغرام والمثقال للزبائن في المعرض العام</span>
@@ -2466,19 +2543,19 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             <span id="i18n-debts-summary-them" class="text-xs text-emerald-300 font-bold block">يطلبهم (+)</span>
             <strong id="debts-summary-them" class="text-xl font-black text-emerald-400 mt-1 block">0 د.ع</strong>
             <span id="debts-summary-usd-plus" class="text-[11px] text-sky-300 font-mono block">دولار تطلبهم: $0.00</span>
-            <span id="debts-summary-gold-plus" class="text-[11px] text-amber-300 font-mono block">ذهب تطلبهم: 0 غرام</span>
+            <span id="debts-summary-gold-plus" data-gold-debt-only="1" class="text-[11px] text-amber-300 font-mono block">ذهب تطلبهم: 0 غرام</span>
           </div>
           <div id="debts-summary-box-us" class="bg-rose-950/35 border border-rose-500/40 p-4 rounded-2xl shadow-lg space-y-0.5">
             <span id="i18n-debts-summary-us" class="text-xs text-rose-300 font-bold block">يطلبوك (-)</span>
             <strong id="debts-summary-us" class="text-xl font-black text-rose-400 mt-1 block">0 د.ع</strong>
             <span id="debts-summary-usd-minus" class="text-[11px] text-sky-300 font-mono block">دولار يطلبوك: $0.00</span>
-            <span id="debts-summary-gold-minus" class="text-[11px] text-amber-300 font-mono block">ذهب يطلبوك: 0 غرام</span>
+            <span id="debts-summary-gold-minus" data-gold-debt-only="1" class="text-[11px] text-amber-300 font-mono block">ذهب يطلبوك: 0 غرام</span>
           </div>
           <div id="debts-summary-box-net" class="bg-amber-950/30 border border-gold/40 p-4 rounded-2xl shadow-lg space-y-0.5">
             <span id="i18n-debts-summary-net" class="text-xs text-gold font-bold block">صافي الديون</span>
             <strong id="debts-summary-net" class="text-xl font-black text-gold mt-1 block">0 د.ع</strong>
             <span id="debts-summary-usd-net" class="text-[11px] text-sky-200 font-mono block">صافي الدولار: $0.00</span>
-            <span id="debts-summary-gold-net" class="text-[11px] text-slate-300 font-mono block">صافي الذهب: 0 غرام</span>
+            <span id="debts-summary-gold-net" data-gold-debt-only="1" class="text-[11px] text-slate-300 font-mono block">صافي الذهب: 0 غرام</span>
           </div>
         </div>
 
@@ -2486,7 +2563,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <div class="flex flex-wrap items-center justify-between gap-2 bg-cardbg/70 border border-gold/25 px-3.5 py-2.5 rounded-2xl text-xs">
             <span class="text-gold font-black">نوع الدين السريع (يطلبهم +):</span>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">🥇 ذهب (غرام)</button>
+              <button type="button" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">🥇 ذهب (غرام)</button>
               <button type="button" onclick="selectLuxuryDebtType('يطلبهم دولار زيادة (+)', 'يطلبهم — زيادة دولار (+)')" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">💵 دولار ($)</button>
               <button type="button" onclick="selectLuxuryDebtType('يطلبهم أموال زيادة (+)', 'يطلبهم — زيادة دينار (+)')" class="bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-black px-3 py-1.5 rounded-xl cursor-pointer">🇮🇶 دينار (د.ع)</button>
             </div>
@@ -2515,10 +2592,10 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
                 <button type="button" id="btn-dmode-minus-usd" onclick="selectLuxuryDebtType('يطلبهم دولار نقصان (-)', 'يطلبهم — نقصان دولار (-)')" class="bg-sky-950/75 hover:bg-sky-900/70 border-2 border-sky-500/45 text-sky-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-minus-circle text-sm text-sky-300"></i> <span>دولار (-)</span>
                 </button>
-                <button type="button" id="btn-dmode-plus-gold" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="bg-amber-600/25 hover:bg-amber-600/35 border-2 border-amber-400/60 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-dmode-plus-gold" data-gold-debt-only="1" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="bg-amber-600/25 hover:bg-amber-600/35 border-2 border-amber-400/60 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-coins text-sm text-gold"></i> <span>ذهب (+)</span>
                 </button>
-                <button type="button" id="btn-dmode-minus-gold" onclick="selectLuxuryDebtType('يطلبهم ذهب نقصان (-)', 'يطلبهم — نقصان ذهب (-)')" class="bg-amber-950/75 hover:bg-amber-900/70 border-2 border-amber-500/45 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-dmode-minus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبهم ذهب نقصان (-)', 'يطلبهم — نقصان ذهب (-)')" class="bg-amber-950/75 hover:bg-amber-900/70 border-2 border-amber-500/45 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-scale-balanced text-sm text-amber-300"></i> <span>ذهب (-)</span>
                 </button>
               </div>
@@ -2541,10 +2618,10 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
                 <button type="button" id="btn-dmode-us-minus-usd" onclick="selectLuxuryDebtType('يطلبوني دولار نقصان (-)', 'يطلبوني — نقصان دولار (-)')" class="bg-sky-950/75 hover:bg-sky-900/70 border-2 border-sky-500/45 text-sky-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-minus-circle text-sm text-sky-300"></i> <span>دولار (-)</span>
                 </button>
-                <button type="button" id="btn-dmode-us-plus-gold" onclick="selectLuxuryDebtType('يطلبوني ذهب زيادة (+)', 'يطلبوني — زيادة ذهب (+)')" class="bg-amber-600/25 hover:bg-amber-600/35 border-2 border-amber-400/60 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-dmode-us-plus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبوني ذهب زيادة (+)', 'يطلبوني — زيادة ذهب (+)')" class="bg-amber-600/25 hover:bg-amber-600/35 border-2 border-amber-400/60 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-coins text-sm text-amber-300"></i> <span>ذهب (+)</span>
                 </button>
-                <button type="button" id="btn-dmode-us-minus-gold" onclick="selectLuxuryDebtType('يطلبوني ذهب نقصان (-)', 'يطلبوني — نقصان ذهب (-)')" class="bg-slate-900/90 hover:bg-slate-800 border-2 border-rose-500/45 text-rose-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-dmode-us-minus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبوني ذهب نقصان (-)', 'يطلبوني — نقصان ذهب (-)')" class="bg-slate-900/90 hover:bg-slate-800 border-2 border-rose-500/45 text-rose-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-scale-balanced text-sm text-rose-300"></i> <span>ذهب (-)</span>
                 </button>
               </div>
@@ -2850,7 +2927,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <span class="flex items-center gap-2"><i class="fa-solid fa-minus-circle text-emerald-400"></i> 2. يطلبهم أموال نقصان (-)</span>
         <i class="fa-solid fa-chevron-left text-slate-500"></i>
       </button>
-      <button type="button" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="w-full bg-darkbg border border-amber-500/40 hover:border-gold p-3.5 rounded-2xl text-xs font-bold text-amber-300 flex items-center justify-between transition">
+      <button type="button" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبهم ذهب زيادة (+)', 'يطلبهم — زيادة ذهب (+)')" class="w-full bg-darkbg border border-amber-500/40 hover:border-gold p-3.5 rounded-2xl text-xs font-bold text-amber-300 flex items-center justify-between transition">
         <span class="flex items-center gap-2"><i class="fa-solid fa-coins text-gold"></i> 3. يطلبهم ذهب زيادة (+)</span>
         <i class="fa-solid fa-chevron-left text-slate-500"></i>
       </button>
@@ -3159,14 +3236,14 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
 <div id="storefront-modal" style="z-index:305;" class="fixed inset-0 bg-darkbg/95 z-[305] hidden overflow-y-auto p-4 sm:p-6">
   <div class="max-w-6xl mx-auto space-y-6">
     <div class="system-card rounded-3xl overflow-hidden border border-gold/40 shadow-2xl">
-      <div class="relative h-36 sm:h-52 bg-cardbg">
+      <div class="relative h-40 sm:h-52 bg-cardbg">
         <img id="sf-cover-img" src="./icon.png" onerror="handleBrandImageError(this)" class="w-full h-full object-contain bg-[#04060c]">
-        <div class="absolute inset-0 bg-gradient-to-t from-darkbg via-darkbg/30 to-transparent"></div>
-        <button type="button" id="sf-close-btn" onclick="closeStorefrontView()" class="absolute top-3 left-3 z-[240] bg-rose-600/95 hover:bg-rose-500 text-white px-3.5 py-2 rounded-xl text-xs font-black shadow-xl cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-t from-darkbg via-darkbg/30 to-transparent pointer-events-none"></div>
+        <button type="button" id="sf-close-btn" onclick="closeStorefrontView()" class="absolute top-3 left-3 z-30 bg-rose-600/95 hover:bg-rose-500 text-white px-3.5 py-2 rounded-xl text-xs font-black shadow-xl cursor-pointer">
           <i class="fa-solid fa-xmark"></i> إغلاق المعرض
         </button>
       </div>
-      <div class="p-4 sm:p-5 space-y-3 bg-darkbg/90">
+      <div class="relative z-10 p-4 sm:p-5 space-y-3 bg-darkbg/95">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <img id="sf-logo-img" src="./icon.png" onerror="handleBrandImageError(this)" class="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl object-contain bg-darkbg border-2 border-gold p-1 shadow-xl shrink-0">
@@ -3256,8 +3333,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
 </div>
 
 <script src="/aramky-core.js?v=113"></script>
-<script src="/aramky-i18n.js?v=92"></script>
-<script src="/aramky-studio.js?v=92"
+<script src="/aramky-i18n.js?v=113"></script>
+<script src="/aramky-studio.js?v=113"
 ></script>
 <script src="/app.js?v=113"></script>
 
@@ -3302,6 +3379,13 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       <input type="text" id="pub-mkt-search-item" oninput="renderPublicMarketplace()" placeholder="ابحث باسم القطعة أو العيار (مثلاً: محبس، 21)..." class="w-full bg-cardbg border border-slate-700 focus:border-gold rounded-2xl px-4 py-3 text-sm text-white outline-none">
     </div>
 
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="text-slate-400 font-bold ml-1">نوع المعرض:</span>
+      <button type="button" id="pub-stype-all" onclick="setPublicMarketplaceStoreType('all')" class="bg-amber-400 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">كل المعارض</button>
+      <button type="button" id="pub-stype-goldsmith" onclick="setPublicMarketplaceStoreType('goldsmith')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 صاغة الذهب</button>
+      <button type="button" id="pub-stype-jewelry" onclick="setPublicMarketplaceStoreType('jewelry_showroom')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">💎 معارض المجوهرات والألماس</button>
+      <button type="button" id="pub-stype-hybrid" onclick="setPublicMarketplaceStoreType('gold_and_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">👑 ذهب ومجوهرات</button>
+    </div>
     <div class="flex flex-wrap gap-1.5 text-[11px]">
       <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">الكل</button>
       <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 الذهب</button>
@@ -3559,29 +3643,9 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
 <script>
 (function(){
   if (!('serviceWorker' in navigator)) return;
-  let reloading = false;
-  function triggerSmoothReload(newVer) {
-    if (reloading) return;
-    const prev = localStorage.getItem('aramky_sw_ver') || '';
-    if (newVer && prev === newVer) return;
-    if (newVer) localStorage.setItem('aramky_sw_ver', newVer);
-    if (!prev) return; // First install doesn't need reload
-    reloading = true;
-    window.location.reload();
-  }
   navigator.serviceWorker.addEventListener('message', function(ev) {
-    if (ev && ev.data && ev.data.type === 'ARAMKY_SW_UPDATED') {
-      triggerSmoothReload(ev.data.version || 'updated');
-    }
-  });
-  navigator.serviceWorker.addEventListener('controllerchange', function() {
-    triggerSmoothReload('ctrl_' + Date.now());
-  });
-  document.addEventListener('visibilitychange', function() {
-    if (document.visibilityState === 'visible') {
-      navigator.serviceWorker.getRegistration().then(function(reg) {
-        if (reg) reg.update().catch(function(){});
-      }).catch(function(){});
+    if (ev && ev.data && ev.data.type === 'ARAMKY_SW_UPDATED' && ev.data.version) {
+      try { localStorage.setItem('aramky_sw_ver', ev.data.version); } catch (_) {}
     }
   });
 })();
@@ -3616,65 +3680,6 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       <button type="button" onclick="closeLuxuryCategoryPicker()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
     </div>
     <div id="luxury-category-picker-list" class="space-y-2"></div>
-  </div>
-</div>
-
-
-<!-- === ARAMKY v113: Import Cost Calculator & Invoice Mode === -->
-<style>
-  #import-calculator-card {
-    background: linear-gradient(145deg, #0b132b, #111c3d);
-    border: 1px solid #d4af37;
-    border-radius: 14px;
-    padding: 14px 16px;
-    margin: 14px auto;
-    max-width: 1100px;
-    box-shadow: 0 10px 26px rgba(0,0,0,0.4);
-  }
-  #import-calculator-card input, #invoice-mode-select {
-    padding: 9px 10px;
-    border-radius: 8px;
-    background: #1c2541;
-    color: #fff;
-    border: 1px solid #3a506b;
-    font-family: inherit;
-  }
-  #import-calculator-card input:focus, #invoice-mode-select:focus {
-    outline: none;
-    border-color: #d4af37;
-  }
-  .aramky-store-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    border: 1px solid #d4af37;
-    color: #d4af37;
-    background: rgba(212,175,55,0.12);
-    margin: 4px 0;
-  }
-</style>
-<div id="aramky-v113-widgets" style="display:none;">
-  <div id="import-calculator-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="window.toggleImportCalculator && window.toggleImportCalculator()">
-      <h3 style="color:#d4af37; margin:0; font-size:1.02rem;">💎 حاسبة كلفة الاستيراد (الشحنة) — توزيع تلقائي للمصاريف</h3>
-      <span id="import-calc-arrow" style="color:#d4af37; font-size:1.1rem;">▼</span>
-    </div>
-    <div id="import-calc-body" style="display:none; margin-top:12px;">
-      <p style="color:#cbd5e1; font-size:0.84rem; margin:0 0 8px 0;">المصاريف المشتركة للشحنة (تتوزع تلقائياً حسب نسبة سعر كل قطعة):</p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:10px;">
-        <input id="imp-transfer" type="number" step="any" placeholder="حوالة وفرق صرف ($)">
-        <input id="imp-shipping" type="number" step="any" placeholder="شحن وتأمين ($)">
-        <input id="imp-customs"  type="number" step="any" placeholder="كمرك وفحص ($)">
-      </div>
-      <div id="imp-items-list"></div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-        <button type="button" onclick="window.addImportItemRow && window.addImportItemRow()" style="background:#1c2541; color:#d4af37; border:1px solid #d4af37; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:700;">+ إضافة قطعة</button>
-        <button type="button" onclick="window.runImportCalculation && window.runImportCalculation()" style="background:#d4af37; color:#0b132b; font-weight:800; border:none; padding:8px 18px; border-radius:8px; cursor:pointer;">احسب الكلفة الواصلة</button>
-      </div>
-      <div id="imp-result-box" style="margin-top:12px; color:#f8fafc; font-size:0.9rem;"></div>
-    </div>
   </div>
 </div>
 
