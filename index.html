@@ -12,9 +12,9 @@ try{if(localStorage.getItem('aramky_fixed_scale_mode_v1')==='1'){var sw=Math.max
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=121">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=121">
-<link rel="apple-touch-icon" href="/icon.png?v=121">
+<link rel="icon" href="/favicon.ico?v=122">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=122">
+<link rel="apple-touch-icon" href="/icon.png?v=122">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -839,8 +839,8 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="./splash-aramky.png?v=121"
-        data-next-src="./icon.png?v=121"
+        src="./splash-aramky.png?v=122"
+        data-next-src="./icon.png?v=122"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -947,7 +947,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 flex flex-col items-center justify-center">
           <div class="absolute inset-2 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 55%, transparent 75%); filter: blur(10px);"></div>
           <div class="aramky-splash-d2-wrap relative w-full h-full flex items-center justify-center">
-            <img src="./splash-aramky.png?v=121" data-next-src="./icon.png?v=121" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
+            <img src="./splash-aramky.png?v=122" data-next-src="./icon.png?v=122" onerror="handleSplashLogoFallback(this)" alt="ARAMKY Logo" class="w-full h-full object-contain">
           </div>
           <span class="relative -mt-3 bg-[#070A12]/95 border border-gold/80 text-gold text-[10px] font-black px-3.5 py-0.5 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap tracking-widest">ARAMKY • أرامكي</span>
         </div>
@@ -1296,11 +1296,12 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <span class="text-[10px] text-gold font-black"><i class="fa-solid fa-gem"></i> اختر عيار الذهب:</span>
           <input type="hidden" id="dcm-action-karat" value="21">
         </div>
-        <div id="dcm-karat-btns" class="grid grid-cols-5 gap-1.5">
+        <div id="dcm-karat-btns" class="grid grid-cols-6 gap-1.5">
           <button type="button" data-dcm-k="24" onclick="selectCardModalKarat(24)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-1.5 rounded-xl text-[11px] cursor-pointer">24</button>
           <button type="button" data-dcm-k="22" onclick="selectCardModalKarat(22)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-1.5 rounded-xl text-[11px] cursor-pointer">22</button>
           <button type="button" data-dcm-k="21" onclick="selectCardModalKarat(21)" class="bg-gold text-darkbg font-black py-1.5 rounded-xl text-[11px] shadow cursor-pointer">21</button>
           <button type="button" data-dcm-k="18" onclick="selectCardModalKarat(18)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-1.5 rounded-xl text-[11px] cursor-pointer">18</button>
+          <button type="button" data-dcm-k="14" onclick="selectCardModalKarat(14)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-1.5 rounded-xl text-[11px] cursor-pointer">14</button>
           <button type="button" data-dcm-k="9" onclick="selectCardModalKarat(9)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-1.5 rounded-xl text-[11px] cursor-pointer">9</button>
         </div>
       </div>
@@ -1417,6 +1418,19 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
           <button type="button" id="dash-btn-prices" onclick="openPriceModal()" class="bg-cardbg border border-slate-700 text-slate-300 px-3.5 py-2 rounded-xl"><i class="fa-solid fa-coins"></i> <span id="i18n-prices-label">الأسعار (5)</span></button>
           <button type="button" id="dash-btn-reset" onclick="openResetSystemModal()" class="bg-rose-600/20 border border-rose-500/60 text-rose-300 px-3.5 py-2 rounded-xl font-bold"><i class="fa-solid fa-power-off"></i> <span id="i18n-reset-label">تصفير (0)</span></button>
         </div>
+      </div>
+
+      <div id="dashboard-trader-karats-card" class="hidden system-card p-5 rounded-3xl border border-emerald-500/40 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div>
+            <h3 class="font-black text-emerald-300 text-sm sm:text-base"><i class="fa-solid fa-scale-unbalanced text-gold"></i> رصيد التجار حسب العيارات والتقسيمات (اضغط على أي عيار للتفاصيل)</h3>
+            <p class="text-[11px] text-slate-400">عرض الأوزان بالغرام أو الكيلو وتفاصيل كل صنف (محابس، كلادة، أساور...) وأجور صياغته</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button type="button" onclick="switchTab('trader')" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-black px-3 py-1.5 rounded-xl cursor-pointer"><i class="fa-solid fa-sliders"></i> تقسيم الأوزان وواجهة التاجر</button>
+          </div>
+        </div>
+        <div id="dash-trader-karat-cards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs"></div>
       </div>
 
       <div id="dashboard-vault-section" class="space-y-4">
@@ -1563,18 +1577,40 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             </div>
           </div>
 
-          <div id="trd-stock-adjust-box" class="hidden bg-cardbg/90 p-3 rounded-xl border border-gold/35 flex flex-wrap items-center gap-2">
-            <span class="text-gold font-bold">إضافة رصيد للخزنة:</span>
-            <input type="hidden" id="trd-stock-add-karat" value="21">
-            <div class="flex flex-wrap gap-1" id="trd-stock-karat-btns">
-              <button type="button" data-trd-stk="24" onclick="selectTraderStockAddKarat(24)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1.5 rounded-lg font-black text-[11px] cursor-pointer">24</button>
-              <button type="button" data-trd-stk="22" onclick="selectTraderStockAddKarat(22)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1.5 rounded-lg font-black text-[11px] cursor-pointer">22</button>
-              <button type="button" data-trd-stk="21" onclick="selectTraderStockAddKarat(21)" class="bg-gold text-darkbg px-2.5 py-1.5 rounded-lg font-black text-[11px] shadow cursor-pointer">21</button>
-              <button type="button" data-trd-stk="18" onclick="selectTraderStockAddKarat(18)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1.5 rounded-lg font-black text-[11px] cursor-pointer">18</button>
-              <button type="button" data-trd-stk="9" onclick="selectTraderStockAddKarat(9)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1.5 rounded-lg font-black text-[11px] cursor-pointer">9</button>
+          <div id="trd-stock-adjust-box" class="hidden bg-cardbg/95 p-4 rounded-2xl border border-gold/45 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-gold font-black text-xs"><i class="fa-solid fa-layer-group"></i> إضافة وتقسيم رصيد الخزنة (غرام أو كيلو):</span>
+                <input type="hidden" id="trd-stock-add-karat" value="21">
+                <div class="flex flex-wrap gap-1" id="trd-stock-karat-btns">
+                  <button type="button" data-trd-stk="24" onclick="selectTraderStockAddKarat(24)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer">24</button>
+                  <button type="button" data-trd-stk="22" onclick="selectTraderStockAddKarat(22)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer">22</button>
+                  <button type="button" data-trd-stk="21" onclick="selectTraderStockAddKarat(21)" class="bg-gold text-darkbg px-2.5 py-1 rounded-lg font-black text-[11px] shadow cursor-pointer">21</button>
+                  <button type="button" data-trd-stk="18" onclick="selectTraderStockAddKarat(18)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer">18</button>
+                  <button type="button" data-trd-stk="14" onclick="selectTraderStockAddKarat(14)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer">14</button>
+                  <button type="button" data-trd-stk="9" onclick="selectTraderStockAddKarat(9)" class="bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer">9</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="hidden" id="trd-stock-unit" value="gram">
+                <button type="button" id="btn-trd-stk-unit-g" onclick="setTraderStockUnit('gram')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">غرام (غ)</button>
+                <button type="button" id="btn-trd-stk-unit-kg" onclick="setTraderStockUnit('kg')" class="bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">كيلو (1000 غ)</button>
+              </div>
             </div>
-            <input type="number" step="0.01" id="trd-stock-add-grams" placeholder="الوزن بالغرام..." class="w-32 bg-darkbg border border-slate-700 rounded-lg px-2.5 py-1.5 text-gold font-bold outline-none">
-            <button type="button" onclick="addManualTraderGoldStock()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-lg cursor-pointer">حفظ بالخزنة</button>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+              <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800">
+                <label class="text-[10px] text-slate-400 block mb-1">إجمالي الكمية الكلية الداخلة (اختياري للمقارنة):</label>
+                <input type="number" step="0.001" id="trd-stock-master-total" oninput="updateTraderSplitBalanceHint()" placeholder="مثلاً: 1 (كيلو) أو 1000 (غرام)" class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-1.5 text-gold font-black outline-none">
+              </div>
+              <div id="trd-split-balance-hint" class="sm:col-span-2 bg-darkbg/90 p-2.5 rounded-xl border border-emerald-500/30 text-[11px] text-emerald-300 font-bold">
+                أضف خانات التقسيم أدناه (مثلاً: 500 غ محابس بأجرة 4$ + 500 غ كلادة بأجرة 5$) وسيتم حفظ كل صنف وأجرته داخل العيار
+              </div>
+            </div>
+            <div id="trd-stock-split-rows" class="space-y-2"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="addTraderStockSplitRow()" class="bg-gold/20 hover:bg-gold/30 border border-gold/50 text-gold font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer"><i class="fa-solid fa-plus"></i> إضافة خانة تقسيم جديدة (صنف + وزن + أجرة)</button>
+              <button type="button" onclick="addManualTraderGoldStock()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-2 rounded-xl text-xs shadow-lg cursor-pointer"><i class="fa-solid fa-vault"></i> حفظ التقسيمات بالخزنة</button>
+            </div>
           </div>
 
           <div class="bg-cardbg/80 p-3 rounded-xl border border-slate-800 space-y-2">
@@ -1596,22 +1632,24 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             <div>
               <span class="text-slate-400 font-bold block mb-1.5">عيار الذهب الموجود:</span>
               <input type="hidden" id="trd-conv-karat" value="18">
-              <div class="grid grid-cols-5 gap-1.5" id="trd-source-karat-btns">
+              <div class="grid grid-cols-6 gap-1.5" id="trd-source-karat-btns">
                 <button type="button" data-trd-src="24" onclick="setTraderSourceKarat(24)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">24</button>
                 <button type="button" data-trd-src="22" onclick="setTraderSourceKarat(22)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">22</button>
                 <button type="button" data-trd-src="21" onclick="setTraderSourceKarat(21)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">21</button>
                 <button type="button" data-trd-src="18" onclick="setTraderSourceKarat(18)" class="bg-gold text-darkbg font-black py-2 rounded-xl shadow cursor-pointer">18</button>
+                <button type="button" data-trd-src="14" onclick="setTraderSourceKarat(14)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">14</button>
                 <button type="button" data-trd-src="9" onclick="setTraderSourceKarat(9)" class="bg-cardbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">9</button>
               </div>
             </div>
             <div>
               <span class="text-slate-400 font-bold block mb-1.5">العيار اللي تحاسبون عليه (اختياري):</span>
               <input type="hidden" id="trd-target-karat" value="21">
-              <div class="grid grid-cols-5 gap-1.5" id="trd-target-karat-btns">
+              <div class="grid grid-cols-6 gap-1.5" id="trd-target-karat-btns">
                 <button type="button" data-trd-tgt="24" onclick="setTraderTargetKarat(24)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">24</button>
                 <button type="button" data-trd-tgt="22" onclick="setTraderTargetKarat(22)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">22</button>
                 <button type="button" data-trd-tgt="21" onclick="setTraderTargetKarat(21)" class="bg-emerald-500 text-darkbg font-black py-2 rounded-xl shadow cursor-pointer">21</button>
                 <button type="button" data-trd-tgt="18" onclick="setTraderTargetKarat(18)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">18</button>
+                <button type="button" data-trd-tgt="14" onclick="setTraderTargetKarat(14)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">14</button>
                 <button type="button" data-trd-tgt="9" onclick="setTraderTargetKarat(9)" class="bg-cardbg text-emerald-300 border border-emerald-500/30 font-black py-2 rounded-xl cursor-pointer">9</button>
               </div>
             </div>
@@ -1667,8 +1705,23 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
             <input type="tel" id="trd-jeweler-phone" placeholder="رقم واتساب الصائغ..." class="bg-cardbg border border-slate-700 rounded-xl p-3 text-emerald-400 font-mono outline-none">
             <input type="text" id="trd-item-desc" placeholder="الصنف (مثلاً: صينية أساور - 20 قطعة)" class="bg-cardbg border border-slate-700 rounded-xl p-3 text-white outline-none">
           </div>
+          <div class="bg-cardbg/90 border border-gold/35 rounded-2xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-gold font-black text-xs"><i class="fa-solid fa-boxes-packing"></i> تفاصيل الأصناف والأوزان المسلّمة (اختياري — للتفصيل حسب الصنف وأجرته):</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="hidden" id="trd-inv-weight-unit" value="gram">
+                <button type="button" id="btn-trd-inv-unit-g" onclick="setTraderInvoiceWeightUnit('gram')" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[10px] cursor-pointer">غرام (غ)</button>
+                <button type="button" id="btn-trd-inv-unit-kg" onclick="setTraderInvoiceWeightUnit('kg')" class="bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[10px] cursor-pointer">كيلو (1000 غ)</button>
+                <button type="button" onclick="addTraderInvoiceLineRow()" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-black px-2.5 py-1 rounded-lg text-[10px] cursor-pointer"><i class="fa-solid fa-plus"></i> إضافة خانة صنف</button>
+              </div>
+            </div>
+            <div id="trd-invoice-lines-list" class="space-y-2"></div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">ذهب انطيته للصائغ (عيار 21):</label><input type="number" step="0.01" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
+            <div><label id="trd-lbl-sale-w" class="text-gold font-bold block mb-1">ذهب انطيته للصائغ (عيار 21):</label><input type="number" step="0.001" id="trd-sale-weight21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-gold/40 rounded-xl p-2.5 text-gold font-black outline-none"></div>
             <div><label id="trd-lbl-fee-curr" class="text-emerald-300 font-bold block mb-1">الأجرة للغرام ($):</label><input type="number" step="0.1" id="trd-fee-per-gram-usd" oninput="updateTraderInvoicePreview()" placeholder="3" class="w-full bg-cardbg border border-emerald-500/40 rounded-xl p-2.5 text-emerald-300 font-black outline-none"></div>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
@@ -1676,11 +1729,12 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
                 <input type="hidden" id="trd-recv-karat" value="21">
               </div>
               <input type="number" step="0.01" id="trd-recv-gold21" oninput="updateTraderInvoicePreview()" placeholder="0.00" class="w-full bg-cardbg border border-amber-500/40 rounded-xl p-2.5 text-amber-300 font-black outline-none">
-              <div id="trd-recv-karat-btns" class="grid grid-cols-5 gap-1">
+              <div id="trd-recv-karat-btns" class="grid grid-cols-6 gap-1">
                 <button type="button" data-trd-rk="24" onclick="setTraderRecvKarat(24)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">24</button>
                 <button type="button" data-trd-rk="22" onclick="setTraderRecvKarat(22)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">22</button>
                 <button type="button" data-trd-rk="21" onclick="setTraderRecvKarat(21)" class="bg-gold text-darkbg py-1 rounded-lg text-[10px] font-black shadow cursor-pointer">21</button>
                 <button type="button" data-trd-rk="18" onclick="setTraderRecvKarat(18)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">18</button>
+                <button type="button" data-trd-rk="14" onclick="setTraderRecvKarat(14)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">14</button>
                 <button type="button" data-trd-rk="9" onclick="setTraderRecvKarat(9)" class="bg-cardbg text-amber-300 border border-gold/30 py-1 rounded-lg text-[10px] font-black cursor-pointer">9</button>
               </div>
             </div>
@@ -2079,7 +2133,7 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
         <div id="scrap-gold-only-fields" class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div><label class="text-xs text-slate-400 block mb-1">سعر المثقال:</label><input type="number" id="scrap-mithqal-price" oninput="this.dataset.manual='1'; updateScrapPreview()" class="w-full bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm text-gold font-bold outline-none"></div>
           <div><label class="text-xs text-slate-400 block mb-1">الوزن (غرام):</label><input type="number" step="0.001" id="scrap-weight" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none"></div>
-          <div><label class="text-xs text-amber-300 block mb-1">خصم الغرام الواحد (د.ع):</label><input type="number" placeholder="0" id="scrap-deduct" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-amber-500/50 rounded-2xl p-3 text-sm text-amber-300 font-bold outline-none"></div>
+          <div><label class="text-xs text-amber-300 block mb-1">خصم الغرام (د.ع) / ترك زاركون (غ):</label><div class="grid grid-cols-2 gap-1.5"><input type="number" placeholder="خصم د.ع" id="scrap-deduct" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-amber-500/50 rounded-2xl p-3 text-xs text-amber-300 font-bold outline-none"><input type="number" step="0.001" placeholder="ترك زاركون (غ)" id="scrap-zircon-deduct" oninput="updateScrapPreview()" class="w-full bg-darkbg border border-cyan-500/50 rounded-2xl p-3 text-xs text-cyan-300 font-bold outline-none" title="خصم وزن أحجار الزاركون من الوزن القائم"></div></div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="addPieceToScrapCart()" class="bg-gold/20 border border-gold text-gold font-black px-4 py-2.5 rounded-xl text-xs hover:bg-gold/30 transition cursor-pointer"><i class="fa-solid fa-plus"></i> إضافة قطعة كسر أخرى لنفس الوصل</button>
@@ -2708,11 +2762,12 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
               <span class="text-gold font-black"><i class="fa-solid fa-gem"></i> تفاصيل دين الذهب (العيار والقطع):</span>
               <input type="hidden" id="debt-gold-karat" value="21">
             </div>
-            <div class="grid grid-cols-5 gap-1.5" id="debt-karat-btns">
+            <div class="grid grid-cols-6 gap-1.5" id="debt-karat-btns">
               <button type="button" data-debt-k="24" onclick="selectDebtGoldKarat(24)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 24</button>
               <button type="button" data-debt-k="22" onclick="selectDebtGoldKarat(22)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 22</button>
               <button type="button" data-debt-k="21" onclick="selectDebtGoldKarat(21)" class="bg-gold text-darkbg font-black py-2 rounded-xl shadow cursor-pointer">عيار 21</button>
               <button type="button" data-debt-k="18" onclick="selectDebtGoldKarat(18)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 18</button>
+              <button type="button" data-debt-k="14" onclick="selectDebtGoldKarat(14)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 14</button>
               <button type="button" data-debt-k="9" onclick="selectDebtGoldKarat(9)" class="bg-darkbg text-amber-300 border border-gold/30 font-black py-2 rounded-xl cursor-pointer">عيار 9</button>
             </div>
             <input type="text" id="debt-pieces-info" placeholder="تفاصيل القطع (مثال: 3 أساور أو خاتمين)..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl p-2.5 text-amber-100 outline-none">
@@ -3419,11 +3474,11 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
   </div>
 </div>
 
-<script src="/aramky-core.js?v=121"></script>
-<script src="/aramky-i18n.js?v=121"></script>
-<script src="/aramky-studio.js?v=121"
+<script src="/aramky-core.js?v=122"></script>
+<script src="/aramky-i18n.js?v=122"></script>
+<script src="/aramky-studio.js?v=122"
 ></script>
-<script src="/app.js?v=121"></script>
+<script src="/app.js?v=122"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
   <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -3768,6 +3823,81 @@ try{if(localStorage.getItem('aramky_authenticated_session_v1')||sessionStorage.g
       <button type="button" onclick="closeLuxuryCategoryPicker()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
     </div>
     <div id="luxury-category-picker-list" class="space-y-2"></div>
+  </div>
+</div>
+
+
+<div id="trader-karat-detail-modal" style="z-index:385;" onclick="if(event.target===this) closeTraderKaratDetailModal()" class="fixed inset-0 modal-overlay z-[385] flex items-center justify-center hidden p-4">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-lg w-full space-y-4 border-2 border-gold/60 shadow-2xl max-h-[88vh] overflow-y-auto text-xs">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <div>
+        <h3 id="trd-kdet-title" class="text-base font-black text-gold">تفاصيل العيار والتقسيمات</h3>
+        <p id="trd-kdet-subtitle" class="text-[11px] text-slate-400">الأصناف المقسمة وأوزانها وأجور الصياغة الخاصة بكل صنف</p>
+      </div>
+      <button type="button" onclick="closeTraderKaratDetailModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <div id="trd-kdet-body" class="space-y-2.5"></div>
+    <div class="flex gap-2 pt-2 border-t border-slate-800">
+      <button type="button" onclick="closeTraderKaratDetailModal(); switchTab('trader');" class="flex-1 gold-gradient text-darkbg font-black py-2.5 rounded-xl cursor-pointer">فتح واجهة التاجر والتقسيم</button>
+      <button type="button" onclick="closeTraderKaratDetailModal()" class="bg-slate-800 text-slate-300 px-4 py-2.5 rounded-xl font-bold cursor-pointer">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="edit-inventory-item-modal" style="z-index:390;" onclick="if(event.target===this) closeEditInventoryItemModal()" class="fixed inset-0 modal-overlay z-[390] flex items-center justify-center hidden p-4">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-lg w-full space-y-4 border-2 border-gold/60 shadow-2xl max-h-[90vh] overflow-y-auto text-xs">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <div>
+        <h3 class="text-base font-black text-gold"><i class="fa-solid fa-pen-to-square"></i> تعديل السعر وتفاصيل القطعة</h3>
+        <p id="edit-inv-sub" class="text-[11px] text-slate-400">تحديث فوري في المخزن والمعرض العام</p>
+      </div>
+      <button type="button" onclick="closeEditInventoryItemModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <input type="hidden" id="edit-inv-index" value="-1">
+    <div class="space-y-3">
+      <div>
+        <label class="text-slate-300 font-bold block mb-1">اسم القطعة:</label>
+        <input type="text" id="edit-inv-name" class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-xl p-2.5 text-white font-bold outline-none">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-slate-300 font-bold block mb-1">الكمية المتوفرة:</label>
+          <input type="number" min="0" id="edit-inv-qty" class="w-full bg-darkbg border border-slate-700 rounded-xl p-2.5 text-emerald-300 font-black outline-none">
+        </div>
+        <div id="edit-inv-weight-wrap">
+          <label class="text-slate-300 font-bold block mb-1">الوزن (غرام):</label>
+          <input type="number" step="0.001" id="edit-inv-weight" class="w-full bg-darkbg border border-slate-700 rounded-xl p-2.5 text-gold font-black outline-none">
+        </div>
+      </div>
+      <div id="edit-inv-making-wrap" class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-slate-300 font-bold block mb-1">أجرة الغرام (د.ع):</label>
+          <input type="number" id="edit-inv-making" class="w-full bg-darkbg border border-slate-700 rounded-xl p-2.5 text-amber-300 font-bold outline-none">
+        </div>
+        <div id="edit-inv-dia-val-wrap">
+          <label class="text-sky-300 font-bold block mb-1">قيمة الألماس المضافة (د.ع):</label>
+          <input type="number" id="edit-inv-dia-val" class="w-full bg-darkbg border border-sky-500/40 rounded-xl p-2.5 text-sky-300 font-bold outline-none">
+        </div>
+      </div>
+      <div id="edit-inv-fixed-wrap" class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-emerald-300 font-bold block mb-1">السعر النهائي بالدينار (د.ع):</label>
+          <input type="number" id="edit-inv-fixed-iqd" oninput="syncEditInvPriceFromIqd()" class="w-full bg-darkbg border border-emerald-500/50 rounded-xl p-2.5 text-emerald-300 font-black outline-none">
+        </div>
+        <div>
+          <label class="text-cyan-300 font-bold block mb-1">أو السعر بالدولار ($):</label>
+          <input type="number" step="0.01" id="edit-inv-base-usd" oninput="syncEditInvPriceFromUsd()" class="w-full bg-darkbg border border-cyan-500/50 rounded-xl p-2.5 text-cyan-300 font-black outline-none">
+        </div>
+      </div>
+      <div>
+        <label class="text-slate-300 font-bold block mb-1">ملاحظات / مواصفات:</label>
+        <input type="text" id="edit-inv-notes" class="w-full bg-darkbg border border-slate-700 rounded-xl p-2.5 text-slate-200 outline-none">
+      </div>
+    </div>
+    <div class="flex gap-2 pt-2 border-t border-slate-800">
+      <button type="button" onclick="saveEditedInventoryItem()" class="flex-1 gold-gradient text-darkbg font-black py-3 rounded-xl shadow-lg cursor-pointer">حفظ التعديلات وتحديث المعرض</button>
+      <button type="button" onclick="closeEditInventoryItemModal()" class="bg-slate-800 text-slate-300 px-4 py-3 rounded-xl font-bold cursor-pointer">إلغاء</button>
+    </div>
   </div>
 </div>
 
