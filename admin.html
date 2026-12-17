@@ -652,7 +652,7 @@ img{max-width:100%;height:auto}
 
   </div>
 
-  <script src="/aramky-core.js?v=112"></script>
+  <script src="/aramky-core.js?v=113"></script>
   <script src="/aramky-i18n.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
@@ -1947,5 +1947,27 @@ function renderSubscribersTable() {
       if (saved) applyAdminFixedScaleMode(true);
     })();
   </script>
+
+<script>
+/* === ARAMKY v113: Multi-Plan Single-Row Update (Zero Lag) === */
+window.toggleSubscriberPlanV113 = function(subscriberId, planId, isEnabled) {
+  try {
+    const key = 'aramky_subscribers_cache';
+    const subs = JSON.parse(localStorage.getItem(key) || '[]');
+    const idx = subs.findIndex(function(s) { return s.id === subscriberId; });
+    if (idx === -1) return;
+    const set = new Set(subs[idx].allowed_plans || [subs[idx].plan || 'mark']);
+    if (isEnabled) set.add(planId); else set.delete(planId);
+    subs[idx].allowed_plans = Array.from(set);
+    localStorage.setItem(key, JSON.stringify(subs));
+    const badge = document.getElementById('plans-badge-' + subscriberId);
+    if (badge) badge.textContent = subs[idx].allowed_plans.join(' ، ');
+    if (typeof window.syncSubscriberToCloud === 'function') {
+      window.syncSubscriberToCloud(subs[idx]).catch(function() {});
+    }
+  } catch (e) {}
+};
+</script>
+
 </body>
 </html>
