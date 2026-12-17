@@ -20,18 +20,17 @@ const SYNC_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
 const KEEP_ALIVE_STORAGE_KEY = 'aramky_render_keepalive_url_v1';
 
 const MITHQAL_GRAMS = 5;
-const PERMANENT_KARATS = ['24', '22', '21', '18', '12', '11', '10', '9', '8', '7', '6'];
+const PERMANENT_KARATS = ['24', '22', '21', '18', '14', '12', '10', '9', '8', '6'];
 const KARAT_FACTOR = {
   '24': 1,
   '22': 22 / 24,
   '21': 21 / 24,
   '18': 18 / 24,
+  '14': 14 / 24,
   '12': 12 / 24,
-  '11': 11 / 24,
   '10': 10 / 24,
   '9': 9 / 24,
   '8': 8 / 24,
-  '7': 7 / 24,
   '6': 6 / 24
 };
 
@@ -2444,6 +2443,11 @@ function toggleInvDiamondFields() {
   const catLblEl = document.getElementById('inv-category-picker-label');
   if (catLblEl) catLblEl.textContent = catLblMap[cat] || '🥇 ذهب صافي';
 
+  const isJewPlanOnly = tenantDb?.meta?.activeMode === 'jewelry';
+  if (isJewPlanOnly && cat === 'gold_diamond') {
+    if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
+    if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
+  }
   const karatBtn = document.getElementById('inv-karat-btn');
   const weightInp = document.getElementById('inv-weight');
   const weightModeBox = document.getElementById('inv-weight-mode-box');
@@ -2739,6 +2743,7 @@ function renderInventoryTable() {
           <span class="font-black text-gold">${formatIQD(p.totalIqd)}</span>
           <div class="flex flex-wrap items-center gap-1.5">
             ${glbBtn}
+            <button type="button" onclick="openEditInventoryItemModal(${idx})" class="bg-sky-500/20 border border-sky-400/50 text-sky-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" title="تعديل السعر والتفاصيل"><i class="fa-solid fa-pen"></i> تعديل السعر</button>
             <button type="button" onclick="openItemLabelModal(${idx})" class="bg-slate-800 border border-gold/40 text-gold px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" title="تعديل الأوزان وطباعة ليبل 13×100mm"><i class="fa-solid fa-barcode"></i> ليبل</button>
             <button type="button" onclick="addToCart(${idx})" class="gold-gradient text-darkbg font-black px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">للسلة</button>
             <button type="button" onclick="deleteInventoryItem(${idx})" class="bg-rose-600/20 text-rose-300 border border-rose-500/40 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">حذف</button>
@@ -3399,7 +3404,7 @@ function formatUSD(v) {
 }
 
 function selectDebtGoldKarat(k) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? String(k) : '21';
   const inp = document.getElementById('debt-gold-karat');
   if (inp) inp.value = val;
   document.querySelectorAll('#debt-karat-btns button[data-debt-k]').forEach((btn) => {
@@ -3825,7 +3830,7 @@ function setCardModalDirection(dir) {
 }
 
 function selectCardModalKarat(k) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? String(k) : '21';
   const inp = document.getElementById('dcm-action-karat');
   if (inp) inp.value = val;
   document.querySelectorAll('#dcm-karat-btns button[data-dcm-k]').forEach((btn) => {
@@ -4040,7 +4045,7 @@ function savePrices() {
   document.querySelectorAll('[data-price-karat]').forEach((inp) => {
     const k = String(inp.getAttribute('data-price-karat') || '').trim();
     const val = Math.max(1, Number(inp.value) || getMithqalPriceByKarat(k));
-    if (['24', '22', '21', '18', '12', '11', '10', '9', '8', '7', '6'].includes(k)) {
+    if (['24', '22', '21', '18', '14', '12', '10', '9', '8', '6'].includes(k)) {
       nextPrices['m' + k] = val;
     } else if (k) {
       nextPrices.customMithqals[k] = val;
@@ -4222,6 +4227,10 @@ function deleteCustomSystemKarat(kStr) {
 }
 
 function openLuxuryKaratPicker(inputId, labelId, onSelectFn) {
+  if (tenantDb?.meta?.activeMode === 'jewelry' && (inputId === 'inv-karat' || inputId === 'imp-gold-karat')) {
+    showToast('في باقة المجوهرات، ذهب مع ألماس معتمد على عيار 21 حصراً', 'info');
+    return;
+  }
   activeKaratPickerTarget = { inputId, labelId, onSelectFn: onSelectFn || null };
   renderLuxuryKaratPickerList();
   document.getElementById('luxury-karat-picker-modal')?.classList.remove('hidden');
@@ -5069,6 +5078,8 @@ function renderAll() {
   if (bTrader) bTrader.className = isTrader ? 'bg-emerald-500 text-darkbg font-black px-4 py-2 rounded-xl shadow cursor-pointer' : 'bg-cardbg text-emerald-300 border border-emerald-500/40 font-black px-4 py-2 rounded-xl cursor-pointer';
   const isPro = rawMode === 'pro';
   const showTraderTab = isTrader || isTraderElite || isPro;
+  const dashTrdCard = document.getElementById('dashboard-trader-karats-card');
+  if (dashTrdCard) dashTrdCard.classList.toggle('hidden', !showTraderTab);
   const showJewelerTabs = !isTrader; // In pure Trader mode, hide retail jeweler tabs & dashboard
   const tabTrader = document.getElementById('btn-tab-trader');
   if (tabTrader) tabTrader.classList.toggle('hidden', !showTraderTab);
@@ -5167,12 +5178,19 @@ function renderAll() {
   if (btnCondNew) btnCondNew.textContent = isJewelryOnly ? 'قطعة جديدة' : 'ذهب جديد';
   if (btnCondUsed) btnCondUsed.textContent = isJewelryOnly ? 'قطعة مستخدمة' : 'ذهب مستخدم';
   const invKaratBtnEl = document.getElementById('inv-karat-btn');
-  if (invKaratBtnEl && isJewelryOnly) invKaratBtnEl.classList.add('hidden');
+  const curInvCategoryForJew = document.getElementById('inv-category')?.value || 'diamond';
+  if (invKaratBtnEl && isJewelryOnly) {
+    invKaratBtnEl.classList.toggle('hidden', curInvCategoryForJew !== 'gold_diamond');
+    if (curInvCategoryForJew === 'gold_diamond') {
+      if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
+      if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
+    }
+  }
   if (isJewelryOnly) {
     const curPosCat = document.getElementById('pos-category-mode')?.value || 'gold';
     if (curPosCat === 'gold' && typeof setPosCategoryMode === 'function') setPosCategoryMode('jewelry');
     const curInvCat = document.getElementById('inv-category')?.value || 'gold';
-    if ((curInvCat === 'gold' || curInvCat === 'gold_diamond') && typeof setInvQuickCategory === 'function') setInvQuickCategory('diamond');
+    if (curInvCat === 'gold' && typeof setInvQuickCategory === 'function') setInvQuickCategory('diamond');
   }
   if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
   if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
@@ -6140,7 +6158,9 @@ let scrapCart = [];
 function addPieceToScrapCart() {
   const karat = String(document.getElementById('scrap-karat')?.value || '21');
   const mithqalPrice = Math.max(0, Number(document.getElementById('scrap-mithqal-price')?.value) || 0);
-  const weight = Math.max(0, Number(document.getElementById('scrap-weight')?.value) || 0);
+  const rawWeight = Math.max(0, Number(document.getElementById('scrap-weight')?.value) || 0);
+  const zirconDeduct = Math.max(0, Number(document.getElementById('scrap-zircon-deduct')?.value) || 0);
+  const weight = Math.max(0, Number((rawWeight - zirconDeduct).toFixed(3)));
   const deduct = Math.max(0, Number(document.getElementById('scrap-deduct')?.value) || 0);
   if (weight <= 0 || mithqalPrice <= 0) {
     showToast('أدخل الوزن وسعر المثقال أولاً لإضافة قطعة الكسر', 'warning');
@@ -6306,7 +6326,7 @@ function groupInvoiceItemsIfEnabled(items) {
 
 
 function setTraderSourceKarat(k, skipSave) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? Number(k) : 18;
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? Number(k) : 18;
   const inp = document.getElementById('trd-conv-karat');
   if (inp) inp.value = String(val);
   document.querySelectorAll('#trd-source-karat-btns button[data-trd-src]').forEach((btn) => {
@@ -6320,7 +6340,7 @@ function setTraderSourceKarat(k, skipSave) {
 }
 
 function setTraderTargetKarat(k, skipSave) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? Number(k) : 21;
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? Number(k) : 21;
   const inp = document.getElementById('trd-target-karat');
   if (inp) inp.value = String(val);
   document.querySelectorAll('#trd-target-karat-btns button[data-trd-tgt]').forEach((btn) => {
@@ -6355,34 +6375,176 @@ function toggleTraderStockAdjustBox() {
   document.getElementById('trd-stock-adjust-box')?.classList.toggle('hidden');
 }
 
+let __traderStockSplitRows = [
+  { label: 'محابس', weight: '', makingUsd: '' },
+  { label: 'كلادة / سلاسل', weight: '', makingUsd: '' }
+];
+
+function setTraderStockUnit(unit) {
+  const u = unit === 'kg' ? 'kg' : 'gram';
+  const inp = document.getElementById('trd-stock-unit');
+  if (inp) inp.value = u;
+  const bG = document.getElementById('btn-trd-stk-unit-g');
+  const bK = document.getElementById('btn-trd-stk-unit-kg');
+  if (bG) bG.className = u === 'gram' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[11px] cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[11px] cursor-pointer';
+  if (bK) bK.className = u === 'kg' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[11px] cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[11px] cursor-pointer';
+  renderTraderStockSplitRows();
+  updateTraderSplitBalanceHint();
+}
+
+function addTraderStockSplitRow() {
+  __traderStockSplitRows.push({ label: '', weight: '', makingUsd: '' });
+  renderTraderStockSplitRows();
+}
+
+function removeTraderStockSplitRow(idx) {
+  if (__traderStockSplitRows.length <= 1) {
+    __traderStockSplitRows = [{ label: '', weight: '', makingUsd: '' }];
+  } else {
+    __traderStockSplitRows.splice(idx, 1);
+  }
+  renderTraderStockSplitRows();
+  updateTraderSplitBalanceHint();
+}
+
+function updateTraderStockSplitField(idx, field, val) {
+  if (!__traderStockSplitRows[idx]) return;
+  __traderStockSplitRows[idx][field] = val;
+  updateTraderSplitBalanceHint();
+}
+
+function updateTraderSplitBalanceHint() {
+  const hint = document.getElementById('trd-split-balance-hint');
+  if (!hint) return;
+  const unit = document.getElementById('trd-stock-unit')?.value === 'kg' ? 'kg' : 'gram';
+  const mult = unit === 'kg' ? 1000 : 1;
+  const masterRaw = Math.max(0, Number(document.getElementById('trd-stock-master-total')?.value) || 0);
+  const masterGrams = masterRaw * mult;
+  const splitGrams = __traderStockSplitRows.reduce((s, r) => s + (Math.max(0, Number(r.weight) || 0) * mult), 0);
+  if (masterGrams > 0) {
+    const remGrams = Number((masterGrams - splitGrams).toFixed(3));
+    const remLabel = unit === 'kg' ? `${(remGrams / 1000).toFixed(3)} كيلو (${remGrams.toFixed(1)} غ)` : `${remGrams.toFixed(2)} غ`;
+    hint.innerHTML = remGrams >= 0
+      ? `الإجمالي الكلي: <strong class="text-gold">${masterGrams.toFixed(2)} غ</strong> • الموزّع بالخانات: <strong class="text-white">${splitGrams.toFixed(2)} غ</strong> • المتبقي غير الموزّع: <strong class="text-emerald-300">${remLabel}</strong>`
+      : `<span class="text-rose-300">تنبيه: مجموع الخانات (${splitGrams.toFixed(2)} غ) أكبر من الكمية الكلية (${masterGrams.toFixed(2)} غ)!</span>`;
+  } else {
+    hint.innerHTML = splitGrams > 0
+      ? `مجموع الأوزان المقسمة بالخانات: <strong class="text-gold">${splitGrams.toFixed(2)} غ</strong> (${(splitGrams / 1000).toFixed(3)} كيلو) — كل صنف سيُحفظ بأجرته داخل العيار`
+      : 'أضف خانات التقسيم أدناه (مثلاً: 500 غ محابس بأجرة 4$ + 500 غ كلادة بأجرة 5$) وسيتم حفظ كل صنف وأجرته داخل العيار';
+  }
+}
+
+function renderTraderStockSplitRows() {
+  const host = document.getElementById('trd-stock-split-rows');
+  if (!host) return;
+  const unit = document.getElementById('trd-stock-unit')?.value === 'kg' ? 'kg' : 'gram';
+  const unitPlaceholder = unit === 'kg' ? 'الوزن بالكيلو (مثلاً 0.5)' : 'الوزن بالغرام (مثلاً 500)';
+  host.innerHTML = __traderStockSplitRows.map((r, i) => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-darkbg/90 p-2.5 rounded-xl border border-slate-800">
+      <div class="sm:col-span-5">
+        <input type="text" value="${escapeHtml(r.label || '')}" oninput="updateTraderStockSplitField(${i}, 'label', this.value)" placeholder="اسم الصنف (مثلاً: محابس، كلادة، أساور)" class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold outline-none">
+      </div>
+      <div class="sm:col-span-3">
+        <input type="number" step="0.001" value="${escapeHtml(r.weight || '')}" oninput="updateTraderStockSplitField(${i}, 'weight', this.value)" placeholder="${unitPlaceholder}" class="w-full bg-cardbg border border-gold/40 rounded-lg px-2.5 py-1.5 text-gold font-black outline-none">
+      </div>
+      <div class="sm:col-span-3">
+        <input type="number" step="0.1" value="${escapeHtml(r.makingUsd || '')}" oninput="updateTraderStockSplitField(${i}, 'makingUsd', this.value)" placeholder="أجور الصياغة للغرام ($)" class="w-full bg-cardbg border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-emerald-300 font-bold outline-none">
+      </div>
+      <div class="sm:col-span-1 flex justify-end">
+        <button type="button" onclick="removeTraderStockSplitRow(${i})" class="bg-rose-500/15 text-rose-300 border border-rose-500/35 px-2.5 py-1.5 rounded-lg font-black cursor-pointer">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
 function selectTraderStockAddKarat(k) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? String(k) : '21';
   const inp = document.getElementById('trd-stock-add-karat');
   if (inp) inp.value = val;
   document.querySelectorAll('#trd-stock-karat-btns button[data-trd-stk]').forEach((btn) => {
     const active = String(btn.getAttribute('data-trd-stk')) === val;
     btn.className = active
-      ? 'bg-gold text-darkbg px-2.5 py-1.5 rounded-lg font-black text-[11px] shadow cursor-pointer'
-      : 'bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1.5 rounded-lg font-black text-[11px] cursor-pointer';
+      ? 'bg-gold text-darkbg px-2.5 py-1 rounded-lg font-black text-[11px] shadow cursor-pointer'
+      : 'bg-darkbg text-amber-300 border border-gold/30 px-2.5 py-1 rounded-lg font-black text-[11px] cursor-pointer';
   });
+  renderTraderStockSplitRows();
 }
 
 function addManualTraderGoldStock() {
   const k = String(document.getElementById('trd-stock-add-karat')?.value || '21');
-  const g = Number(document.getElementById('trd-stock-add-grams')?.value) || 0;
-  if (g === 0) {
-    showToast('أدخل الوزن بالغرام أولاً', 'warning');
+  const unit = document.getElementById('trd-stock-unit')?.value === 'kg' ? 'kg' : 'gram';
+  const mult = unit === 'kg' ? 1000 : 1;
+  const masterRaw = Math.max(0, Number(document.getElementById('trd-stock-master-total')?.value) || 0);
+  const masterGrams = masterRaw * mult;
+
+  if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
+    tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '14': 0, '9': 0 };
+  }
+  if (!tenantDb.vault.traderKaratBuckets || typeof tenantDb.vault.traderKaratBuckets !== 'object') {
+    tenantDb.vault.traderKaratBuckets = {};
+  }
+  if (!Array.isArray(tenantDb.vault.traderKaratBuckets[k])) {
+    tenantDb.vault.traderKaratBuckets[k] = [];
+  }
+
+  let splitSumGrams = 0;
+  let validLinesCount = 0;
+  __traderStockSplitRows.forEach((r) => {
+    const wG = Math.max(0, Number(r.weight) || 0) * mult;
+    if (wG <= 0) return;
+    const lbl = String(r.label || '').trim() || `صنف عيار ${k}`;
+    const mkUsd = Math.max(0, Number(r.makingUsd) || 0);
+    splitSumGrams += wG;
+    validLinesCount++;
+    const existing = tenantDb.vault.traderKaratBuckets[k].find((b) => b.label === lbl && Number(b.makingUsd || 0) === mkUsd);
+    if (existing) {
+      existing.weightGrams = Number((Number(existing.weightGrams || 0) + wG).toFixed(3));
+    } else {
+      tenantDb.vault.traderKaratBuckets[k].push({
+        id: 'BKT-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        label: lbl,
+        weightGrams: Number(wG.toFixed(3)),
+        makingUsd: mkUsd
+      });
+    }
+  });
+
+  if (masterGrams > 0 && splitSumGrams > masterGrams + 0.001) {
+    showToast('مجموع الأوزان المقسمة أكبر من الإجمالي الكلي المدخل!', 'warning');
     return;
   }
-  if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
-    tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
+
+  const unallocatedGrams = masterGrams > splitSumGrams ? Number((masterGrams - splitSumGrams).toFixed(3)) : 0;
+  if (unallocatedGrams > 0) {
+    const existingBase = tenantDb.vault.traderKaratBuckets[k].find((b) => b.label === 'رصيد عام غير مقسّم');
+    if (existingBase) {
+      existingBase.weightGrams = Number((Number(existingBase.weightGrams || 0) + unallocatedGrams).toFixed(3));
+    } else {
+      tenantDb.vault.traderKaratBuckets[k].push({
+        id: 'BKT-' + Date.now().toString(36).toUpperCase(),
+        label: 'رصيد عام غير مقسّم',
+        weightGrams: unallocatedGrams,
+        makingUsd: 0
+      });
+    }
   }
-  tenantDb.vault.traderGoldByKarat[k] = Number(((Number(tenantDb.vault.traderGoldByKarat[k]) || 0) + g).toFixed(3));
+
+  const totalAddedGrams = Number((splitSumGrams + unallocatedGrams).toFixed(3));
+  if (totalAddedGrams <= 0) {
+    showToast('أدخل وزن واحد على الأقل في خانات التقسيم أو في الكمية الكلية', 'warning');
+    return;
+  }
+
+  tenantDb.vault.traderGoldByKarat[k] = Number(((Number(tenantDb.vault.traderGoldByKarat[k]) || 0) + totalAddedGrams).toFixed(3));
   tenantDb.vault.traderGoldTotal = Number(Object.values(tenantDb.vault.traderGoldByKarat).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(3));
-  if (document.getElementById('trd-stock-add-grams')) document.getElementById('trd-stock-add-grams').value = '';
+
+  if (document.getElementById('trd-stock-master-total')) document.getElementById('trd-stock-master-total').value = '';
+  __traderStockSplitRows = [{ label: 'محابس', weight: '', makingUsd: '' }, { label: 'كلادة / سلاسل', weight: '', makingUsd: '' }];
+  renderTraderStockSplitRows();
+  updateTraderSplitBalanceHint();
   saveTenantDb(true);
-  renderTraderVaultSummary();
-  showToast(`تمت إضافة ${g} غرام عيار ${k} إلى خزنة التاجر ✓`, 'success');
+  renderAll();
+  showToast(`تمت إضافة ${totalAddedGrams.toFixed(2)} غ عيار ${k} (${validLinesCount} تقسيمات) إلى خزنة التاجر ✓`, 'success');
 }
 
 function renderTraderPricesStrip() {
@@ -6432,11 +6594,34 @@ function renderTraderVaultSummary() {
   if (iEl) iEl.textContent = formatIQD(Number(tenantDb?.vault?.iqd) || 0);
   if (eEl) eEl.textContent = formatIQD(Number(tenantDb?.vault?.electronic) || 0);
   renderTraderPricesStrip();
+  if (typeof renderTraderStockSplitRows === "function" && !document.getElementById("trd-stock-split-rows")?.children.length) renderTraderStockSplitRows();
+  if (typeof renderTraderInvoiceLines === "function" && !document.getElementById("trd-invoice-lines-list")?.children.length) renderTraderInvoiceLines();
   if (pillsEl) {
     const entries = Object.entries(byK).filter(([, v]) => Math.abs(Number(v) || 0) > 0.001);
     pillsEl.innerHTML = entries.length
-      ? entries.map(([k, v]) => `<span class="bg-gold/15 border border-gold/30 text-amber-200 px-2 py-0.5 rounded-lg font-mono">${escapeHtml(k)}K: ${Number(v).toFixed(2)}غ</span>`).join('')
+      ? entries.map(([k, v]) => `<button type="button" onclick="openTraderKaratDetailModal('${escapeHtml(k)}')" class="bg-gold/15 hover:bg-gold/25 border border-gold/40 text-amber-200 px-2.5 py-1 rounded-lg font-mono cursor-pointer transition">${escapeHtml(k)}K: ${Number(v).toFixed(2)}غ ▾</button>`).join('')
       : '<span class="text-slate-500">لا توجد حركة ذهب مسجلة بعد</span>';
+  }
+  const dashTrdCards = document.getElementById('dash-trader-karat-cards');
+  if (dashTrdCards) {
+    const bucketsMap = tenantDb?.vault?.traderKaratBuckets || {};
+    const displayKarats = ['24', '22', '21', '18', '14', '9'];
+    dashTrdCards.innerHTML = displayKarats.map((k) => {
+      const wG = Number(byK[k] || 0);
+      const bList = Array.isArray(bucketsMap[k]) ? bucketsMap[k].filter((b) => Number(b.weightGrams || 0) > 0.001) : [];
+      const subBadge = bList.length
+        ? `<span class="text-[10px] text-emerald-300 font-bold block mt-0.5">${bList.length} أصناف مقسمة • اضغط للتفاصيل</span>`
+        : `<span class="text-[10px] text-slate-400 block mt-0.5">${(wG / 1000).toFixed(3)} كيلو</span>`;
+      return `
+        <button type="button" onclick="openTraderKaratDetailModal('${k}')" class="text-right bg-darkbg/95 hover:border-gold border ${wG > 0 ? 'border-gold/50' : 'border-slate-800'} p-3 rounded-2xl transition cursor-pointer shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-gold font-black">عيار ${k}</span>
+            <i class="fa-solid fa-chevron-left text-[10px] text-amber-300"></i>
+          </div>
+          <strong class="text-white text-sm font-black font-mono block mt-1">${wG.toFixed(2)} غ</strong>
+          ${subBadge}
+        </button>`;
+    }).join('');
   }
 }
 
@@ -6480,7 +6665,7 @@ function setTraderPayMode(mode) {
 }
 
 function setTraderRecvKarat(k) {
-  const val = [24, 22, 21, 18, 9].includes(Number(k)) ? String(k) : '21';
+  const val = [24, 22, 21, 18, 14, 9].includes(Number(k)) ? String(k) : '21';
   const inp = document.getElementById('trd-recv-karat');
   if (inp) inp.value = val;
   document.querySelectorAll('#trd-recv-karat-btns button[data-trd-rk]').forEach((btn) => {
@@ -6687,6 +6872,20 @@ function completeTraderWholesaleInvoice() {
   const sKey = String(calc.tgtK);
   const rKey = String(calc.recvK);
   tenantDb.vault.traderGoldByKarat[sKey] = Number(((Number(tenantDb.vault.traderGoldByKarat[sKey]) || 0) - calc.saleW).toFixed(3));
+  if (Array.isArray(tenantDb.vault.traderKaratBuckets?.[sKey]) && calc.saleW > 0) {
+    let remToDeduct = calc.saleW;
+    tenantDb.vault.traderKaratBuckets[sKey].forEach((b) => {
+      if (remToDeduct <= 0) return;
+      const bw = Number(b.weightGrams || 0);
+      if (bw > 0) {
+        const take = Math.min(bw, remToDeduct);
+        b.weightGrams = Number((bw - take).toFixed(3));
+        remToDeduct = Number((remToDeduct - take).toFixed(3));
+      }
+    });
+  }
+  __traderInvoiceLines = [];
+  if (typeof renderTraderInvoiceLines === 'function') renderTraderInvoiceLines();
   if (calc.recvW > 0) {
     tenantDb.vault.traderGoldByKarat[rKey] = Number(((Number(tenantDb.vault.traderGoldByKarat[rKey]) || 0) + calc.recvW).toFixed(3));
   }
@@ -7090,7 +7289,7 @@ function openLuxuryCategoryPicker() {
   if (list) {
     const isJewOnlyPlan = tenantDb?.meta?.activeMode === 'jewelry';
     const visibleCats = isJewOnlyPlan
-      ? LUXURY_CATEGORY_OPTIONS.filter((c) => c.id !== 'gold' && c.id !== 'gold_diamond')
+      ? LUXURY_CATEGORY_OPTIONS.filter((c) => c.id !== 'gold')
       : LUXURY_CATEGORY_OPTIONS;
     list.innerHTML = visibleCats.map((c) => {
       const active = c.id === current;
@@ -7401,7 +7600,8 @@ function renderImportCalcRows() {
   const host = document.getElementById('imp-items-rows');
   if (!host) return;
   const activeM = tenantDb?.meta?.activeMode || 'mark';
-  const allowGoldDiamond = ['quality', 'trader', 'trader_elite', 'studio'].includes(activeM);
+  const isJewModeImp = activeM === 'jewelry';
+  const allowGoldDiamond = ['jewelry', 'quality', 'trader', 'trader_elite', 'studio'].includes(activeM);
   const cats = allowGoldDiamond ? IMPORT_LUXURY_CATEGORIES : IMPORT_LUXURY_CATEGORIES.filter((c) => c.id !== 'gold_diamond');
 
   host.innerHTML = __importCalcRows.map((r, i) => {
@@ -7471,16 +7671,21 @@ function renderImportCalcRows() {
           </div>
         </div>`;
     } else if (isGoldDiamond) {
+      if (isJewModeImp) r.goldKarat = '21';
+      const karatSelectHtml = isJewModeImp
+        ? `<div class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-black flex items-center justify-center">عيار 21 حصراً (باقة المجوهرات)</div>`
+        : `<select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
+              ${['24','22','21','18','14','12','10','9','8','6'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
+            </select>`;
       specialtyFieldsHtml = `
         <div class="bg-amber-950/30 border border-gold/45 rounded-xl p-2.5 space-y-2">
-          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (متاح لباقات الذهب والمجوهرات المشتركة):</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (${isJewModeImp ? 'عيار 21 معتمد للمجوهرات' : 'متاح لباقات الذهب والمجوهرات المشتركة'}):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <input type="number" step="0.01" value="${escapeHtml(r.goldWeight || '')}" oninput="updateImportCalcField(${i}, 'goldWeight', this.value)" placeholder="وزن الذهب (غ)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
-            <select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
-              ${['24','22','21','18','12','11','10','9','8','7','6'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
-            </select>
+            ${karatSelectHtml}
             <input type="number" step="0.01" value="${escapeHtml(r.diamondCarat || '')}" oninput="updateImportCalcField(${i}, 'diamondCarat', this.value)" placeholder="وزن الألماس (قيراط)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
-            <input type="text" value="${escapeHtml(r.diamondCert || '')}" oninput="updateImportCalcField(${i}, 'diamondCert', this.value)" placeholder="النقاوة / الشهادة (GIA)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.diamondClarity || '')}" oninput="updateImportCalcField(${i}, 'diamondClarity', this.value)" placeholder="النقاوة واللون (VVS1)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.diamondCert || '')}" oninput="updateImportCalcField(${i}, 'diamondCert', this.value)" placeholder="الشهادة (GIA / IGI)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
           </div>
         </div>`;
     }
@@ -7634,7 +7839,7 @@ function pushImportItemsToInventory() {
     const isSilver = cat === 'silver';
     const silverW = isSilver ? Math.max(0, Number(srcRow.silverWeight) || 0) : 0;
     const goldW = isGoldDiamond ? Math.max(0, Number(srcRow.goldWeight) || 0) : 0;
-    const goldK = isGoldDiamond ? String(srcRow.goldKarat || '21') : '--';
+    const goldK = isGoldDiamond ? (tenantDb?.meta?.activeMode === 'jewelry' ? '21' : String(srcRow.goldKarat || '21')) : '--';
     const itemObj = {
       id: seqCode,
       code: seqCode,
@@ -7824,3 +8029,249 @@ function generateOrganizedImportBarcodeForRow(idx) {
   renderImportCalcRows();
 }
 window.generateOrganizedImportBarcodeForRow = generateOrganizedImportBarcodeForRow;
+
+
+// =========================================================
+// v122: TRADER SPLIT BUCKETS, MULTI-LINE WHOLESALE & ITEM PRICE EDITOR
+// =========================================================
+let __traderInvoiceLines = [];
+
+function setTraderInvoiceWeightUnit(unit) {
+  const u = unit === 'kg' ? 'kg' : 'gram';
+  const inp = document.getElementById('trd-inv-weight-unit');
+  if (inp) inp.value = u;
+  const bG = document.getElementById('btn-trd-inv-unit-g');
+  const bK = document.getElementById('btn-trd-inv-unit-kg');
+  if (bG) bG.className = u === 'gram' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[10px] cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[10px] cursor-pointer';
+  if (bK) bK.className = u === 'kg' ? 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[10px] cursor-pointer' : 'bg-darkbg text-amber-300 border border-gold/35 font-bold px-2.5 py-1 rounded-lg text-[10px] cursor-pointer';
+  renderTraderInvoiceLines();
+  syncTraderLinesToTotals();
+}
+
+function addTraderInvoiceLineRow(prefill) {
+  __traderInvoiceLines.push(prefill || { label: '', weight: '', feePerGram: '' });
+  renderTraderInvoiceLines();
+  syncTraderLinesToTotals();
+}
+
+function removeTraderInvoiceLineRow(idx) {
+  __traderInvoiceLines.splice(idx, 1);
+  renderTraderInvoiceLines();
+  syncTraderLinesToTotals();
+}
+
+function updateTraderInvoiceLineField(idx, field, val) {
+  if (!__traderInvoiceLines[idx]) return;
+  __traderInvoiceLines[idx][field] = val;
+  syncTraderLinesToTotals();
+}
+
+function syncTraderLinesToTotals() {
+  if (!__traderInvoiceLines.length) return;
+  const unit = document.getElementById('trd-inv-weight-unit')?.value === 'kg' ? 'kg' : 'gram';
+  const mult = unit === 'kg' ? 1000 : 1;
+  let totalGrams = 0;
+  let totalMaking = 0;
+  const descParts = [];
+  __traderInvoiceLines.forEach((l) => {
+    const wG = Math.max(0, Number(l.weight) || 0) * mult;
+    const fG = Math.max(0, Number(l.feePerGram) || 0);
+    if (wG > 0) {
+      totalGrams += wG;
+      totalMaking += wG * fG;
+      const lbl = String(l.label || '').trim() || 'صنف';
+      descParts.push(`${lbl} (${wG.toFixed(2)}غ × ${fG})`);
+    }
+  });
+  const saleInp = document.getElementById('trd-sale-weight21');
+  const feeInp = document.getElementById('trd-fee-per-gram-usd');
+  const descInp = document.getElementById('trd-item-desc');
+  if (saleInp && totalGrams > 0) saleInp.value = Number(totalGrams.toFixed(3));
+  if (feeInp && totalGrams > 0) feeInp.value = Number((totalMaking / totalGrams).toFixed(4));
+  if (descInp && descParts.length) descInp.value = descParts.join(' + ');
+  if (typeof updateTraderInvoicePreview === 'function') updateTraderInvoicePreview();
+}
+
+function renderTraderInvoiceLines() {
+  const host = document.getElementById('trd-invoice-lines-list');
+  if (!host) return;
+  if (!__traderInvoiceLines.length) {
+    host.innerHTML = '<div class="text-[10px] text-slate-400">اضغط "+ إضافة خانة صنف" لتقسيم الفاتورة إلى أصناف مختلفة الأجرة لنفس العيار (مثلاً: 500غ محابس بأجرة 4$ + 150غ كلادة بأجرة 5$)</div>';
+    return;
+  }
+  const unit = document.getElementById('trd-inv-weight-unit')?.value === 'kg' ? 'kg' : 'gram';
+  const wPh = unit === 'kg' ? 'الوزن (كيلو)' : 'الوزن (غرام)';
+  host.innerHTML = __traderInvoiceLines.map((l, i) => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-darkbg/90 p-2 rounded-xl border border-slate-800">
+      <div class="sm:col-span-5">
+        <input type="text" value="${escapeHtml(l.label || '')}" oninput="updateTraderInvoiceLineField(${i}, 'label', this.value)" placeholder="اسم الصنف (محابس، كلادة، أساور...)" class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold outline-none">
+      </div>
+      <div class="sm:col-span-3">
+        <input type="number" step="0.001" value="${escapeHtml(l.weight || '')}" oninput="updateTraderInvoiceLineField(${i}, 'weight', this.value)" placeholder="${wPh}" class="w-full bg-cardbg border border-gold/40 rounded-lg px-2.5 py-1.5 text-gold font-black outline-none">
+      </div>
+      <div class="sm:col-span-3">
+        <input type="number" step="0.1" value="${escapeHtml(l.feePerGram || '')}" oninput="updateTraderInvoiceLineField(${i}, 'feePerGram', this.value)" placeholder="أجرة الغرام" class="w-full bg-cardbg border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-emerald-300 font-bold outline-none">
+      </div>
+      <div class="sm:col-span-1 flex justify-end">
+        <button type="button" onclick="removeTraderInvoiceLineRow(${i})" class="bg-rose-500/15 text-rose-300 border border-rose-500/35 px-2.5 py-1.5 rounded-lg font-black cursor-pointer">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openTraderKaratDetailModal(karat) {
+  const k = String(karat || '21');
+  const modal = document.getElementById('trader-karat-detail-modal');
+  const titleEl = document.getElementById('trd-kdet-title');
+  const bodyEl = document.getElementById('trd-kdet-body');
+  if (!modal || !bodyEl) return;
+  const totalG = Number(tenantDb?.vault?.traderGoldByKarat?.[k] || 0);
+  const gramIqd = Math.round(getGramPriceByKarat(k));
+  if (titleEl) titleEl.textContent = `تفاصيل عيار ${k} — الرصيد: ${totalG.toFixed(2)} غ (${(totalG / 1000).toFixed(3)} كيلو)`;
+  const buckets = Array.isArray(tenantDb?.vault?.traderKaratBuckets?.[k])
+    ? tenantDb.vault.traderKaratBuckets[k].filter((b) => Number(b.weightGrams || 0) > 0.001)
+    : [];
+  const headerCard = `
+    <div class="bg-darkbg p-3 rounded-2xl border border-gold/35 flex flex-wrap items-center justify-between gap-2">
+      <div><span class="text-slate-400 text-[10px] block">سعر الغرام الحالي لعيار ${k}:</span><strong class="text-gold font-black">${formatIQD(gramIqd)} / غرام</strong></div>
+      <div><span class="text-slate-400 text-[10px] block">إجمالي الرصيد بالعيار:</span><strong class="text-emerald-300 font-black font-mono">${totalG.toFixed(2)} غ (${(totalG / 1000).toFixed(3)} كغم)</strong></div>
+    </div>`;
+  if (!buckets.length) {
+    bodyEl.innerHTML = headerCard + `
+      <div class="bg-darkbg/90 p-4 rounded-2xl border border-slate-800 text-center space-y-2">
+        <p class="text-slate-300">لا توجد تقسيمات أصناف مسجلة داخل عيار ${k} بعد.</p>
+        <p class="text-[11px] text-slate-400">يمكنك من واجهة التاجر الضغط على "إضافة ذهب" وتقسيم الوزن إلى أصناف (مثلاً: محابس 500غ بأجرة 4$ + كلادة 250غ بأجرة 5$).</p>
+      </div>`;
+  } else {
+    bodyEl.innerHTML = headerCard + buckets.map((b, bIdx) => `
+      <div class="bg-darkbg/95 border border-gold/35 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong class="text-white text-sm block">${escapeHtml(b.label)}</strong>
+          <span class="text-[11px] text-amber-300 font-mono">الوزن: ${Number(b.weightGrams).toFixed(2)} غ (${(Number(b.weightGrams) / 1000).toFixed(3)} كغم)</span>
+          <span class="text-[11px] text-emerald-300 font-bold mr-2">• أجرة الصياغة: $${Number(b.makingUsd || 0)} / غرام</span>
+        </div>
+        <button type="button" onclick="pickTraderBucketToInvoice('${k}', ${bIdx})" class="gold-gradient text-darkbg font-black px-3 py-2 rounded-xl text-[11px] cursor-pointer shadow">اختيار للفاتورة ←</button>
+      </div>
+    `).join('');
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeTraderKaratDetailModal() {
+  document.getElementById('trader-karat-detail-modal')?.classList.add('hidden');
+}
+
+function pickTraderBucketToInvoice(karat, bucketIdx) {
+  const b = tenantDb?.vault?.traderKaratBuckets?.[String(karat)]?.[bucketIdx];
+  if (!b) return;
+  closeTraderKaratDetailModal();
+  switchTab('trader');
+  if (typeof setTraderTargetKarat === 'function') setTraderTargetKarat(Number(karat));
+  setTraderInvoiceWeightUnit('gram');
+  addTraderInvoiceLineRow({
+    label: b.label,
+    weight: Number(b.weightGrams || 0),
+    feePerGram: Number(b.makingUsd || 0)
+  });
+  showToast(`تمت إضافة "${b.label}" (${Number(b.weightGrams).toFixed(2)}غ) إلى فاتورة الجملة`, 'success');
+}
+
+function openEditInventoryItemModal(idx) {
+  const item = tenantDb?.inventory?.[idx];
+  if (!item) return;
+  const modal = document.getElementById('edit-inventory-item-modal');
+  if (!modal) return;
+  document.getElementById('edit-inv-index').value = String(idx);
+  document.getElementById('edit-inv-name').value = item.name || '';
+  document.getElementById('edit-inv-qty').value = String(Number(item.qty) || 0);
+  document.getElementById('edit-inv-weight').value = String(Number(item.weight) || 0);
+  document.getElementById('edit-inv-making').value = String(Number(item.making) || 0);
+  document.getElementById('edit-inv-dia-val').value = String(Number(item.diamondValueIqd) || 0);
+  const p = computePiecePricing({ ...item, qty: 1 });
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
+  document.getElementById('edit-inv-fixed-iqd').value = String(Math.round(p.totalIqd));
+  document.getElementById('edit-inv-base-usd').value = String(Number((p.totalIqd / (usdRate / 100)).toFixed(2)));
+  document.getElementById('edit-inv-notes').value = item.notes || '';
+  const isPureNonGold = ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(item.category);
+  document.getElementById('edit-inv-weight-wrap')?.classList.toggle('hidden', isPureNonGold && item.category !== 'silver');
+  document.getElementById('edit-inv-making-wrap')?.classList.toggle('hidden', isPureNonGold);
+  document.getElementById('edit-inv-dia-val-wrap')?.classList.toggle('hidden', item.category !== 'gold_diamond');
+  modal.classList.remove('hidden');
+}
+
+function closeEditInventoryItemModal() {
+  document.getElementById('edit-inventory-item-modal')?.classList.add('hidden');
+}
+
+function syncEditInvPriceFromIqd() {
+  const iqd = Math.max(0, Number(document.getElementById('edit-inv-fixed-iqd')?.value) || 0);
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
+  const usdEl = document.getElementById('edit-inv-base-usd');
+  if (usdEl) usdEl.value = String(Number((iqd / (usdRate / 100)).toFixed(2)));
+}
+
+function syncEditInvPriceFromUsd() {
+  const usd = Math.max(0, Number(document.getElementById('edit-inv-base-usd')?.value) || 0);
+  const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
+  const iqdEl = document.getElementById('edit-inv-fixed-iqd');
+  if (iqdEl) iqdEl.value = String(Math.round(usd * (usdRate / 100)));
+}
+
+function saveEditedInventoryItem() {
+  const idx = Number(document.getElementById('edit-inv-index')?.value);
+  const item = tenantDb?.inventory?.[idx];
+  if (!item) return;
+  const newName = String(document.getElementById('edit-inv-name')?.value || '').trim();
+  if (!newName) {
+    showToast('أدخل اسم القطعة', 'warning');
+    return;
+  }
+  const newQty = Math.max(0, Math.floor(Number(document.getElementById('edit-inv-qty')?.value) || 0));
+  const newWeight = Math.max(0, Number(document.getElementById('edit-inv-weight')?.value) || 0);
+  const newMaking = Math.max(0, Number(document.getElementById('edit-inv-making')?.value) || 0);
+  const newDiaVal = Math.max(0, Math.round(Number(document.getElementById('edit-inv-dia-val')?.value) || 0));
+  const newFixedIqd = Math.max(0, Math.round(Number(document.getElementById('edit-inv-fixed-iqd')?.value) || 0));
+  const newBaseUsd = Math.max(0, Number(document.getElementById('edit-inv-base-usd')?.value) || 0);
+  const newNotes = String(document.getElementById('edit-inv-notes')?.value || '').trim();
+
+  item.name = newName;
+  item.qty = newQty;
+  if (newWeight > 0) item.weight = newWeight;
+  item.making = newMaking;
+  if (item.category === 'gold_diamond') item.diamondValueIqd = newDiaVal;
+  if (item.priceMode === 'fixed' || ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(item.category)) {
+    item.priceMode = 'fixed';
+    item.fixedPriceIqd = newFixedIqd;
+    item.baseUsdPrice = newBaseUsd;
+    item.usdAutoSync = true;
+  } else if (newFixedIqd > 0 && newMaking === 0 && newWeight === 0) {
+    item.priceMode = 'fixed';
+    item.fixedPriceIqd = newFixedIqd;
+    item.baseUsdPrice = newBaseUsd;
+  }
+  item.notes = newNotes;
+  item.initialPriceIqd = computePiecePricing({ ...item, qty: 1 }).totalIqd;
+
+  saveTenantDb(true);
+  renderAll();
+  closeEditInventoryItemModal();
+  showToast(`تم تحديث سعر وبيانات "${item.name}" في المخزن والمعرض ✅`, 'success');
+}
+
+window.setTraderStockUnit = setTraderStockUnit;
+window.addTraderStockSplitRow = addTraderStockSplitRow;
+window.removeTraderStockSplitRow = removeTraderStockSplitRow;
+window.updateTraderStockSplitField = updateTraderStockSplitField;
+window.updateTraderSplitBalanceHint = updateTraderSplitBalanceHint;
+window.setTraderInvoiceWeightUnit = setTraderInvoiceWeightUnit;
+window.addTraderInvoiceLineRow = addTraderInvoiceLineRow;
+window.removeTraderInvoiceLineRow = removeTraderInvoiceLineRow;
+window.updateTraderInvoiceLineField = updateTraderInvoiceLineField;
+window.openTraderKaratDetailModal = openTraderKaratDetailModal;
+window.closeTraderKaratDetailModal = closeTraderKaratDetailModal;
+window.pickTraderBucketToInvoice = pickTraderBucketToInvoice;
+window.openEditInventoryItemModal = openEditInventoryItemModal;
+window.closeEditInventoryItemModal = closeEditInventoryItemModal;
+window.syncEditInvPriceFromIqd = syncEditInvPriceFromIqd;
+window.syncEditInvPriceFromUsd = syncEditInvPriceFromUsd;
+window.saveEditedInventoryItem = saveEditedInventoryItem;
