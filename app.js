@@ -5969,7 +5969,7 @@ function applyFixedScaleMode(enabled) {
       vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
     }
   }
-  if (lbl) lbl.textContent = isFixed ? 'قالب الهاتف' : 'قالب ثابت';
+  if (lbl) lbl.textContent = isFixed ? '📱 قالب الهاتف' : '🖥️ قالب الشاشة';
   if (btn) {
     btn.className = isFixed
       ? 'gold-gradient text-darkbg text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
@@ -5978,18 +5978,26 @@ function applyFixedScaleMode(enabled) {
 }
 
 function toggleFixedScaleMode() {
-  let cur = false;
-  try { cur = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+  const cur = typeof shouldUseFixedPhoneMode === 'function' ? shouldUseFixedPhoneMode() : false;
   const next = !cur;
   try { localStorage.setItem(ARAMKY_FIXED_SCALE_KEY, next ? '1' : '0'); } catch (_) {}
   applyFixedScaleMode(next);
   showToast(next ? 'تم تفعيل القالب الثابت المتناسق 📐' : 'تم التبديل لقالب الهاتف المريح 📱', 'success');
 }
 
+function shouldUseFixedPhoneMode() {
+  try {
+    const pref = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY);
+    if (pref === '1') return true;
+    if (pref === '0') return false;
+  } catch (_) {}
+  const sw = Math.max(320, (window.screen && window.screen.width) || window.innerWidth || 390);
+  return sw <= 640;
+}
+
 (function initFixedScaleMode() {
-  let saved = false;
-  try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
-  if (saved) applyFixedScaleMode(true);
+  const autoPhone = shouldUseFixedPhoneMode();
+  applyFixedScaleMode(autoPhone);
 })();
 
 window.toggleFixedScaleMode = toggleFixedScaleMode;
@@ -6001,7 +6009,7 @@ window.toggleFixedScaleMode = toggleFixedScaleMode;
     if (e && e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
       setTimeout(() => {
         let saved = false;
-        try { saved = localStorage.getItem(ARAMKY_FIXED_SCALE_KEY) === '1'; } catch (_) {}
+        saved = typeof shouldUseFixedPhoneMode === 'function' ? shouldUseFixedPhoneMode() : false;
         applyFixedScaleMode(saved);
       }, 60);
     }
