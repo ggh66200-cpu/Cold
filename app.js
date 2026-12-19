@@ -3413,17 +3413,23 @@ function openStorefrontItemDetails(idx) {
           </div>
         </div>`
       : '';
+    specs.className = 'grid grid-cols-2 gap-2.5 bg-darkbg/90 border border-gold/25 rounded-2xl p-3 text-xs';
     specs.innerHTML = `
       ${isNonGoldModal
-        ? `<div><span class="text-slate-400 block text-[10px]">التخصص</span><strong class="text-sky-300">${escapeHtml(itemMetaModal.badgeText)}</strong></div>
-           <div><span class="text-slate-400 block text-[10px]">التسعير</span><strong id="sf-spec-weight" class="text-emerald-300">سعر ثابت</strong></div>`
-        : `<div><span class="text-slate-400 block text-[10px]">العيار</span><strong class="text-gold">${escapeHtml(item.karat || '21')}K</strong></div>
-           <div><span class="text-slate-400 block text-[10px]">الوزن المختار</span><strong id="sf-spec-weight" class="text-white">${activeW.toFixed(2)} غ</strong></div>`
+        ? `<div class="bg-cardbg/90 border border-sky-500/35 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">التخصص</span><strong class="text-sky-300 text-sm">${escapeHtml(itemMetaModal.badgeText)}</strong></div>
+           <div class="bg-cardbg/90 border border-emerald-500/35 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">التسعير</span><strong id="sf-spec-weight" class="text-emerald-300 text-sm">سعر ثابت</strong></div>`
+        : `<div class="bg-cardbg/90 border border-gold/40 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">العيار</span><strong class="text-gold text-base font-black">${escapeHtml(item.karat || '21')}K</strong></div>
+           <div class="bg-cardbg/90 border border-slate-700 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">الوزن المختار</span><strong id="sf-spec-weight" class="text-white text-base font-black">${activeW.toFixed(2)} غ</strong></div>`
       }
-      <div><span class="text-slate-400 block text-[10px]">السعر بالدينار</span><strong id="sf-spec-iqd" class="text-emerald-400">${formatIQD(m.totalIqd)}</strong></div>
-      <div><span class="text-slate-400 block text-[10px]">السعر بالدولار</span><strong id="sf-spec-usd" class="text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
-      <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div><span class="text-slate-400 text-[10px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span></div>
+      <div class="bg-cardbg/90 border border-emerald-500/40 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">السعر بالدينار</span><strong id="sf-spec-iqd" class="text-emerald-400 text-sm sm:text-base font-black">${formatIQD(m.totalIqd)}</strong></div>
+      <div class="bg-cardbg/90 border border-cyan-500/40 rounded-xl p-2.5"><span class="text-slate-400 block text-[11px] mb-0.5">السعر بالدولار</span><strong id="sf-spec-usd" class="text-cyan-300 text-sm sm:text-base font-black">$${m.totalUsd.toLocaleString('en-US')}</strong></div>
+      ${(item.origin || Number(item.zirconDeductGrams) > 0 || item.silverPurity) ? `<div class="col-span-full flex flex-wrap items-center gap-2 bg-cardbg/80 border border-slate-700/80 rounded-xl px-3 py-2 text-[11px]">
+        ${item.origin ? `<span class="text-amber-300 font-bold"><i class="fa-solid fa-earth-americas"></i> المنشأ / الدمغة: ${escapeHtml(item.origin)}</span>` : ''}
+        ${item.silverPurity ? `<span class="text-slate-200 font-bold">🥈 عيار الفضة: ${escapeHtml(item.silverPurity)}</span>` : ''}
+        ${Number(item.zirconDeductGrams) > 0 ? `<span class="text-rose-300 font-bold">ترك زاركون: ${Number(item.zirconDeductGrams).toFixed(2)} غ</span>` : ''}
+      </div>` : ''}
+      <div class="col-span-full flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+        <div><span class="text-slate-400 text-[11px] ml-1">تغيّر السوق:</span><span class="px-2.5 py-1 rounded-full border text-[11px] font-bold ${m.statusClass}">${m.statusText}</span></div>
         <div id="sf-spec-diff" class="text-[11px] text-amber-300 font-bold"></div>
       ${(item.category === 'rosary_gem') ? `
       <div class="col-span-full bg-amber-950/30 border border-amber-400/40 rounded-xl p-2.5 text-[11px] text-amber-200 space-y-1">
@@ -5313,10 +5319,24 @@ function renderAll() {
   });
   const btnPosGold = document.getElementById('btn-pos-cat-gold');
   if (btnPosGold) btnPosGold.classList.toggle('hidden', isJewelryOnly);
+  ['btn-pos-cat-jewelry', 'btn-pos-cat-silver', 'btn-pos-cat-rosary', 'btn-pos-cat-watch'].forEach((bid) => {
+    const bel = document.getElementById(bid);
+    if (bel) bel.classList.toggle('hidden', isGoldOnlyPlan);
+  });
   const btnInvGold = document.getElementById('btn-inv-quick-gold');
   if (btnInvGold) btnInvGold.classList.toggle('hidden', isJewelryOnly);
+  ['btn-inv-quick-gold-diamond', 'btn-inv-quick-jewelry', 'btn-inv-quick-silver', 'btn-inv-quick-rosary', 'btn-inv-quick-watch'].forEach((bid) => {
+    const bel = document.getElementById(bid);
+    if (bel) bel.classList.toggle('hidden', isGoldOnlyPlan);
+  });
   const btnPubGold = document.getElementById('pub-cat-gold');
   if (btnPubGold) btnPubGold.classList.toggle('hidden', isJewelryOnly);
+  if (isGoldOnlyPlan) {
+    const curPosCatG = document.getElementById('pos-category-mode')?.value || 'gold';
+    if (curPosCatG !== 'gold' && typeof setPosCategoryMode === 'function') setPosCategoryMode('gold');
+    const curInvCatG = document.getElementById('inv-category')?.value || 'gold';
+    if (curInvCatG !== 'gold' && typeof setInvQuickCategory === 'function') setInvQuickCategory('gold');
+  }
   const btnCondNew = document.getElementById('btn-inv-cond-new');
   const btnCondUsed = document.getElementById('btn-inv-cond-used');
   if (btnCondNew) btnCondNew.textContent = isJewelryOnly ? 'قطعة جديدة' : 'ذهب جديد';
