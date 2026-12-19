@@ -954,7 +954,7 @@ function switchWorkspacePlanMode(mode) {
     trader: 'التاجر (جملة)',
     trader_elite: 'تاجر نخبة',
     jewelry: 'باقة المجوهرات',
-    quality: 'كواليتي للذهب والمجوهرات',
+    quality: 'باقة كوالتي للمجوهرات',
     pro: 'أرامكي برو',
     mark: 'Mark'
   };
@@ -1988,7 +1988,7 @@ function openInvoiceModalWithData(model) {
   const _salesDocTitle = (_hasNonGold && !_hasGold)
     ? 'فاتورة مبيعات مجوهرات وأحجار كريمة وساعات'
     : ((_hasNonGold && _hasGold) ? 'فاتورة مبيعات ذهب ومجوهرات معتمدة' : 'فاتورة مبيعات الذهب المصاغ المعتمدة');
-  const docTitle = isScrap ? 'وصل شراء ذهب كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : _salesDocTitle);
+  const docTitle = isScrap ? 'وصل شراء كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : _salesDocTitle);
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
 
@@ -2035,7 +2035,7 @@ function openInvoiceModalWithData(model) {
   }).join('');
 
   const customerLine = model.pieceOnly
-    ? `<span>${isPurchase || isScrap ? 'نوع الوصل' : 'نوع الفاتورة'}: <strong>${isPurchase ? 'شراء مقتنيات مباشر' : (isScrap ? 'شراء ذهب كسر مباشر' : 'مبيع قطعة مباشر')}</strong></span>`
+    ? `<span>${isPurchase || isScrap ? 'نوع الوصل' : 'نوع الفاتورة'}: <strong>${isPurchase ? 'شراء مقتنيات مباشر' : (isScrap ? 'شراء كسر مباشر' : 'مبيع قطعة مباشر')}</strong></span>`
     : `<span>العميل: <strong>${escapeHtml(model.customer || '-')}</strong>${model.phone ? ` &nbsp;|&nbsp; الهاتف: <span dir="ltr">${escapeHtml(model.phone)}</span>` : ''}</span>`;
 
   const copiesCount = Math.max(1, Number(model.copies) || 1);
@@ -2457,11 +2457,13 @@ window.setStorefrontCategoryFilter = setStorefrontCategoryFilter;
 
 function toggleInvDiamondFields() {
   const cat = document.getElementById('inv-category')?.value || 'gold';
-  const isPureNonGold = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(cat);
+  const isPureNonGold = ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(cat);
   const dBox = document.getElementById('inv-diamond-fields');
+  const sBox = document.getElementById('inv-silver-fields');
   const rBox = document.getElementById('inv-rosary-fields');
   const wBox = document.getElementById('inv-watch-fields');
   if (dBox) dBox.classList.toggle('hidden', !['gold_diamond', 'diamond', 'luxury_jewelry'].includes(cat));
+  if (sBox) sBox.classList.toggle('hidden', cat !== 'silver');
   if (rBox) rBox.classList.toggle('hidden', cat !== 'rosary_gem');
   if (wBox) wBox.classList.toggle('hidden', cat !== 'luxury_watch');
   const diaValInp = document.getElementById('inv-diamond-value-iqd');
@@ -2473,13 +2475,14 @@ function toggleInvDiamondFields() {
     gold_diamond: '💎 ذهب مع ألماس',
     diamond: '💠 ألماس حر / سوليتير',
     luxury_jewelry: '✨ مجوهرات فاخرة',
+    silver: '🥈 فضة 925',
     rosary_gem: '📿 سبح وأحجار كريمة',
     luxury_watch: '⌚ ساعات فاخرة'
   };
   const catLblEl = document.getElementById('inv-category-picker-label');
   if (catLblEl) catLblEl.textContent = catLblMap[cat] || '🥇 ذهب صافي';
 
-  const isJewPlanOnly = tenantDb?.meta?.activeMode === 'jewelry';
+  const isJewPlanOnly = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
   if (isJewPlanOnly && cat === 'gold_diamond') {
     if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
     if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
@@ -2541,7 +2544,7 @@ async function addNewInventoryItem() {
   const watchMovement = String(document.getElementById('inv-watch-movement')?.value || '').trim();
   let manualBarcode = String(document.getElementById('inv-manual-barcode')?.value || '').trim();
 
-  const isPureNonGoldInv = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(category);
+  const isPureNonGoldInv = ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(category);
   const effectiveKarat = isPureNonGoldInv ? '--' : karat;
   if (!name || (!isPureNonGoldInv && priceMode !== 'fixed' && weight <= 0)) {
     showToast(isPureNonGoldInv ? 'أدخل اسم القطعة' : 'أدخل اسم القطعة ووزنها بالغرام', 'warning');
@@ -3126,7 +3129,7 @@ function openStorefrontView() {
   if (shareBox) shareBox.classList.remove('hidden');
 
   const sfMode = String(tenantDb?.meta?.activeMode || tenantDb?.meta?.plan || 'mark');
-  const isJewStorefront = sfMode === 'jewelry';
+  const isJewStorefront = sfMode === 'jewelry' || sfMode === 'quality';
   const isGoldOnlyStorefront = ['mark', 'aidel', 'pro'].includes(sfMode);
   const hasGoldDiamondInSf = (tenantDb?.inventory || []).some((it) => it && it.category === 'gold_diamond' && it.publish !== false && (Number(it.qty) || 0) > 0);
   if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
@@ -3231,7 +3234,7 @@ function renderStorefrontItems() {
     const cat = item.category || 'gold';
     const sfModeNow = String(tenantDb?.meta?.activeMode || tenantDb?.meta?.plan || 'mark');
     if (['mark', 'aidel', 'pro'].includes(sfModeNow) && cat !== 'gold') return false;
-    if (sfModeNow === 'jewelry' && cat === 'gold') return false;
+    if ((sfModeNow === 'jewelry' || sfModeNow === 'quality') && cat === 'gold') return false;
     if (currentStorefrontCategoryFilter === 'gold' && cat !== 'gold') return false;
     if (currentStorefrontCategoryFilter === 'diamond' && cat !== 'diamond' && cat !== 'gold_diamond') return false;
     if (currentStorefrontCategoryFilter === 'luxury_jewelry' && cat !== 'luxury_jewelry') return false;
@@ -4002,23 +4005,48 @@ function addExpenseFromStudioVault() {
   showToast('تم تسجيل المصروف في خزنة Studio', 'success');
 }
 
+
+function renderDynamicTickerBar() {
+  const wrap = document.getElementById('app-ticker-inner');
+  if (!wrap) return;
+  const p = tenantDb?.prices || DEFAULT_PRICES;
+  const usdVal = Number(p.usd || DEFAULT_PRICES.usd).toLocaleString('en-US');
+  const rawMode = String(tenantDb?.meta?.activeMode || tenantDb?.meta?.plan || 'mark');
+  const isJewTicker = rawMode === 'jewelry' || rawMode === 'quality';
+  const karats = isJewTicker
+    ? ['21']
+    : (typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS);
+  const pills = [
+    `<span class="text-gold font-bold flex items-center gap-1.5"><i class="fa-solid fa-chart-line"></i> <span id="i18n-ticker-title">الأسعار:</span></span>`,
+    `<div class="bg-darkbg px-3 py-1 rounded-lg border border-slate-700"><span id="i18n-ticker-usd">الورقة (100$):</span> <span id="ticker-usd" class="text-emerald-400 font-bold">${usdVal}</span> د.ع</div>`,
+    ...karats.map((k) => {
+      const mq = typeof getMithqalPriceByKarat === 'function' ? Number(getMithqalPriceByKarat(k) || 0) : Number(p['m' + k] || 0);
+      return `<div class="bg-darkbg px-3 py-1 rounded-lg border border-slate-700"><span>عيار ${escapeHtml(k)}:</span> <span id="ticker-g${escapeHtml(k)}" class="text-gold font-bold">${mq.toLocaleString('en-US')}</span></div>`;
+    })
+  ];
+  wrap.innerHTML = pills.join('');
+}
+window.renderDynamicTickerBar = renderDynamicTickerBar;
+
 function updatePricesButtonLabel() {
   const el = document.getElementById('i18n-prices-label');
   if (!el) return;
-  const isJew = tenantDb?.meta?.activeMode === 'jewelry';
+  const isJew = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
   if (isJew) {
     el.textContent = 'الأسعار (2)';
+    if (typeof renderDynamicTickerBar === 'function') renderDynamicTickerBar();
     return;
   }
   const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
   el.textContent = `الأسعار (${karats.length})`;
+  if (typeof renderDynamicTickerBar === 'function') renderDynamicTickerBar();
 }
 window.updatePricesButtonLabel = updatePricesButtonLabel;
 
 function renderPriceModalKaratsGrid() {
   const grid = document.getElementById('price-modal-karats-grid');
   if (!grid) return;
-  const isJew = tenantDb?.meta?.activeMode === 'jewelry';
+  const isJew = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
   const karats = isJew
     ? ['21']
     : (typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS);
@@ -5122,7 +5150,7 @@ function renderAll() {
     mark: 'باقة Mark (للصايغ فقط)',
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
-    quality: '💎 باقة كوالتي (ألماس ومجوهرات)',
+    quality: '💎 باقة كوالتي للمجوهرات',
     trader_elite: '👑 تاجر نخبة (تاجر + صايغ + كوالتي)',
     pro: 'ARAMKY PRO',
     studio: 'وضع Studio 3D'
@@ -5228,7 +5256,7 @@ function renderAll() {
   const planSelEl = document.getElementById('unified-plan-select');
   if (planSelEl && planSelEl.value !== rawMode) planSelEl.value = rawMode;
 
-  const isJewelryOnly = rawMode === 'jewelry';
+  const isJewelryOnly = rawMode === 'jewelry' || rawMode === 'quality';
   const isGoldOnlyPlan = ['mark', 'aidel', 'pro'].includes(rawMode);
   const posCatSwitcher = document.getElementById('pos-cat-switcher');
   if (posCatSwitcher) posCatSwitcher.classList.toggle('hidden', isGoldOnlyPlan);
@@ -8118,7 +8146,7 @@ function renderDynamicKaratFilterBars() {
   }
   const sfBar = document.getElementById('sf-karat-filter-bar');
   if (sfBar) {
-    const isJewSf = tenantDb?.meta?.activeMode === 'jewelry';
+    const isJewSf = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
     const sfKarats = isJewSf ? ['21'] : karats;
     const curSfK = typeof currentStorefrontKaratFilter !== 'undefined' ? String(currentStorefrontKaratFilter) : 'all';
     sfBar.innerHTML = [
