@@ -1019,7 +1019,7 @@ function applySavedUiPrefs() {
     let lockedManualMode = '';
     try { if (currentTenant) lockedManualMode = String(localStorage.getItem('aramky_locked_mode_' + currentTenant) || '').trim(); } catch (_) {}
     const preferredMode = lockedManualMode || p.activeMode;
-    if (preferredMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'trader_elite', 'pro', 'quality', 'studio'].includes(preferredMode) && tenantDb.meta.activeMode !== preferredMode) {
+    if (preferredMode && tenantDb?.meta?.canSwitch && ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'pro', 'quality', 'studio'].includes(preferredMode) && tenantDb.meta.activeMode !== preferredMode) {
       tenantDb.meta.activeMode = preferredMode;
     }
   } finally {
@@ -5003,8 +5003,17 @@ window.installAramkyPwa = installPWA;
 
 async function refreshAppAndClearCache() {
   try { saveTenantDb(navigator.onLine); } catch (_) {}
+  try {
+    if (!document.getElementById('aramky-refresh-loading-overlay')) {
+      const ov = document.createElement('div');
+      ov.id = 'aramky-refresh-loading-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,6,12,0.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#FDE68A;font-family:Cairo,sans-serif;';
+      ov.innerHTML = '<div style="width:42px;height:42px;border:3px solid rgba(212,175,55,0.25);border-top-color:#D4AF37;border-radius:50%;animation:spin 0.8s linear infinite;"></div><div style="font-size:15px;font-weight:900;">جاري التحميل وتحديث النظام...</div><div style="font-size:11px;color:#94a3b8;">سيتم الحفاظ على باقتك المختارة تلقائياً</div>';
+      document.body.appendChild(ov);
+    }
+  } catch (_) {}
   if (typeof showToast === 'function') {
-    showToast(navigator.onLine ? 'جاري تحديث النظام وجلب أحدث نسخة...' : 'جاري تحديث الواجهة محلياً...', 'info');
+    showToast(navigator.onLine ? 'جاري التحميل وجلب أحدث نسخة...' : 'جاري تحديث الواجهة محلياً...', 'info');
   }
   if (!navigator.onLine) {
     if (typeof renderAll === 'function') renderAll();
@@ -5110,7 +5119,7 @@ function renderAll() {
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
   const planLabelsMap = {
-    mark: 'باقة Mark',
+    mark: 'باقة Mark (للصايغ فقط)',
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
     quality: '💎 باقة كوالتي (ألماس ومجوهرات)',
@@ -5747,6 +5756,9 @@ function renderPublicMarketplace() {
         if (window.__pubSelectedCategory === 'diamond') {
           if (itCat !== 'diamond' && itCat !== 'gold_diamond') return;
         } else if (itCat !== window.__pubSelectedCategory) return;
+      }
+      if (window.__pubSelectedCategory === 'gold' && window.__pubSelectedKarat && window.__pubSelectedKarat !== 'all') {
+        if (String(it.karat || '21') !== String(window.__pubSelectedKarat)) return;
       }
       const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''} ${it.diamondClarity || ''} ${it.rosaryStone || ''} ${it.watchBrand || ''}`.toLowerCase();
       if (iQuery && !hay.includes(iQuery)) return;
@@ -7435,13 +7447,41 @@ window.closeResetSystemModal = closeResetSystemModal;
 window.confirmSystemReset = confirmSystemReset;
 
 window.__pubSelectedCategory = 'all';
+window.__pubSelectedKarat = 'all';
+function renderPublicMarketplaceKaratBar() {
+  const bar = document.getElementById('pub-karat-filter-bar');
+  if (!bar) return;
+  const show = window.__pubSelectedCategory === 'gold';
+  bar.classList.toggle('hidden', !show);
+  if (!show) return;
+  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  const curK = String(window.__pubSelectedKarat || 'all');
+  bar.innerHTML = [
+    `<span class="text-gold font-black px-1">العيارات:</span>`,
+    `<button type="button" onclick="setPublicMarketplaceKarat('all')" class="${curK === 'all' ? 'bg-gold text-darkbg font-black shadow' : 'bg-cardbg text-gold border border-gold/40 font-bold'} px-3 py-1 rounded-xl cursor-pointer">الكل</button>`,
+    ...karats.map((k) => `<button type="button" onclick="setPublicMarketplaceKarat('${escapeHtml(k)}')" class="${curK === k ? 'bg-gold text-darkbg font-black shadow' : 'bg-cardbg text-amber-200 border border-gold/35 font-bold'} px-2.5 py-1 rounded-xl cursor-pointer">عيار ${escapeHtml(k)}</button>`)
+  ].join('');
+}
+window.renderPublicMarketplaceKaratBar = renderPublicMarketplaceKaratBar;
+
+function setPublicMarketplaceKarat(k) {
+  window.__pubSelectedKarat = String(k || 'all');
+  renderPublicMarketplaceKaratBar();
+  if (typeof renderPublicMarketplace === 'function') renderPublicMarketplace();
+}
+window.setPublicMarketplaceKarat = setPublicMarketplaceKarat;
+
 function setPublicMarketplaceCategory(cat) {
   window.__pubSelectedCategory = cat || 'all';
+  if (window.__pubSelectedCategory !== 'gold') {
+    window.__pubSelectedKarat = 'all';
+  }
   const map = {
     all: 'pub-cat-all',
     gold: 'pub-cat-gold',
     diamond: 'pub-cat-diamond',
     luxury_jewelry: 'pub-cat-luxury',
+    silver: 'pub-cat-silver',
     rosary_gem: 'pub-cat-rosary',
     luxury_watch: 'pub-cat-watch'
   };
@@ -7453,6 +7493,7 @@ function setPublicMarketplaceCategory(cat) {
         : 'bg-darkbg text-slate-300 border border-slate-700 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
     }
   });
+  renderPublicMarketplaceKaratBar();
   if (typeof renderPublicMarketplace === 'function') renderPublicMarketplace();
 }
 window.setPublicMarketplaceCategory = setPublicMarketplaceCategory;
