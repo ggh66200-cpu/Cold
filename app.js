@@ -856,6 +856,14 @@ function dismissSplashScreen() {
   }, 260);
 }
 
+window.switchTab = switchTab;
+try {
+  if (window.__pendingSwitchTab) {
+    const _pt = window.__pendingSwitchTab;
+    window.__pendingSwitchTab = '';
+    setTimeout(() => { try { switchTab(_pt); } catch (_) {} }, 120);
+  }
+} catch (_) {}
 function switchTab(tabName) {
   const isExpOrSusp = !publicStorefrontMode && isAuthenticatedUser && (tenantDb?.meta?.status === 'expired' || tenantDb?.meta?.status === 'suspended');
   if (isExpOrSusp && tabName !== 'support') {
