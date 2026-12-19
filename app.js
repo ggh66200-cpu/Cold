@@ -2455,6 +2455,20 @@ function setStorefrontCategoryFilter(cat) {
 }
 window.setStorefrontCategoryFilter = setStorefrontCategoryFilter;
 
+
+function setInvSilverPurity(val) {
+  const clean = String(val || '925 إيطالي');
+  const inp = document.getElementById('inv-silver-purity');
+  if (inp) inp.value = clean;
+  document.querySelectorAll('[data-silver-purity]').forEach((btn) => {
+    const active = btn.getAttribute('data-silver-purity') === clean;
+    btn.className = active
+      ? 'bg-slate-200 text-slate-950 font-black py-2 px-2 rounded-xl shadow cursor-pointer transition'
+      : 'bg-cardbg text-slate-200 border border-slate-600 font-bold py-2 px-2 rounded-xl cursor-pointer transition';
+  });
+}
+window.setInvSilverPurity = setInvSilverPurity;
+
 function toggleInvDiamondFields() {
   const cat = document.getElementById('inv-category')?.value || 'gold';
   const isPureNonGold = ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(cat);
@@ -5291,7 +5305,11 @@ function renderAll() {
       : 'المبلغ (د.ع أو $) أو الوزن (غرام)';
   }
   const btnTabScrap = document.getElementById('btn-tab-scrap');
-  if (btnTabScrap) btnTabScrap.classList.toggle('hidden', isTrader || isJewelryOnly);
+  if (btnTabScrap) btnTabScrap.classList.toggle('hidden', isTrader);
+  ['pos-preview-gold-box-1', 'pos-preview-gold-box-2', 'pos-preview-gold-box-3', 'pos-preview-gold-box-4'].forEach((bid) => {
+    const bel = document.getElementById(bid);
+    if (bel) bel.classList.toggle('hidden', isJewelryOnly);
+  });
   const btnPosGold = document.getElementById('btn-pos-cat-gold');
   if (btnPosGold) btnPosGold.classList.toggle('hidden', isJewelryOnly);
   const btnInvGold = document.getElementById('btn-inv-quick-gold');
@@ -7757,7 +7775,7 @@ function renderImportCalcRows() {
   const host = document.getElementById('imp-items-rows');
   if (!host) return;
   const activeM = tenantDb?.meta?.activeMode || 'mark';
-  const isJewModeImp = activeM === 'jewelry';
+  const isJewModeImp = activeM === 'jewelry' || activeM === 'quality';
   const allowGoldDiamond = ['jewelry', 'quality', 'trader', 'trader_elite', 'studio'].includes(activeM);
   const cats = allowGoldDiamond ? IMPORT_LUXURY_CATEGORIES : IMPORT_LUXURY_CATEGORIES.filter((c) => c.id !== 'gold_diamond');
 
@@ -7843,6 +7861,7 @@ function renderImportCalcRows() {
             <input type="number" step="0.01" value="${escapeHtml(r.diamondCarat || '')}" oninput="updateImportCalcField(${i}, 'diamondCarat', this.value)" placeholder="وزن الألماس (قيراط)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
             <input type="text" value="${escapeHtml(r.diamondClarity || '')}" oninput="updateImportCalcField(${i}, 'diamondClarity', this.value)" placeholder="النقاوة واللون (VVS1)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
             <input type="text" value="${escapeHtml(r.diamondCert || '')}" oninput="updateImportCalcField(${i}, 'diamondCert', this.value)" placeholder="الشهادة (GIA / IGI)" class="bg-cardbg border border-sky-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="number" step="0.01" value="${escapeHtml(r.zirconDeductGrams || '')}" oninput="updateImportCalcField(${i}, 'zirconDeductGrams', this.value)" placeholder="ترك زاركون / فصوص (غرام)" class="bg-cardbg border border-rose-400/45 rounded-xl p-2 text-xs text-rose-200 font-bold outline-none">
           </div>
         </div>`;
     }
