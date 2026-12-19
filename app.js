@@ -176,8 +176,10 @@ function computePiecePricing(item) {
   const hasUsdAnchor = item.usdAutoSync !== false && Number(item.baseUsdPrice) > 0;
   const dynamicUsdUnitIqd = hasUsdAnchor ? Math.round((Number(item.baseUsdPrice) * usdRate) / 100) : 0;
   const fixedUnitPrice = dynamicUsdUnitIqd > 0 ? dynamicUsdUnitIqd : Math.max(0, Number(item.fixedPriceIqd) || 0);
-  const netGoldIqd = Math.round(weight * gramPrice) * qty;
-  const makingTotalIqd = priceMode === 'fixed' && fixedUnitPrice > 0 ? 0 : Math.round(weight * makingPerGram) * qty;
+  const zirconDeductGrams = item.category === 'gold_diamond' ? Math.max(0, Number(item.zirconDeductGrams) || 0) : 0;
+  const effectiveGoldWeight = Math.max(0, weight - zirconDeductGrams);
+  const netGoldIqd = Math.round(effectiveGoldWeight * gramPrice) * qty;
+  const makingTotalIqd = priceMode === 'fixed' && fixedUnitPrice > 0 ? 0 : Math.round(effectiveGoldWeight * makingPerGram) * qty;
   const diamondValueIqd = (item.category === 'gold_diamond' && priceMode !== 'fixed')
     ? Math.max(0, Math.round(Number(item.diamondValueIqd) || 0)) * qty
     : 0;
@@ -186,7 +188,7 @@ function computePiecePricing(item) {
     ? Math.round(fixedUnitPrice * qty)
     : (netGoldIqd + makingTotalIqd + diamondValueIqd);
   const usdBreakdown = formatUSD100Breakdown(totalIqd, usdRate);
-  return { weight, qty, makingPerGram, karat, gramPrice, priceMode, fixedUnitPrice, diamondValueIqd, netGoldIqd, makingTotalIqd, makingPerMithqal, totalIqd, usdBreakdown };
+  return { weight, effectiveGoldWeight, zirconDeductGrams, qty, makingPerGram, karat, gramPrice, priceMode, fixedUnitPrice, diamondValueIqd, netGoldIqd, makingTotalIqd, makingPerMithqal, totalIqd, usdBreakdown };
 }
 
 function parseExpiryTimestamp(val) {
@@ -655,6 +657,27 @@ async function loginTenant() {
     return;
   }
 
+  const loginBtn = document.getElementById('login-submit-btn');
+  const loginLbl = document.getElementById('i18n-login-submit-btn');
+  const prevLoginHtml = loginLbl ? loginLbl.innerHTML : (loginBtn ? loginBtn.innerHTML : '');
+  const setLoginLoading = (isLoading) => {
+    if (loginBtn) {
+      loginBtn.disabled = isLoading;
+      loginBtn.classList.toggle('opacity-75', isLoading);
+      loginBtn.classList.toggle('cursor-wait', isLoading);
+    }
+    if (loginLbl) {
+      loginLbl.innerHTML = isLoading
+        ? '<i class="fa-solid fa-spinner fa-spin ml-1"></i> جاري التحميل...'
+        : prevLoginHtml;
+    } else if (loginBtn) {
+      loginBtn.innerHTML = isLoading
+        ? '<i class="fa-solid fa-spinner fa-spin ml-1"></i> جاري التحميل...'
+        : prevLoginHtml;
+    }
+  };
+  setLoginLoading(true);
+  try {
   if (navigator.onLine) {
     try {
       if (typeof CORE.hydrateCloudConfigFromServer === 'function') {
@@ -741,6 +764,9 @@ async function loginTenant() {
   updateSubscriptionLockUI();
   startRenderKeepAlive();
   showToast(`مرحباً بك في ${tenantDb.meta.name || code}`, 'success');
+  } finally {
+    setLoginLoading(false);
+  }
 }
 
 function switchTenantPrompt() {
@@ -1971,7 +1997,7 @@ function openInvoiceModalWithData(model) {
       return `
       <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#fffdf7;' : ''}">
         <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">
-          <div>${escapeHtml(it.name)}</div>
+          <div>${escapeHtml(it.name)}${it.origin ? ` <span style="font-size:${is80 ? '8px' : '9px'};color:#0369a1;background:#e0f2fe;padding:1px 5px;border-radius:4px;">${escapeHtml(it.origin)}</span>` : ''}</div>
           ${specsHtml}
         </td>
         <td style="padding:${is80 ? '4px 2px' : '8px 6px'};text-align:center;color:#0369a1;font-weight:800;font-size:${is80 ? '9px' : '11px'};">${escapeHtml(meta.badgeText)}</td>
@@ -1988,8 +2014,8 @@ function openInvoiceModalWithData(model) {
     return `
     <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#fffdf7;' : ''}">
       <td style="padding:${is80 ? '4px 2px' : '8px 6px'};font-weight:700;color:#0f172a;">
-        <div>${escapeHtml(it.name)}</div>
-        ${(it.diamondCarat > 0 || it.diamondClarity || it.diamondCert || Number(it.diamondValueIqd) > 0) ? `<div style="font-size:${is80 ? '9px' : '10px'};font-weight:700;color:#0369a1;margin-top:1px;">💎 ${it.diamondCarat > 0 ? `قيراط: ${it.diamondCarat} ct` : ''} ${it.diamondClarity ? `• نقاوة: ${escapeHtml(it.diamondClarity)}` : ''} ${it.diamondCert ? `• شهادة: ${escapeHtml(it.diamondCert)}` : ''} ${Number(it.diamondValueIqd) > 0 ? `• قيمة الألماس الثابتة: ${formatIQD(it.diamondValueIqd)}` : ''}</div>` : ''}
+        <div>${escapeHtml(it.name)}${it.origin ? ` <span style="font-size:${is80 ? '8px' : '9px'};color:#92400e;background:#fef3c7;padding:1px 5px;border-radius:4px;">${escapeHtml(it.origin)}</span>` : ''}</div>
+        ${(it.diamondCarat > 0 || it.diamondClarity || it.diamondCert || Number(it.diamondValueIqd) > 0 || Number(it.zirconDeductGrams) > 0) ? `<div style="font-size:${is80 ? '9px' : '10px'};font-weight:700;color:#0369a1;margin-top:1px;">💎 ${it.diamondCarat > 0 ? `قيراط: ${it.diamondCarat} ct` : ''} ${it.diamondClarity ? `• نقاوة: ${escapeHtml(it.diamondClarity)}` : ''} ${it.diamondCert ? `• شهادة: ${escapeHtml(it.diamondCert)}` : ''} ${Number(it.zirconDeductGrams) > 0 ? `• ترك زاركون: ${Number(it.zirconDeductGrams).toFixed(2)} غ` : ''} ${Number(it.diamondValueIqd) > 0 ? `• قيمة الألماس: ${formatIQD(it.diamondValueIqd)}` : ''}</div>` : ''}
         <div style="font-size:${is80 ? '9px' : '10px'};font-weight:600;color:#475569;margin-top:2px;">
           غرام صافي: <span style="color:#0f172a;">${formatIQD(gramNet)}</span> • أجور الصياغة: <span style="color:#b45309;">${formatIQD(makingTot)}</span> (${formatIQD(makingPerG)}/غ) • غرام مع الصياغة: <span style="color:#0369a1;">${formatIQD(gramWithMaking)}</span>
         </div>
@@ -2432,6 +2458,8 @@ function toggleInvDiamondFields() {
   if (wBox) wBox.classList.toggle('hidden', cat !== 'luxury_watch');
   const diaValInp = document.getElementById('inv-diamond-value-iqd');
   if (diaValInp) diaValInp.classList.toggle('hidden', cat !== 'gold_diamond');
+  const zirconInp = document.getElementById('inv-zircon-deduct');
+  if (zirconInp) zirconInp.classList.toggle('hidden', cat !== 'gold_diamond');
   const catLblMap = {
     gold: '🥇 ذهب صافي',
     gold_diamond: '💎 ذهب مع ألماس',
@@ -2493,6 +2521,8 @@ async function addNewInventoryItem() {
   const diamondClarity = String(document.getElementById('inv-diamond-clarity')?.value || '').trim();
   const diamondCert = String(document.getElementById('inv-diamond-cert')?.value || '').trim();
   const diamondValueIqd = category === 'gold_diamond' ? Math.max(0, Math.round(Number(document.getElementById('inv-diamond-value-iqd')?.value) || 0)) : 0;
+  const zirconDeductGrams = category === 'gold_diamond' ? Math.max(0, Number(document.getElementById('inv-zircon-deduct')?.value) || 0) : 0;
+  const origin = String(document.getElementById('inv-origin')?.value || '').trim();
   const rosaryStone = String(document.getElementById('inv-rosary-stone')?.value || '').trim();
   const rosaryBeads = String(document.getElementById('inv-rosary-beads')?.value || '').trim();
   const rosarySize = String(document.getElementById('inv-rosary-size')?.value || '').trim();
@@ -2580,6 +2610,8 @@ async function addNewInventoryItem() {
     diamondClarity,
     diamondCert,
     diamondValueIqd,
+    zirconDeductGrams,
+    origin,
     rosaryStone,
     rosaryBeads,
     rosarySize,
@@ -2621,6 +2653,8 @@ async function addNewInventoryItem() {
   if (document.getElementById('inv-making')) document.getElementById('inv-making').value = '';
   if (document.getElementById('inv-fixed-price')) document.getElementById('inv-fixed-price').value = '';
   if (document.getElementById('inv-diamond-value-iqd')) document.getElementById('inv-diamond-value-iqd').value = '';
+  if (document.getElementById('inv-zircon-deduct')) document.getElementById('inv-zircon-deduct').value = '';
+  if (document.getElementById('inv-origin')) document.getElementById('inv-origin').value = '';
   setInventoryPriceMode(isPureNonGoldInv ? 'fixed' : 'variable');
   if (document.getElementById('inv-manual-barcode')) document.getElementById('inv-manual-barcode').value = '';
   if (document.getElementById('inv-notes')) document.getElementById('inv-notes').value = '';
@@ -3075,15 +3109,30 @@ function openStorefrontView() {
 
   const closeBtn = document.getElementById('sf-close-btn');
   const shareBox = document.getElementById('sf-share-box');
-  if (closeBtn) closeBtn.classList.toggle('hidden', publicStorefrontMode && !__openedFromPublicMarketplace);
+  if (closeBtn) {
+    closeBtn.classList.toggle('hidden', false);
+    closeBtn.innerHTML = __openedFromPublicMarketplace
+      ? '<i class="fa-solid fa-xmark"></i> إغلاق والرجوع للمعارض'
+      : '<i class="fa-solid fa-xmark"></i> إغلاق المعرض';
+  }
   if (shareBox) shareBox.classList.remove('hidden');
 
-  const isJewStorefront = tenantDb?.meta?.activeMode === 'jewelry';
+  const sfMode = String(tenantDb?.meta?.activeMode || tenantDb?.meta?.plan || 'mark');
+  const isJewStorefront = sfMode === 'jewelry';
+  const isGoldOnlyStorefront = ['mark', 'aidel', 'pro'].includes(sfMode);
+  const hasGoldDiamondInSf = (tenantDb?.inventory || []).some((it) => it && it.category === 'gold_diamond' && it.publish !== false && (Number(it.qty) || 0) > 0);
   if (typeof renderDynamicKaratFilterBars === 'function') renderDynamicKaratFilterBars();
   const sfKaratBar = document.getElementById('sf-karat-filter-bar');
-  if (sfKaratBar) sfKaratBar.classList.toggle('hidden', isJewStorefront);
+  if (sfKaratBar) sfKaratBar.classList.toggle('hidden', isJewStorefront && !hasGoldDiamondInSf);
   const sfCatGold = document.getElementById('sf-cat-gold');
   if (sfCatGold) sfCatGold.classList.toggle('hidden', isJewStorefront);
+  ['sf-cat-diamond', 'sf-cat-luxury', 'sf-cat-rosary', 'sf-cat-watch'].forEach((cid) => {
+    const cel = document.getElementById(cid);
+    if (cel) cel.classList.toggle('hidden', isGoldOnlyStorefront);
+  });
+  if (isGoldOnlyStorefront) {
+    currentStorefrontCategoryFilter = 'all';
+  }
   const sfGoldNote = document.getElementById('sf-gold-fx-note');
   if (sfGoldNote) sfGoldNote.classList.toggle('hidden', isJewStorefront);
   const sfTrustBtn = document.getElementById('sf-trust-calc-btn');
@@ -3172,6 +3221,9 @@ function renderStorefrontItems() {
     if (currentStorefrontConditionFilter !== 'all' && (item.condition || 'new') !== currentStorefrontConditionFilter) return false;
     if (currentStorefrontKaratFilter !== 'all' && String(item.karat || '21') !== currentStorefrontKaratFilter) return false;
     const cat = item.category || 'gold';
+    const sfModeNow = String(tenantDb?.meta?.activeMode || tenantDb?.meta?.plan || 'mark');
+    if (['mark', 'aidel', 'pro'].includes(sfModeNow) && cat !== 'gold') return false;
+    if (sfModeNow === 'jewelry' && cat === 'gold') return false;
     if (currentStorefrontCategoryFilter === 'gold' && cat !== 'gold') return false;
     if (currentStorefrontCategoryFilter === 'diamond' && cat !== 'diamond' && cat !== 'gold_diamond') return false;
     if (currentStorefrontCategoryFilter === 'luxury_jewelry' && cat !== 'luxury_jewelry') return false;
@@ -3228,9 +3280,10 @@ function renderStorefrontItems() {
     const sfTopBadge = isNonGoldSfItem
       ? `<span class="text-[10px] ${itemMeta.badgeClass} px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(itemMeta.badgeText)}</span>`
       : `<span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>`;
+    const originTag = item.origin ? ` • <span class="text-amber-300 font-bold">${escapeHtml(item.origin)}</span>` : '';
     const sfSubInfo = isNonGoldSfItem
-      ? `<span class="text-sky-200 font-bold truncate">${escapeHtml(itemMeta.specsText || 'قطعة فاخرة بسعر ثابت')}</span>`
-      : `<span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}</span>`;
+      ? `<span class="text-sky-200 font-bold truncate">${escapeHtml(itemMeta.specsText || 'قطعة فاخرة بسعر ثابت')}${originTag}</span>`
+      : `<span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}${originTag}</span>`;
     return `
       <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
         <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
@@ -3941,10 +3994,31 @@ function addExpenseFromStudioVault() {
   showToast('تم تسجيل المصروف في خزنة Studio', 'success');
 }
 
+function updatePricesButtonLabel() {
+  const el = document.getElementById('i18n-prices-label');
+  if (!el) return;
+  const isJew = tenantDb?.meta?.activeMode === 'jewelry';
+  if (isJew) {
+    el.textContent = 'الأسعار (2)';
+    return;
+  }
+  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  el.textContent = `الأسعار (${karats.length})`;
+}
+window.updatePricesButtonLabel = updatePricesButtonLabel;
+
 function renderPriceModalKaratsGrid() {
   const grid = document.getElementById('price-modal-karats-grid');
   if (!grid) return;
-  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  const isJew = tenantDb?.meta?.activeMode === 'jewelry';
+  const karats = isJew
+    ? ['21']
+    : (typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS);
+  grid.classList.remove('hidden');
+  const addKBox = document.getElementById('price-modal-add-karat-box');
+  if (addKBox) addKBox.classList.toggle('hidden', isJew);
+  const autoBtn = document.getElementById('btn-price-auto-derive');
+  if (autoBtn) autoBtn.classList.toggle('hidden', isJew);
   const customSet = new Set(Array.isArray(tenantDb?.customKarats) ? tenantDb.customKarats.map(String) : []);
   grid.innerHTML = karats.map((k) => {
     const isCustom = customSet.has(k);
@@ -4024,6 +4098,7 @@ function deleteCustomKaratFromPrices(kStr) {
 function openPriceModal() {
   if (document.getElementById('price-usd')) document.getElementById('price-usd').value = String(tenantDb.prices.usd || DEFAULT_PRICES.usd);
   renderPriceModalKaratsGrid();
+  updatePricesButtonLabel();
   document.getElementById('price-modal')?.classList.remove('hidden');
 }
 
@@ -5031,7 +5106,7 @@ function renderAll() {
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
     quality: '💎 باقة كوالتي (ألماس ومجوهرات)',
-    trader_elite: '👑 تاجر نخبة',
+    trader_elite: '👑 تاجر نخبة (تاجر + صايغ + كوالتي)',
     pro: 'ARAMKY PRO',
     studio: 'وضع Studio 3D'
   };
@@ -5157,8 +5232,13 @@ function renderAll() {
     if (pill) pill.classList.toggle('hidden', isJewelryOnly);
   });
   document.querySelectorAll('[data-gold-debt-only="1"], [data-gold-only-ui="1"]').forEach((el) => {
+    if (el.id === 'price-modal-karats-grid') {
+      el.classList.remove('hidden');
+      return;
+    }
     el.classList.toggle('hidden', isJewelryOnly);
   });
+  if (typeof updatePricesButtonLabel === 'function') updatePricesButtonLabel();
   const debtAmtInp = document.getElementById('debt-amount');
   if (debtAmtInp) {
     debtAmtInp.placeholder = isJewelryOnly
@@ -7989,12 +8069,15 @@ function renderDynamicKaratFilterBars() {
   }
   const sfBar = document.getElementById('sf-karat-filter-bar');
   if (sfBar) {
+    const isJewSf = tenantDb?.meta?.activeMode === 'jewelry';
+    const sfKarats = isJewSf ? ['21'] : karats;
     const curSfK = typeof currentStorefrontKaratFilter !== 'undefined' ? String(currentStorefrontKaratFilter) : 'all';
     sfBar.innerHTML = [
       `<button type="button" onclick="setStorefrontKaratFilter('all')" id="sf-karat-all" class="${curSfK === 'all' ? 'bg-gold text-darkbg font-black shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold'} px-3 py-1.5 rounded-xl cursor-pointer">كل العيارات</button>`,
-      ...karats.map((k) => `<button type="button" onclick="setStorefrontKaratFilter('${escapeHtml(k)}')" id="sf-karat-${escapeHtml(k)}" class="${curSfK === k ? 'bg-gold text-darkbg font-black shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold'} px-2.5 py-1.5 rounded-xl cursor-pointer">${escapeHtml(k)}</button>`)
+      ...sfKarats.map((k) => `<button type="button" onclick="setStorefrontKaratFilter('${escapeHtml(k)}')" id="sf-karat-${escapeHtml(k)}" class="${curSfK === k ? 'bg-gold text-darkbg font-black shadow' : 'bg-darkbg text-gold border border-gold/40 font-bold'} px-2.5 py-1.5 rounded-xl cursor-pointer">${escapeHtml(k)}</button>`)
     ].join('');
   }
+  if (typeof updatePricesButtonLabel === 'function') updatePricesButtonLabel();
 }
 window.renderDynamicKaratFilterBars = renderDynamicKaratFilterBars;
 
@@ -8187,6 +8270,8 @@ function openEditInventoryItemModal(idx) {
   document.getElementById('edit-inv-weight').value = String(Number(item.weight) || 0);
   document.getElementById('edit-inv-making').value = String(Number(item.making) || 0);
   document.getElementById('edit-inv-dia-val').value = String(Number(item.diamondValueIqd) || 0);
+  if (document.getElementById('edit-inv-zircon')) document.getElementById('edit-inv-zircon').value = String(Number(item.zirconDeductGrams) || 0);
+  if (document.getElementById('edit-inv-origin')) document.getElementById('edit-inv-origin').value = String(item.origin || '');
   const p = computePiecePricing({ ...item, qty: 1 });
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
   document.getElementById('edit-inv-fixed-iqd').value = String(Math.round(p.totalIqd));
@@ -8196,6 +8281,7 @@ function openEditInventoryItemModal(idx) {
   document.getElementById('edit-inv-weight-wrap')?.classList.toggle('hidden', isPureNonGold && item.category !== 'silver');
   document.getElementById('edit-inv-making-wrap')?.classList.toggle('hidden', isPureNonGold);
   document.getElementById('edit-inv-dia-val-wrap')?.classList.toggle('hidden', item.category !== 'gold_diamond');
+  document.getElementById('edit-inv-zircon-wrap')?.classList.toggle('hidden', item.category !== 'gold_diamond');
   modal.classList.remove('hidden');
 }
 
@@ -8230,6 +8316,8 @@ function saveEditedInventoryItem() {
   const newWeight = Math.max(0, Number(document.getElementById('edit-inv-weight')?.value) || 0);
   const newMaking = Math.max(0, Number(document.getElementById('edit-inv-making')?.value) || 0);
   const newDiaVal = Math.max(0, Math.round(Number(document.getElementById('edit-inv-dia-val')?.value) || 0));
+  const newZircon = Math.max(0, Number(document.getElementById('edit-inv-zircon')?.value) || 0);
+  const newOrigin = String(document.getElementById('edit-inv-origin')?.value || '').trim();
   const newFixedIqd = Math.max(0, Math.round(Number(document.getElementById('edit-inv-fixed-iqd')?.value) || 0));
   const newBaseUsd = Math.max(0, Number(document.getElementById('edit-inv-base-usd')?.value) || 0);
   const newNotes = String(document.getElementById('edit-inv-notes')?.value || '').trim();
@@ -8238,7 +8326,11 @@ function saveEditedInventoryItem() {
   item.qty = newQty;
   if (newWeight > 0) item.weight = newWeight;
   item.making = newMaking;
-  if (item.category === 'gold_diamond') item.diamondValueIqd = newDiaVal;
+  if (item.category === 'gold_diamond') {
+    item.diamondValueIqd = newDiaVal;
+    item.zirconDeductGrams = newZircon;
+  }
+  item.origin = newOrigin;
   if (item.priceMode === 'fixed' || ['diamond', 'luxury_jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(item.category)) {
     item.priceMode = 'fixed';
     item.fixedPriceIqd = newFixedIqd;
