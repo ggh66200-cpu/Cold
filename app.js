@@ -5164,6 +5164,7 @@ function renderAll() {
     mark: 'باقة Mark (للصايغ فقط)',
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
+    jewelry: '💎 باقة المجوهرات (عيار 21 لذهب+ألماس)',
     quality: '💎 باقة كوالتي للمجوهرات',
     trader_elite: '👑 تاجر نخبة (تاجر + صايغ + كوالتي)',
     pro: 'ARAMKY PRO',
@@ -5180,7 +5181,7 @@ function renderAll() {
       uSel.disabled = true;
       uSel.classList.add('opacity-80', 'cursor-not-allowed');
     } else {
-      if (uSel.options.length < 7) {
+      if (uSel.options.length < 8) {
         uSel.innerHTML = Object.entries(planLabelsMap).map(([k, lbl]) => `<option value="${k}" class="bg-darkbg text-white">${lbl}</option>`).join('');
       }
       uSel.disabled = false;
@@ -5744,6 +5745,7 @@ function renderPublicMarketplace() {
   const statusEl = document.getElementById('pub-mkt-status');
 
   const matchingStores = __pubMarketCache.filter((s) => {
+    if (!jQuery && (!Array.isArray(s.items) || s.items.length === 0)) return false;
     const nameMatch = !jQuery || s.storeName.toLowerCase().includes(jQuery) || s.code.toLowerCase().includes(jQuery);
     if (!nameMatch) return false;
     if (window.__pubSelectedStoreType && window.__pubSelectedStoreType !== 'all' && typeof classifyStoreSpecialtyType === 'function') {
@@ -5806,6 +5808,10 @@ function renderPublicMarketplace() {
       if (window.__pubSelectedCategory === 'gold' && window.__pubSelectedKarat && window.__pubSelectedKarat !== 'all') {
         if (String(it.karat || '21') !== String(window.__pubSelectedKarat)) return;
       }
+      if (window.__pubSelectedCategory === 'silver' && window.__pubSelectedKarat && window.__pubSelectedKarat !== 'all') {
+        const sp = String(it.silverPurity || it.karat || '');
+        if (!sp.includes(String(window.__pubSelectedKarat).split(' ')[0])) return;
+      }
       const hay = `${it.name || ''} ${it.karat || ''} ${it.notes || ''} ${it.diamondClarity || ''} ${it.rosaryStone || ''} ${it.watchBrand || ''}`.toLowerCase();
       if (iQuery && !hay.includes(iQuery)) return;
       const thumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
@@ -5830,7 +5836,7 @@ function renderPublicMarketplace() {
       allCards.push(`
         <div onclick="openPublicMarketplaceItemDetails('${escapeHtml(s.code)}', ${itemIdx})" class="bg-cardbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-3 flex flex-col justify-between cursor-pointer transition shadow-lg">
           <div class="bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-2">
-            <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" class="w-full h-56 object-contain">
+            <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" class="w-full h-52 object-cover rounded-xl">
           </div>
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
@@ -7497,11 +7503,21 @@ window.__pubSelectedKarat = 'all';
 function renderPublicMarketplaceKaratBar() {
   const bar = document.getElementById('pub-karat-filter-bar');
   if (!bar) return;
-  const show = window.__pubSelectedCategory === 'gold';
-  bar.classList.toggle('hidden', !show);
-  if (!show) return;
-  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
+  const isGold = window.__pubSelectedCategory === 'gold';
+  const isSilver = window.__pubSelectedCategory === 'silver';
+  bar.classList.toggle('hidden', !isGold && !isSilver);
+  if (!isGold && !isSilver) return;
   const curK = String(window.__pubSelectedKarat || 'all');
+  if (isSilver) {
+    const purities = ['925 إيطالي', '999 خام', '800 فضة'];
+    bar.innerHTML = [
+      `<span class="text-slate-200 font-black px-1">عيارات الفضة:</span>`,
+      `<button type="button" onclick="setPublicMarketplaceKarat('all')" class="${curK === 'all' ? 'bg-slate-200 text-slate-950 font-black shadow' : 'bg-cardbg text-slate-200 border border-slate-500/40 font-bold'} px-3 py-1 rounded-xl cursor-pointer">الكل</button>`,
+      ...purities.map((p) => `<button type="button" onclick="setPublicMarketplaceKarat('${escapeHtml(p)}')" class="${curK === p ? 'bg-slate-200 text-slate-950 font-black shadow' : 'bg-cardbg text-slate-200 border border-slate-600 font-bold'} px-2.5 py-1 rounded-xl cursor-pointer">🥈 ${escapeHtml(p)}</button>`)
+    ].join('');
+    return;
+  }
+  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
   bar.innerHTML = [
     `<span class="text-gold font-black px-1">العيارات:</span>`,
     `<button type="button" onclick="setPublicMarketplaceKarat('all')" class="${curK === 'all' ? 'bg-gold text-darkbg font-black shadow' : 'bg-cardbg text-gold border border-gold/40 font-bold'} px-3 py-1 rounded-xl cursor-pointer">الكل</button>`,
@@ -7519,7 +7535,7 @@ window.setPublicMarketplaceKarat = setPublicMarketplaceKarat;
 
 function setPublicMarketplaceCategory(cat) {
   window.__pubSelectedCategory = cat || 'all';
-  if (window.__pubSelectedCategory !== 'gold') {
+  if (window.__pubSelectedCategory !== 'gold' && window.__pubSelectedCategory !== 'silver') {
     window.__pubSelectedKarat = 'all';
   }
   const map = {
@@ -7813,11 +7829,12 @@ function renderImportCalcRows() {
         <div class="bg-slate-900/90 border border-slate-500/45 rounded-xl p-2.5 space-y-2">
           <span class="text-[11px] text-slate-200 font-black block"><i class="fa-solid fa-coins"></i> تفاصيل الفضة 925 وكمركها المستقل (تُحفظ بالمخزن):</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <select onchange="updateImportCalcField(${i}, 'silverPurity', this.value)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white font-bold outline-none">
-              <option value="925 إيطالي" ${(r.silverPurity || '925 إيطالي') === '925 إيطالي' ? 'selected' : ''}>🥈 عيار 925 إيطالي</option>
-              <option value="999 خام" ${r.silverPurity === '999 خام' ? 'selected' : ''}>🥈 عيار 999 خام</option>
-              <option value="800 فضة" ${r.silverPurity === '800 فضة' ? 'selected' : ''}>🥈 عيار 800 فضة</option>
-            </select>
+            <div class="col-span-full grid grid-cols-3 gap-1.5 text-[11px]">
+              ${['925 إيطالي', '999 خام', '800 فضة'].map((sp) => {
+                const active = (r.silverPurity || '925 إيطالي') === sp;
+                return `<button type="button" onclick="updateImportCalcField(${i}, 'silverPurity', '${sp}'); renderImportCalcRows();" class="${active ? 'bg-slate-200 text-slate-950 font-black shadow' : 'bg-cardbg text-slate-200 border border-slate-600 font-bold'} py-2 px-2 rounded-xl cursor-pointer transition">🥈 ${sp}</button>`;
+              }).join('')}
+            </div>
             <input type="number" step="0.01" value="${escapeHtml(r.silverWeight || '')}" oninput="updateImportCalcField(${i}, 'silverWeight', this.value)" placeholder="وزن الفضة (غرام)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
             <input type="text" value="${escapeHtml(r.silverOrigin || '')}" oninput="updateImportCalcField(${i}, 'silverOrigin', this.value)" placeholder="المنشأ / الدمغة (إيطالي، تركي...)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
             <input type="text" value="${escapeHtml(r.silverStyle || '')}" oninput="updateImportCalcField(${i}, 'silverStyle', this.value)" placeholder="نوع القطعة (محبس، سلسلة، سوار)" class="bg-cardbg border border-slate-500/45 rounded-xl p-2 text-xs text-white outline-none">
