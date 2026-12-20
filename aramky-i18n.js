@@ -22,8 +22,8 @@
       lang: 'ar',
       label: 'العربية (AR)',
       companyShort: 'ARAMKY',
-      companyFull: 'أرامكي للحلول الرقمية - فرع نواة الذهبة',
-      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      companyFull: 'أرامكي للحلول الرقمية - فرع نواة الذهب',
+      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهب',
       modeMark: 'وضع Mark',
       modeStudio: 'وضع Studio',
       modeMarkDesc: 'تشغيل سريع للكاشير والأسعار والفواتير اليومية',
@@ -70,7 +70,7 @@
       lockSupportBtn: 'الدعم الفني 🛟',
       lockSwitchBtn: 'تبديل الحساب 🔄',
       loginTitle: 'ARAMKY Gold OS',
-      loginDesc: 'أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      loginDesc: 'أرامكي للحلول الرقمية - فرع نواة الذهب',
       loginCodeLabel: 'معرف الحساب / الكود',
       loginPhoneLabel: 'رقم الهاتف المرتبط بالحساب',
       loginPassLabel: 'كلمة المرور',
@@ -189,7 +189,7 @@
       label: 'English (EN)',
       companyShort: 'ARAMKY',
       companyFull: 'ARAMKY Digital Solutions - Gold Core Branch',
-      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهبة',
+      companyTagline: 'ARAMKY | أرامكي للحلول الرقمية - فرع نواة الذهب',
       modeMark: 'Mark Mode',
       modeStudio: 'Studio Mode',
       modeMarkDesc: 'Fast workflow for POS cashier, rates, and daily invoices',
@@ -658,8 +658,8 @@
   
   // === Full-System DOM Translation Engine (AR / KU / EN) ===
   const FULL_PHRASES = [
-    ['أرامكي للحلول الرقمية — فرع نواة الذهبة', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
-    ['أرامكي للحلول الرقمية - فرع نواة الذهبة', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
+    ['أرامكي للحلول الرقمية — فرع نواة الذهب', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
+    ['أرامكي للحلول الرقمية - فرع نواة الذهب', 'ئارامکی بۆ چارەسەرە دیجیتاڵیەکان', 'ARAMKY Digital Solutions'],
     ['نظام إدارة صياغة الذهب والمعرض الرقمي الذكي', 'سیستەمی زیرەکی بەڕێوەبردنی زێڕینگەری و پیشانگا', 'Smart Gold Jewelry POS & Digital Storefront OS'],
     ['معرف الحساب / الكود', 'کۆدی هەژمار', 'Account Code / ID'],
     ['رقم الهاتف المرتبط بالحساب', 'ژمارەی مۆبایل', 'Linked Phone Number'],
@@ -842,7 +842,28 @@
     });
   }
 
+
+  function syncLangPillSwitchers(lang) {
+    if (!global.document || typeof global.document.querySelectorAll !== 'function') return;
+    const clean = normalizeLang(lang);
+    global.document.querySelectorAll('[data-aramky-lang-btn]').forEach(function (btn) {
+      const code = normalizeLang(btn.getAttribute('data-aramky-lang-btn'));
+      const active = code === clean;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (active) {
+        btn.style.background = 'linear-gradient(135deg, #C9A84C, #D4AF37)';
+        btn.style.color = '#050507';
+        btn.style.fontWeight = '800';
+      } else {
+        btn.style.background = 'transparent';
+        btn.style.color = '#9E9B93';
+        btn.style.fontWeight = '600';
+      }
+    });
+  }
+
   function applyLanguageToDom(lang) {
+    try { syncLangPillSwitchers(lang); } catch (_) {}
     if (!global.document) return;
     const settings = loadSettings();
     const clean = normalizeLang(lang || settings.lang);
@@ -967,6 +988,8 @@
 
   bindEvents();
 
+  global.setAramkyLang = setLanguage;
+
   global.ARAMKY_I18N = {
     getLanguage,
     setLanguage,
@@ -984,6 +1007,7 @@
     performVaultReset,
     applyLanguageToDom,
     translateFullDom,
+    syncLangPillSwitchers,
     dict: DICT
   };
 })(window);
