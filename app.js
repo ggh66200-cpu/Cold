@@ -3475,7 +3475,7 @@ function openStorefrontItemDetails(idx) {
   if (storeRowEl) {
     storeRowEl.innerHTML = `
       <div class="flex items-center gap-2.5 min-w-0">
-        <img src="${escapeHtml(storeLogo)}" onerror="handleBrandImageError(this)" class="w-9 h-9 rounded-full object-cover border border-[#C9A84C] bg-[#050507] shrink-0">
+        <img src="${escapeHtml(storeLogo)}" onerror="handleBrandImageError(this)" style="width:44px;height:44px;min-width:44px;max-width:44px;max-height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #C9A84C;background:#0B0B0D;">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <strong class="text-[#F5F3EE] text-xs font-bold truncate">${escapeHtml(storeName)}</strong>
@@ -5293,6 +5293,7 @@ function parsePublicStorefrontRoute() {
 }
 
 function renderAll() {
+  if (typeof renderSilverInventorySummary === 'function') renderSilverInventorySummary();
   const basePlan = String(tenantDb?.meta?.plan || 'mark').toLowerCase();
   const rawMode = (!tenantDb?.meta?.canSwitch && (basePlan === 'aidel' || basePlan === 'trader'))
     ? basePlan
@@ -7690,21 +7691,29 @@ function renderPublicMarketplaceKaratBar() {
   const bar = document.getElementById('pub-karat-filter-bar');
   if (!bar) return;
   bar.classList.remove('hidden');
-  const isSilver = window.__pubSelectedCategory === 'silver';
   const curK = String(window.__pubSelectedKarat || 'all');
-  if (isSilver) {
-    const purities = ['925 إيطالي', '999 خام', '800 فضة'];
-    bar.innerHTML = [
-      `<button type="button" onclick="setPublicMarketplaceKarat('all')" class="${curK === 'all' ? 'bg-[#D4AF37] text-[#050507] font-bold shadow' : 'bg-[#141418] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold'} px-3 py-1 rounded-xl cursor-pointer">الكل</button>`,
-      ...purities.map((p) => `<button type="button" onclick="setPublicMarketplaceKarat('${escapeHtml(p)}')" class="${curK === p ? 'bg-[#D4AF37] text-[#050507] font-bold shadow' : 'bg-[#141418] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold'} px-2.5 py-1 rounded-xl cursor-pointer">${escapeHtml(p)}</button>`)
-    ].join('');
-    return;
-  }
-  const karats = typeof getActiveSystemKarats === 'function' ? getActiveSystemKarats() : PERMANENT_KARATS;
-  bar.innerHTML = [
-    `<button type="button" onclick="setPublicMarketplaceKarat('all')" class="${curK === 'all' ? 'bg-[#D4AF37] text-[#050507] font-bold shadow' : 'bg-[#141418] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold'} px-3 py-1 rounded-xl cursor-pointer">الكل</button>`,
-    ...karats.map((k) => `<button type="button" onclick="setPublicMarketplaceKarat('${escapeHtml(k)}')" class="${curK === k ? 'bg-[#D4AF37] text-[#050507] font-bold shadow' : 'bg-[#141418] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold'} px-2.5 py-1 rounded-xl cursor-pointer num-ltr">${escapeHtml(k)}K</button>`)
-  ].join('');
+  const goldKarats = ['24', '22', '21', '18', '14', '12', '10', '9', '8', '6'];
+  const silverPurities = ['999', '950', '925', '900', '800'];
+  const btnStyle = (active) => active
+    ? 'background:#C9A84C;color:#0B0B0D;font-weight:700;border:1px solid #C9A84C;'
+    : 'background:#0B0B0D;color:#F5F3EE;font-weight:600;border:1px solid rgba(201,168,76,0.22);';
+  bar.innerHTML = `
+    <div style="width:100%;" class="space-y-3">
+      <div>
+        <span class="pm-karat-group-label">عيارات الذهب</span>
+        <div class="pm-karat-grid">
+          <button type="button" onclick="setPublicMarketplaceKarat('all')" style="${btnStyle(curK === 'all')}" class="cursor-pointer">الكل</button>
+          ${goldKarats.map((k) => `<button type="button" onclick="setPublicMarketplaceKarat('${k}')" style="${btnStyle(curK === k)}" class="cursor-pointer num-ltr">${k}K</button>`).join('')}
+        </div>
+      </div>
+      <div>
+        <span class="pm-karat-group-label">عيارات الفضة</span>
+        <div class="pm-karat-grid">
+          ${silverPurities.map((p) => `<button type="button" onclick="setPublicMarketplaceCategory('silver');setPublicMarketplaceKarat('${p}')" style="${btnStyle(curK === p)}" class="cursor-pointer num-ltr">${p}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
 }
 window.renderPublicMarketplaceKaratBar = renderPublicMarketplaceKaratBar;
 
@@ -8792,4 +8801,94 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.aramky-more-wrap')) closeDashMoreMenu();
   });
+});
+
+
+// ====== v141 Helpers: Collapsible Stores, Geolocation, Silver Inventory ======
+function togglePubStoresCollapse() {
+  const wrap = document.getElementById('pub-stores-collapse-wrap');
+  const icon = document.getElementById('pub-stores-collapse-icon');
+  if (!wrap) return;
+  const collapsed = wrap.classList.toggle('collapsed');
+  if (icon) icon.style.transform = collapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function requestUserLocationAndSortNearest() {
+  const btn = document.getElementById('pub-sort-nearest-btn');
+  if (!navigator.geolocation) {
+    if (typeof showToast === 'function') showToast('الموقع الجغرافي غير مدعوم على هذا الجهاز', 'warning');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      window.__pubUserCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      window.__pubSortNearest = true;
+      if (Array.isArray(__pubMarketCache)) {
+        __pubMarketCache.sort((a, b) => {
+          const da = (a.lat && a.lng) ? haversineKm(pos.coords.latitude, pos.coords.longitude, Number(a.lat), Number(a.lng)) : 99999;
+          const db = (b.lat && b.lng) ? haversineKm(pos.coords.latitude, pos.coords.longitude, Number(b.lat), Number(b.lng)) : 99999;
+          return da - db;
+        });
+      }
+      if (btn) {
+        btn.style.background = '#C9A84C';
+        btn.style.color = '#0B0B0D';
+        btn.innerHTML = '<i class="fa-solid fa-location-dot"></i><span>مرتّب حسب الأقرب إليك</span>';
+      }
+      if (typeof renderPublicMarketplace === 'function') renderPublicMarketplace();
+    },
+    () => {
+      if (typeof showToast === 'function') showToast('لم يتم تفعيل الموقع — سيتم عرض اسم المدينة فقط', 'info');
+    },
+    { enableHighAccuracy: false, timeout: 7000 }
+  );
+}
+function getStoreDistanceLabel(store) {
+  const city = String(store?.city || store?.address || '').split('—')[0].split(',')[0].trim();
+  if (window.__pubUserCoords && store?.lat && store?.lng) {
+    const km = haversineKm(window.__pubUserCoords.lat, window.__pubUserCoords.lng, Number(store.lat), Number(store.lng));
+    const rounded = km < 10 ? km.toFixed(1) : Math.round(km);
+    if (km <= 5) return `قريب منك • ${rounded} كم`;
+    return city ? `يبعد ${rounded} كم • ${city}` : `يبعد ${rounded} كم`;
+  }
+  return city || '';
+}
+function renderSilverInventorySummary() {
+  const cntEl = document.getElementById('silver-inv-count');
+  const wtEl = document.getElementById('silver-inv-total-weight');
+  const valEl = document.getElementById('silver-inv-total-val');
+  const purEl = document.getElementById('silver-inv-purities');
+  if (!cntEl || !wtEl || !valEl || !purEl) return;
+  const inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb?.inventory)) ? tenantDb.inventory : [];
+  const silverItems = inv.filter((it) => it && it.category === 'silver' && (Number(it.qty) || 0) > 0);
+  let totalQty = 0, totalWeight = 0, totalVal = 0;
+  const byPurity = {};
+  silverItems.forEach((it) => {
+    const q = Math.max(0, Number(it.qty) || 0);
+    const w = Math.max(0, Number(it.silverWeight || it.weight || 0));
+    const p = Math.max(0, Number(it.fixedPriceIqd || it.fixedPrice || 0));
+    const purKey = String(it.silverPurity || it.karat || '925').split(' ')[0];
+    totalQty += q;
+    totalWeight += w * q;
+    totalVal += p > 0 ? p * q : 0;
+    byPurity[purKey] = (byPurity[purKey] || 0) + q;
+  });
+  cntEl.textContent = `${totalQty} قطعة`;
+  wtEl.textContent = `${totalWeight.toFixed(2)} غ`;
+  valEl.textContent = `${Math.round(totalVal).toLocaleString('en-US')} د.ع`;
+  const pEntries = Object.entries(byPurity).map(([k, v]) => `${k}: ${v}`).join(' • ');
+  purEl.textContent = pEntries || '--';
+}
+window.togglePubStoresCollapse = togglePubStoresCollapse;
+window.requestUserLocationAndSortNearest = requestUserLocationAndSortNearest;
+window.getStoreDistanceLabel = getStoreDistanceLabel;
+window.renderSilverInventorySummary = renderSilverInventorySummary;
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(renderSilverInventorySummary, 600);
 });
