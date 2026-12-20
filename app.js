@@ -43,8 +43,8 @@ const DEFAULT_STORE_SETTINGS = {
   bio: 'ARAMKY Gold OS',
   openTime: '09:00',
   closeTime: '22:00',
-  logo: './icon.png',
-  cover: './icon.png',
+  logo: '/icon.png',
+  cover: '/icon.png',
   renderUrl: ''
 };
 
@@ -826,13 +826,21 @@ function openSupportFromLock() {
   switchTab('support');
 }
 
+function normalizeAramkyImgSrc(rawSrc) {
+  const s = String(rawSrc || '').trim();
+  if (!s) return '/icon.png';
+  if (/^(https?:|data:|blob:|\/)/i.test(s)) return s;
+  return '/' + s.replace(/^\.\//, '');
+}
+window.normalizeAramkyImgSrc = normalizeAramkyImgSrc;
+
 function handleSplashLogoFallback(img) {
   if (!img) return;
-  const nextSrc = img.getAttribute('data-next-src') || './icon.png';
+  const nextSrc = img.getAttribute('data-next-src') || '/icon.png';
   img.removeAttribute('data-next-src');
   img.onerror = function () {
     this.onerror = null;
-    this.src = './icon.png';
+    this.src = '/icon.png';
   };
   img.alt = 'ARAMKY';
   img.src = nextSrc;
@@ -841,7 +849,7 @@ function handleSplashLogoFallback(img) {
 function handleBrandImageError(img) {
   if (!img) return;
   img.onerror = null;
-  img.src = './icon.png';
+  img.src = '/icon.png';
 }
 
 function dismissSplashScreen() {
@@ -1551,7 +1559,7 @@ function updatePosPreview() {
     const pImg = document.getElementById('pos-preview-img');
     const pName = document.getElementById('pos-preview-name');
     const pMeta = document.getElementById('pos-preview-meta');
-    const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
+    const thumb = normalizeAramkyImgSrc((Array.isArray(item.images) && item.images[0]) || item.doc_image_url || '/icon.png');
     if (pImg) pImg.src = thumb;
     if (pName) pName.textContent = isNonGoldPos ? `${item.name || 'قطعة'} • ${posMeta.badgeText}` : `${item.name || 'قطعة'} • عيار ${item.karat || '21'}K`;
     if (pMeta) pMeta.textContent = isNonGoldPos
@@ -1654,7 +1662,7 @@ function renderPosExploreInventory() {
     return;
   }
   grid.innerHTML = list.map(({ item, idx }) => {
-    const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
+    const thumb = normalizeAramkyImgSrc((Array.isArray(item.images) && item.images[0]) || item.doc_image_url || '/icon.png');
     const units = getAvailableItemUnits(item);
     const unitBtns = units.map((u) => {
       const p = computePiecePricing({ ...item, weight: u.weight, qty: 1 });
@@ -1980,7 +1988,7 @@ function openInvoiceModalWithData(model) {
   const storeName = tenantDb.storeSettings.name || 'ARAMKY Gold';
   const storeAddr = tenantDb.storeSettings.address || '';
   const storePhone = tenantDb.storeSettings.phone || tenantDb.meta.phone || '';
-  const storeLogo = tenantDb.storeSettings.logo || './icon.png';
+  const storeLogo = tenantDb.storeSettings.logo || '/icon.png';
   const isScrap = String(model.id || '').startsWith('SCR-');
   const isPurchase = String(model.id || '').startsWith('PUR-') || Boolean(model.isPurchaseReceipt);
   const _preItems = groupInvoiceItemsIfEnabled(model.items || []);
@@ -2122,7 +2130,7 @@ function openInvoiceModalWithData(model) {
     
     ${model.discountIqd > 0 ? `<div style="margin-top:6px;font-size:11px;color:#be123c;font-weight:700;text-align:center;">خصم الفاتورة: -${formatIQD(model.discountIqd)}</div>` : ''}
     <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
-      <img src="./icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
+      <img src="/icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
       <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</span>
     </div>
     ${is80 ? '<div style="margin-top:10px;padding-top:6px;border-top:2px dashed #0f172a;text-align:center;font-size:10px;color:#475569;letter-spacing:1px;">✂️ -------- خط القص -------- ✂️</div>' : ''}`;
@@ -2761,7 +2769,7 @@ function renderInventoryTable() {
 
   grid.innerHTML = list.map(({ item, idx }) => {
     const p = computePiecePricing({ ...item, qty: 1 });
-    const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
+    const thumb = normalizeAramkyImgSrc((Array.isArray(item.images) && item.images[0]) || item.doc_image_url || '/icon.png');
     const unitsCount = Array.isArray(item.units) && item.units.length ? item.units.length : Number(item.qty || 1);
     const barcodeLabel = Array.isArray(item.units) && item.units.length > 1
       ? `${item.units[0].barcode} .. ${item.units[item.units.length - 1].barcode}`
@@ -2994,8 +3002,8 @@ function populateStoreSettingsForm() {
 
   const logoPrev = document.getElementById('settings-logo-preview');
   const coverPrev = document.getElementById('settings-cover-preview');
-  if (logoPrev) logoPrev.src = s.logo || './icon.png';
-  if (coverPrev) coverPrev.src = s.cover || './icon.png';
+  if (logoPrev) logoPrev.src = s.logo || '/icon.png';
+  if (coverPrev) coverPrev.src = s.cover || '/icon.png';
 
   const linkInput = document.getElementById('store-share-link');
   if (linkInput) linkInput.value = buildCustomerStorefrontDisplayRef();
@@ -3028,7 +3036,7 @@ function selectStoreInvoiceModeCard(mode, silent) {
   const metaEl = document.getElementById('ss-inv-prev-meta');
   const badgeEl = document.getElementById('ss-inv-prev-badge');
   const polEl = document.getElementById('ss-inv-prev-policy');
-  if (logoEl) logoEl.src = s.logo || './icon.png';
+  if (logoEl) logoEl.src = s.logo || '/icon.png';
   if (nameEl) nameEl.textContent = document.getElementById('store-name')?.value || s.name || 'ARAMKY';
   if (metaEl) metaEl.textContent = `${document.getElementById('store-address')?.value || s.address || 'بغداد'} • ${document.getElementById('store-phone')?.value || s.phone || '--'}`;
   if (badgeEl) {
@@ -3117,8 +3125,8 @@ function openStorefrontView() {
   const s = tenantDb.storeSettings || DEFAULT_STORE_SETTINGS;
   const variant = publicStorefrontMode ? publicStorefrontView : (getEffectivePlanMode() === 'studio' ? '3d' : 'mark');
 
-  if (document.getElementById('sf-cover-img')) document.getElementById('sf-cover-img').src = s.cover || './icon.png';
-  if (document.getElementById('sf-logo-img')) document.getElementById('sf-logo-img').src = s.logo || './icon.png';
+  if (document.getElementById('sf-cover-img')) document.getElementById('sf-cover-img').src = normalizeAramkyImgSrc(s.cover);
+  if (document.getElementById('sf-logo-img')) document.getElementById('sf-logo-img').src = normalizeAramkyImgSrc(s.logo);
   if (document.getElementById('sf-store-name')) document.getElementById('sf-store-name').textContent = s.name || 'ARAMKY';
   if (document.getElementById('sf-store-bio')) document.getElementById('sf-store-bio').textContent = s.bio || '';
   if (document.getElementById('sf-store-address')) document.getElementById('sf-store-address').textContent = s.address || '--';
@@ -3137,8 +3145,8 @@ function openStorefrontView() {
   const shareBox = document.getElementById('sf-share-box');
   if (closeBtn) {
     closeBtn.classList.toggle('hidden', false);
-    closeBtn.innerHTML = __openedFromPublicMarketplace
-      ? '<i class="fa-solid fa-xmark"></i> إغلاق والرجوع للمعارض'
+    closeBtn.innerHTML = (__openedFromPublicMarketplace || publicStorefrontMode)
+      ? '<i class="fa-solid fa-store"></i> المعارض'
       : '<i class="fa-solid fa-xmark"></i> إغلاق المعرض';
   }
   if (shareBox) shareBox.classList.remove('hidden');
@@ -3181,8 +3189,35 @@ function openStorefrontView() {
   modal.classList.remove('hidden');
 }
 
-function closeStorefrontView() {
-  if (publicStorefrontMode && !__openedFromPublicMarketplace) return;
+function browseAllStoresFromStorefront() {
+  __openedFromPublicMarketplace = false;
+  publicStorefrontMode = false;
+  __activePublicStorePrices = null;
+  window.__activePublicStoreCode = '';
+  if (__savedAuthTenantDbBackup) {
+    try { tenantDb = JSON.parse(__savedAuthTenantDbBackup); } catch (_) {}
+    __savedAuthTenantDbBackup = null;
+  }
+  const sfModal = document.getElementById('storefront-modal');
+  if (sfModal) sfModal.classList.add('hidden');
+  const pmModal = document.getElementById('public-marketplace-modal');
+  if (pmModal) {
+    pmModal.style.zIndex = '310';
+    pmModal.classList.remove('hidden');
+  }
+  if (typeof openPublicMarketplace === 'function') {
+    openPublicMarketplace();
+  }
+}
+window.browseAllStoresFromStorefront = browseAllStoresFromStorefront;
+
+function closeStorefrontView(forceToMarketplace) {
+  if (publicStorefrontMode && !__openedFromPublicMarketplace) {
+    if (forceToMarketplace !== false) {
+      browseAllStoresFromStorefront();
+    }
+    return;
+  }
   if (__openedFromPublicMarketplace) {
     __openedFromPublicMarketplace = false;
     publicStorefrontMode = false;
@@ -3277,7 +3312,7 @@ function renderStorefrontItems() {
     const baseWeight = weightGroups.length ? weightGroups[0].w : (Number(item.weight) || 0);
     const p = computePiecePricing({ ...item, weight: baseWeight, qty: 1 });
     const m = computeItemUsdAndDelta(item, p);
-    const thumb = (Array.isArray(item.images) && item.images[0]) || item.doc_image_url || './icon.png';
+    const thumb = normalizeAramkyImgSrc((Array.isArray(item.images) && item.images[0]) || item.doc_image_url || '/icon.png');
     const qtyRem = units.length || Number(item.qty) || 0;
     const stockPill = qtyRem > 0
       ? `<span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">المتوفر: ${qtyRem} قطعة</span>`
@@ -3393,7 +3428,7 @@ function openStorefrontItemDetails(idx) {
   const modal = document.getElementById('storefront-item-modal');
   if (!modal) return;
   const storeName = tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ARAMKY';
-  const storeLogo = tenantDb?.storeSettings?.logo || './icon.png';
+  const storeLogo = tenantDb?.storeSettings?.logo || '/icon.png';
   const storeAddr = tenantDb?.storeSettings?.address || '';
   const storeHours = `${tenantDb?.storeSettings?.openTime || '09:00'} - ${tenantDb?.storeSettings?.closeTime || '22:00'}`;
   const shareUrl = typeof buildCustomerStorefrontUrl === 'function' ? buildCustomerStorefrontUrl() : window.location.href;
@@ -3406,7 +3441,7 @@ function openStorefrontItemDetails(idx) {
   // Full-width Hero Gallery with translucent top buttons + 360 video option
   const gallery = document.getElementById('sf-modal-gallery');
   if (gallery) {
-    const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.doc_image_url ? [item.doc_image_url] : ['./icon.png']);
+    const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.doc_image_url ? [item.doc_image_url] : ['/icon.png']);
     const mainSrc = imgs[0];
     const hasVideo = Boolean(item.video_url);
     const has3d = Boolean(item.model_3d_url) || getEffectivePlanMode() === 'studio';
@@ -3612,7 +3647,7 @@ function openStorefrontItemDetails(idx) {
     if (similar.length) {
       simWrap.classList.remove('hidden');
       simStrip.innerHTML = similar.map(({ it, i, isLocal, storeCode }) => {
-        const sThumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+        const sThumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || '/icon.png';
         const sp = isLocal ? computePiecePricing({ ...it, qty: 1 }) : { totalIqd: Number(it.fixedPriceIqd || it.fixedPrice || 0) };
         const clickHandler = isLocal ? `openStorefrontItemDetails(${i})` : `openPublicMarketplaceItemDetails('${escapeHtml(storeCode || '')}', ${i})`;
         return `
@@ -5347,7 +5382,7 @@ function renderAll() {
   applySavedUiPrefs();
 
   if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
-  if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || './icon.png';
+  if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || '/icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
   const planLabelsMap = {
     mark: 'باقة Mark (للصايغ فقط)',
@@ -5666,7 +5701,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (navigator.onLine && typeof CORE.hydrateCloudConfigFromServer === 'function') {
       CORE.hydrateCloudConfigFromServer().then(() => {
         if (typeof CORE.pullTenantFromSupabase === 'function') {
-          return CORE.pullTenantFromSupabase(decodedCode).then(() => { loadTenantDb(decodedCode); renderStorefrontItems(); });
+          return CORE.pullTenantFromSupabase(decodedCode).then(() => { loadTenantDb(decodedCode); openStorefrontView(); });
         }
       }).catch(() => {});
     }
@@ -5923,6 +5958,7 @@ async function openPublicMarketplace() {
   const modal = document.getElementById('public-marketplace-modal');
   const statusEl = document.getElementById('pub-mkt-status');
   if (!modal) return;
+  modal.style.zIndex = '310';
   modal.classList.remove('hidden');
   hydratePublicMarketFromLocal();
   if (__pubMarketCache.length) {
@@ -5985,7 +6021,7 @@ function renderPublicMarketplace() {
         topUsdEl.textContent = `${refUsd.toLocaleString('en-US')} IQD`;
       }
       storesCardsEl.innerHTML = matchingStores.map((s) => {
-        const sLogo = s.logo || s.storeSettings?.logo || './icon.png';
+        const sLogo = normalizeAramkyImgSrc(s.logo || s.storeSettings?.logo || '/icon.png');
         const shortName = String(s.storeName || s.code || '').split('—')[0].split('|')[0].trim().slice(0, 18);
         return `
           <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="pm-store-chip">
@@ -6018,7 +6054,7 @@ function renderPublicMarketplace() {
       }
       const hay = `${s.storeName || ''} ${it.name || ''} ${it.karat || ''} ${it.origin || ''} ${it.notes || ''} ${it.diamondClarity || ''} ${it.rosaryStone || ''} ${it.watchBrand || ''}`.toLowerCase();
       if (iQuery && !hay.includes(iQuery)) return;
-      const thumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+      const thumb = normalizeAramkyImgSrc((Array.isArray(it.images) && it.images[0]) || it.doc_image_url || '/icon.png');
       const sp = s.prices || DEFAULT_PRICES;
       const kStr = String(it.karat || '21');
       const mqP = Number(sp['m' + kStr] || (kStr === '24' ? sp.m24 : kStr === '22' ? sp.m22 : kStr === '18' ? sp.m18 : kStr === '9' ? sp.m9 : sp.m21) || DEFAULT_PRICES.m21);
@@ -6096,7 +6132,7 @@ async function openPublicJewelerStorefront(code) {
   const usdCalcInp = document.getElementById('calc-usd-rate');
   if (usdCalcInp) usdCalcInp.dataset.manual = '0';
   if (!tenantDb) tenantDb = JSON.parse(JSON.stringify(DEFAULT_DB || {}));
-  tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '', openTime: store.openTime || '09:00', closeTime: store.closeTime || '21:00', cover: store.cover || './icon.png', logo: store.logo || './icon.png' };
+  tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '', openTime: store.openTime || '09:00', closeTime: store.closeTime || '21:00', cover: store.cover || '/icon.png', logo: store.logo || '/icon.png' };
   tenantDb.inventory = Array.isArray(store.items) ? store.items : [];
   tenantDb.prices = store.prices || DEFAULT_PRICES;
   window.__activePublicStoreCode = clean;
@@ -8981,7 +9017,7 @@ function renderAramkyLightboxSlide() {
   const img = document.getElementById('aramky-lb-img');
   const cnt = document.getElementById('aramky-lb-counter');
   const ttl = document.getElementById('aramky-lb-title');
-  if (img) img.src = slide.src || './icon.png';
+  if (img) img.src = slide.src || '/icon.png';
   if (cnt) cnt.textContent = `${window.__aramkyLbIndex + 1} / ${window.__aramkyLbSlides.length}`;
   if (ttl) ttl.textContent = slide.title || '';
 }
@@ -8993,7 +9029,7 @@ window.stepAramkyLightbox = stepAramkyLightbox;
 document.addEventListener('click', (e) => {
   const heroImg = e.target.closest('#sf-modal-gallery img');
   if (!heroImg) return;
-  const curSrc = heroImg.getAttribute('src') || './icon.png';
+  const curSrc = heroImg.getAttribute('src') || '/icon.png';
   const curTitle = document.getElementById('sf-modal-title')?.textContent?.trim() || '';
   const inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb?.inventory)) ? tenantDb.inventory : [];
   const slides = [];
@@ -9002,7 +9038,7 @@ document.addEventListener('click', (e) => {
     activeItem.images.forEach((src) => slides.push({ src, title: activeItem.name || '' }));
   } else {
     inv.filter((it) => it && it.publish !== false && (Number(it.qty) || 0) > 0).forEach((it) => {
-      const src = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+      const src = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || '/icon.png';
       slides.push({ src, title: it.name || '' });
     });
   }
