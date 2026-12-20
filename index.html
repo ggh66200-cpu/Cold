@@ -4086,7 +4086,7 @@ html, body {
             <div class="flex items-center gap-2.5">
               <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
               <div>
-                <h3 class="font-black text-[#D4AF37] text-sm sm:text-base">حاسبة كلفة الاستيراد التلقائية (Landed Cost)</h3>
+                <h3 class="font-black text-[#C9A84C] text-sm sm:text-base">حاسبة كلفة الاستيراد والكمرك <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-[rgba(201,168,76,0.35)] ms-1">منفصلة عن المخزن</span></h3>
                 <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
               </div>
             </div>
@@ -4135,8 +4135,18 @@ html, body {
           </button>
         </div>
 
+        <div class="flex items-center justify-between gap-2 pt-3 mt-2 border-t border-[rgba(201,168,76,0.28)]">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-[#C9A84C]/20 border border-[#C9A84C]/40 flex items-center justify-center text-[#C9A84C] text-xs"><i class="fa-solid fa-box-open"></i></span>
+            <div>
+              <h4 class="text-xs sm:text-sm font-black text-[#F5F3EE]">إضافة قطعة مباشرة للمخزن والمعرض</h4>
+              <p class="text-[10px] text-[#9E9B93]">هذا القسم منفصل عن حاسبة كلفة الاستيراد بالأعلى</p>
+            </div>
+          </div>
+          <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-[#141418] border border-[rgba(201,168,76,0.3)] text-[#C9A84C] font-bold">المخزن</span>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input type="text" id="inv-name" placeholder="اسم الصنف" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
+          <input type="text" id="inv-name"  placeholder="اسم الصنف" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
           <button type="button" id="inv-karat-btn" onclick="openLuxuryKaratPicker('inv-karat', 'inv-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
             <span id="inv-karat-label">عيار 21</span>
             <i class="fa-solid fa-crown text-xs text-amber-300"></i>
@@ -4609,9 +4619,34 @@ html, body {
         <div class="flex items-center gap-1.5">
           <button type="button" id="btn-logs-spec-gold" onclick="setLogsAuditSpecialty('gold')" class="bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow">🥇 الذهب</button>
           <button type="button" id="btn-logs-spec-jewelry" onclick="setLogsAuditSpecialty('jewelry')" class="bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3 py-2 rounded-xl cursor-pointer">💎 الألماس</button>
+          <button type="button" id="btn-logs-spec-silver" onclick="setLogsAuditSpecialty('silver')" class="bg-[#141418] border border-[rgba(201,168,76,0.3)] text-[#F5F3EE] font-bold px-3 py-2 rounded-xl cursor-pointer">🥈 الفضة</button>
           <button type="button" id="btn-logs-spec-rosary" onclick="setLogsAuditSpecialty('rosary_gem')" class="bg-cardbg border border-amber-400/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
           <button type="button" id="btn-logs-spec-watch" onclick="setLogsAuditSpecialty('luxury_watch')" class="bg-cardbg border border-emerald-400/40 text-emerald-300 font-bold px-3 py-2 rounded-xl cursor-pointer">⌚ الساعات</button>
           <input type="hidden" id="logs-audit-specialty" value="gold">
+        </div>
+      </div>
+
+      <div id="logs-silver-audit-card" class="hidden system-card p-5 rounded-3xl border border-[rgba(201,168,76,0.3)] space-y-4">
+        <div class="flex flex-wrap justify-between items-center border-b border-[rgba(201,168,76,0.18)] pb-3 gap-2">
+          <div>
+            <h3 class="font-bold text-[#C9A84C] text-base"><i class="fa-solid fa-gem"></i> جرد الفضة</h3>
+            <p class="text-[11px] text-[#9E9B93]">إجمالي وزن الفضة وعدد القطع وتفصيل العيارات (999، 950، 925، 900، 800)</p>
+          </div>
+          <span id="logs-silver-stock-rem" class="bg-[#0B0B0D] border border-[rgba(201,168,76,0.3)] text-[#C9A84C] px-3 py-1 rounded-xl text-xs font-bold num-ltr">0 قطعة</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="bg-[#0B0B0D] p-3 rounded-2xl border border-[rgba(201,168,76,0.18)]">
+            <span class="text-[#9E9B93] block text-[10px]">إجمالي وزن الفضة</span>
+            <strong id="logs-silver-weight" class="text-base font-black text-[#F5F3EE] num-ltr">0.00 غ</strong>
+          </div>
+          <div class="bg-[#0B0B0D] p-3 rounded-2xl border border-[rgba(201,168,76,0.18)]">
+            <span class="text-[#9E9B93] block text-[10px]">القيمة التقديرية</span>
+            <strong id="logs-silver-val" class="text-base font-black text-[#C9A84C] num-ltr">0 د.ع</strong>
+          </div>
+          <div class="bg-[#0B0B0D] p-3 rounded-2xl border border-[rgba(201,168,76,0.18)] col-span-2 sm:col-span-1">
+            <span class="text-[#9E9B93] block text-[10px]">تفصيل العيارات</span>
+            <strong id="logs-silver-purities" class="text-xs font-bold text-[#F5F3EE] num-ltr">--</strong>
+          </div>
         </div>
       </div>
 
@@ -5310,7 +5345,7 @@ html, body {
           <div id="sf-modal-acc-specs" class="px-4 pb-3.5 pt-1 border-t border-[rgba(201,168,76,0.12)] space-y-1.5 text-[11px]"></div>
         </details>
 
-        <details class="group bg-[#141418] border border-[rgba(201,168,76,0.18)] rounded-2xl overflow-hidden">
+        <details class="group bg-[#141418] border border-[rgba(201,168,76,0.18)] rounded-2xl overflow-hidden" open>
           <summary class="flex items-center justify-between px-4 py-3 cursor-pointer text-[#F5F3EE] font-bold text-xs list-none">
             <span class="flex items-center gap-2"><i class="fa-solid fa-truck-fast text-[#C9A84C]"></i> الاستلام والتوصيل</span>
             <i class="fa-solid fa-chevron-down text-[10px] text-[#C9A84C] transition group-open:rotate-180"></i>
@@ -5342,7 +5377,7 @@ html, body {
 <script src="/aramky-i18n.js?v=136"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=142"></script>
+<script src="/app.js?v=143"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -5362,8 +5397,8 @@ html, body {
         <button type="button" onclick="toggleCalcModal()" class="pm-icon-btn pm-gold" title="حاسبة ARAMKY">
           <i class="fa-solid fa-calculator"></i><span>الحاسبة</span>
         </button>
-        <button type="button" onclick="closePublicMarketplace()" class="pm-icon-btn" title="رجوع">
-          <i class="fa-solid fa-arrow-right"></i><span>رجوع</span>
+        <button type="button" onclick="closePublicMarketplace()" class="pm-icon-btn" title="إغلاق والرجوع">
+          <i class="fa-solid fa-xmark"></i><span>رجوع</span>
         </button>
       </div>
     </div>
@@ -5816,7 +5851,7 @@ html, body {
   </div>
   <div id="aramky-lb-stage" style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;padding:8px;">
     <button type="button" onclick="stepAramkyLightbox(-1)" aria-label="السابق" style="position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:999px;background:rgba(20,20,24,0.82);border:1px solid rgba(201,168,76,0.4);color:#C9A84C;font-size:18px;font-weight:900;cursor:pointer;z-index:5;">‹</button>
-    <img id="aramky-lb-img" src="./icon.png" alt="صورة القطعة" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;user-select:none;">
+    <img id="aramky-lb-img" src="./icon.png" alt="صورة القطعة" style="width:100vw;height:100%;max-width:100%;max-height:100%;object-fit:contain;user-select:none;touch-action:pan-y;">
     <button type="button" onclick="stepAramkyLightbox(1)" aria-label="التالي" style="position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:999px;background:rgba(20,20,24,0.82);border:1px solid rgba(201,168,76,0.4);color:#C9A84C;font-size:18px;font-weight:900;cursor:pointer;z-index:5;">›</button>
   </div>
   <div style="text-align:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));color:#9E9B93;font-size:11px;flex-shrink:0;">
