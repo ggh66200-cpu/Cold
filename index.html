@@ -2463,6 +2463,20 @@ html, body {
   }
 })();
 </script>
+
+<style id="aramky-v144-strict-css">
+#aramky-geo-preprompt.hidden { display: none !important; }
+#aramky-lightbox.hidden { display: none !important; }
+body.aramky-jewelry-only [data-gold-only-ui="1"],
+body.aramky-jewelry-only #btn-inv-quick-gold,
+body.aramky-jewelry-only #btn-pos-cat-gold,
+body.aramky-jewelry-only #pub-cat-gold,
+body.aramky-jewelry-only #sf-cat-gold,
+body.aramky-jewelry-only #btn-logs-spec-gold {
+  display: none !important;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -3191,27 +3205,6 @@ html, body {
               <input type="text" id="exp-notes" placeholder="ملاحظات..." class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
             </div>
             <button type="button" onclick="addExpense();closeExpenseBottomSheet();" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-lg cursor-pointer"><span id="i18n-exp-save-btn">تسجيل المصروف</span></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="silver-inventory-summary-card" class="space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-[#C9A84C] flex items-center gap-2"><i class="fa-solid fa-gem"></i> جرد الفضة</span>
-          <span id="silver-inv-count" class="text-[11px] text-[#9E9B93] num-ltr">0 قطعة</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-          <div class="bg-[#0B0B0D] border border-[rgba(201,168,76,0.18)] rounded-xl p-2.5">
-            <span class="text-[10px] text-[#9E9B93] block">إجمالي وزن الفضة</span>
-            <strong id="silver-inv-total-weight" class="text-[#F5F3EE] font-black num-ltr">0.00 غ</strong>
-          </div>
-          <div class="bg-[#0B0B0D] border border-[rgba(201,168,76,0.18)] rounded-xl p-2.5">
-            <span class="text-[10px] text-[#9E9B93] block">القيمة التقديرية</span>
-            <strong id="silver-inv-total-val" class="text-[#C9A84C] font-black num-ltr">0 د.ع</strong>
-          </div>
-          <div class="bg-[#0B0B0D] border border-[rgba(201,168,76,0.18)] rounded-xl p-2.5 col-span-2 sm:col-span-1">
-            <span class="text-[10px] text-[#9E9B93] block">العيارات المتوفرة</span>
-            <strong id="silver-inv-purities" class="text-[#F5F3EE] font-bold text-[10.5px] num-ltr">--</strong>
           </div>
         </div>
       </div>
@@ -4190,10 +4183,12 @@ html, body {
               <div class="col-span-full bg-darkbg/90 border border-slate-500/45 rounded-2xl p-2.5 space-y-1.5">
                 <span class="text-[11px] text-slate-300 font-black block"><i class="fa-solid fa-gem text-slate-200"></i> عيار الفضة (اختر بضغطة وحدة):</span>
                 <input type="hidden" id="inv-silver-purity" value="925 إيطالي">
-                <div class="grid grid-cols-3 gap-2 text-[11px]">
-                  <button type="button" data-silver-purity="925 إيطالي" onclick="setInvSilverPurity('925 إيطالي')" class="bg-slate-200 text-slate-950 font-black py-2 px-2 rounded-xl shadow cursor-pointer transition">🥈 925 إيطالي</button>
-                  <button type="button" data-silver-purity="999 خام" onclick="setInvSilverPurity('999 خام')" class="bg-cardbg text-slate-200 border border-slate-600 font-bold py-2 px-2 rounded-xl cursor-pointer transition">🥈 999 خام</button>
-                  <button type="button" data-silver-purity="800 فضة" onclick="setInvSilverPurity('800 فضة')" class="bg-cardbg text-slate-200 border border-slate-600 font-bold py-2 px-2 rounded-xl cursor-pointer transition">🥈 800 فضة</button>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-[11px]">
+                  <button type="button" data-silver-purity="999 خام" onclick="setInvSilverPurity('999 خام')" class="bg-cardbg text-[#F5F3EE] border border-[rgba(201,168,76,0.28)] font-bold py-2 px-2 rounded-xl cursor-pointer transition">999 خام</button>
+                  <button type="button" data-silver-purity="950 فضة" onclick="setInvSilverPurity('950 فضة')" class="bg-cardbg text-[#F5F3EE] border border-[rgba(201,168,76,0.28)] font-bold py-2 px-2 rounded-xl cursor-pointer transition">950 فضة</button>
+                  <button type="button" data-silver-purity="925 إيطالي" onclick="setInvSilverPurity('925 إيطالي')" class="bg-[#C9A84C] text-[#0B0B0D] font-black py-2 px-2 rounded-xl shadow cursor-pointer transition">925 إيطالي</button>
+                  <button type="button" data-silver-purity="900 فضة" onclick="setInvSilverPurity('900 فضة')" class="bg-cardbg text-[#F5F3EE] border border-[rgba(201,168,76,0.28)] font-bold py-2 px-2 rounded-xl cursor-pointer transition">900 فضة</button>
+                  <button type="button" data-silver-purity="800 فضة" onclick="setInvSilverPurity('800 فضة')" class="bg-cardbg text-[#F5F3EE] border border-[rgba(201,168,76,0.28)] font-bold py-2 px-2 rounded-xl cursor-pointer transition">800 فضة</button>
                 </div>
               </div>
               <input type="number" step="0.01" id="inv-silver-weight" placeholder="وزن الفضة (غرام مثلاً 14.5)" class="bg-darkbg border border-slate-500/45 rounded-xl p-2.5 text-xs text-white outline-none">
@@ -5377,7 +5372,7 @@ html, body {
 <script src="/aramky-i18n.js?v=136"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=143"></script>
+<script src="/app.js?v=144"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -5851,11 +5846,26 @@ html, body {
   </div>
   <div id="aramky-lb-stage" style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;padding:8px;">
     <button type="button" onclick="stepAramkyLightbox(-1)" aria-label="السابق" style="position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:999px;background:rgba(20,20,24,0.82);border:1px solid rgba(201,168,76,0.4);color:#C9A84C;font-size:18px;font-weight:900;cursor:pointer;z-index:5;">‹</button>
-    <img id="aramky-lb-img" src="./icon.png" alt="صورة القطعة" style="width:100vw;height:100%;max-width:100%;max-height:100%;object-fit:contain;user-select:none;touch-action:pan-y;">
+    <img id="aramky-lb-img" src="./icon.png" alt="صورة القطعة" style="width:100vw;height:100%;max-width:100%;max-height:100%;object-fit:contain;user-select:none;pointer-events:none;">
     <button type="button" onclick="stepAramkyLightbox(1)" aria-label="التالي" style="position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:999px;background:rgba(20,20,24,0.82);border:1px solid rgba(201,168,76,0.4);color:#C9A84C;font-size:18px;font-weight:900;cursor:pointer;z-index:5;">›</button>
   </div>
   <div style="text-align:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));color:#9E9B93;font-size:11px;flex-shrink:0;">
     اسحب يمين أو يسار للتنقل بين الصور والقطع
+  </div>
+</div>
+
+
+<div id="aramky-geo-preprompt" class="hidden" style="position:fixed;inset:0;z-index:10060;background:rgba(5,5,7,0.82);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;">
+  <div style="width:100%;max-width:360px;background:#141418;border:1px solid rgba(201,168,76,0.38);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.75);">
+    <div style="width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:rgba(201,168,76,0.14);border:1px solid rgba(201,168,76,0.45);display:flex;align-items:center;justify-content:center;color:#C9A84C;font-size:22px;">
+      <i class="fa-solid fa-location-dot"></i>
+    </div>
+    <h3 style="color:#F5F3EE;font-size:15px;font-weight:900;margin:0 0 6px;">تطبيق ARAMKY</h3>
+    <p style="color:#9E9B93;font-size:12px;line-height:1.65;margin:0 0 18px;">هل ترغب بالسماح لتطبيق <strong style="color:#C9A84C;">ARAMKY</strong> بمعرفة موقعك التقريبي لعرض أقرب معارض الصاغة إليك؟ (اختياري تماماً)</p>
+    <div style="display:flex;gap:8px;">
+      <button type="button" onclick="confirmAramkyGeoRequest()" style="flex:1;background:#C9A84C;color:#0B0B0D;border:none;border-radius:14px;padding:11px 12px;font-size:12px;font-weight:800;cursor:pointer;">السماح</button>
+      <button type="button" onclick="closeAramkyGeoPreprompt()" style="flex:1;background:#0B0B0D;color:#F5F3EE;border:1px solid rgba(201,168,76,0.28);border-radius:14px;padding:11px 12px;font-size:12px;font-weight:700;cursor:pointer;">لاحقاً</button>
+    </div>
   </div>
 </div>
 
