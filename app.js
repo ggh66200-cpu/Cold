@@ -3240,7 +3240,7 @@ function renderStorefrontItems() {
   const remBadge = document.getElementById('sf-total-remaining-badge');
   if (remBadge) remBadge.textContent = `المتوفر بالمعرض: ${totalPiecesRem} قطعة (${allPublished.length} موديل)`;
 
-  const items = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
+  const items = (tenantDb.inventory || []).map((item, idx) => ({ item, idx })).sort((a, b) => (new Date(b.item?.createdAt || 0).getTime() - new Date(a.item?.createdAt || 0).getTime()) || (b.idx - a.idx)).filter(({ item }) => {
     const qtyNum = Number(item.qty) || 0;
     if (item.publish === false && !(qtyNum <= 0 && item.keepInStorefrontWhenSold)) return false;
     if (qtyNum <= 0 && !item.keepInStorefrontWhenSold) return false;
@@ -5511,6 +5511,8 @@ function renderAll() {
   });
   const btnPubGold = document.getElementById('pub-cat-gold');
   if (btnPubGold) btnPubGold.classList.toggle('hidden', isJewelryOnly);
+  const btnSfGold = document.getElementById('sf-cat-gold');
+  if (btnSfGold) btnSfGold.classList.toggle('hidden', isJewelryOnly);
   if (isGoldOnlyPlan) {
     const curPosCatG = document.getElementById('pos-category-mode')?.value || 'gold';
     if (curPosCatG !== 'gold' && typeof setPosCategoryMode === 'function') setPosCategoryMode('gold');
@@ -5989,7 +5991,8 @@ function renderPublicMarketplace() {
   const allCards = [];
   matchingStores.forEach((s) => {
     if (__pubSelectedJeweler !== 'ALL' && s.code !== __pubSelectedJeweler) return;
-    s.items.forEach((it, itemIdx) => {
+    const _orderedPmItems = s.items.map((it, itemIdx) => ({ it, itemIdx })).sort((a, b) => (new Date(b.it?.createdAt || 0).getTime() - new Date(a.it?.createdAt || 0).getTime()) || (b.itemIdx - a.itemIdx));
+    _orderedPmItems.forEach(({ it, itemIdx }) => {
       const itCat = it.category || 'gold';
       if (window.__pubSelectedCategory && window.__pubSelectedCategory !== 'all') {
         if (window.__pubSelectedCategory === 'diamond') {
@@ -7782,6 +7785,8 @@ function openPublicMarketplaceItemDetails(storeCode, itemIdx) {
   tenantDb.storeSettings = store.storeSettings || { name: store.storeName, phone: store.phone, address: store.address || '--', bio: store.bio || '' };
   tenantDb.inventory = store.items;
   tenantDb.prices = store.prices || DEFAULT_PRICES;
+  window.__activePublicStoreCode = clean;
+  window.__openedFromPublicMarketplace = true;
   publicStorefrontMode = true;
   openStorefrontItemDetails(itemIdx);
 }
@@ -8924,11 +8929,13 @@ function visitCurrentItemStore() {
   const code = String(window.__activePublicStoreCode || '').trim().toUpperCase();
   if (typeof closeStorefrontItemModal === 'function') closeStorefrontItemModal();
   const pmModal = document.getElementById('public-marketplace-modal');
-  const cameFromPublic = (pmModal && !pmModal.classList.contains('hidden')) || Boolean(window.__openedFromPublicMarketplace);
-  if (cameFromPublic && code && typeof openPublicJewelerStorefront === 'function') {
-    pmModal?.classList.add('hidden');
+  if (code && typeof openPublicJewelerStorefront === 'function') {
+    if (pmModal && !pmModal.classList.contains('hidden')) pmModal.classList.add('hidden');
     openPublicJewelerStorefront(code);
+    return;
   }
+  const sfModal = document.getElementById('storefront-modal');
+  if (sfModal) sfModal.classList.remove('hidden');
 }
 window.visitCurrentItemStore = visitCurrentItemStore;
 
@@ -9015,3 +9022,50 @@ document.addEventListener('click', (e) => {
     }
   }, { passive: true });
 })();
+
+
+// ====== v143 Helpers: Silver Logs Audit Tab & Full-Screen Swipe Polish ======
+(function wrapSetLogsAuditSpecialty() {
+  const orig = window.setLogsAuditSpecialty;
+  window.setLogsAuditSpecialty = function(spec) {
+    const silverCard = document.getElementById('logs-silver-audit-card');
+    const silverBtn = document.getElementById('btn-logs-spec-silver');
+    if (spec === 'silver') {
+      ['logs-gold-audit-card', 'logs-jewelry-audit-card', 'logs-rosary-audit-card', 'logs-watch-audit-card'].forEach((id) => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      if (silverCard) silverCard.classList.remove('hidden');
+      if (silverBtn) silverBtn.style.cssText = 'background:#C9A84C;color:#0B0B0D;font-weight:800;border-color:#C9A84C;';
+      renderLogsSilverAuditCard();
+      return;
+    }
+    if (silverCard) silverCard.classList.add('hidden');
+    if (silverBtn) silverBtn.style.cssText = 'background:#141418;color:#F5F3EE;font-weight:700;border-color:rgba(201,168,76,0.3);';
+    if (typeof orig === 'function') orig(spec);
+  };
+})();
+function renderLogsSilverAuditCard() {
+  const inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb?.inventory)) ? tenantDb.inventory : [];
+  const list = inv.filter((it) => it && it.category === 'silver' && (Number(it.qty) || 0) > 0);
+  let qtySum = 0, wSum = 0, vSum = 0;
+  const pur = {};
+  list.forEach((it) => {
+    const q = Math.max(0, Number(it.qty) || 0);
+    const w = Math.max(0, Number(it.silverWeight || it.weight || 0));
+    const p = Math.max(0, Number(it.fixedPriceIqd || it.fixedPrice || 0));
+    const k = String(it.silverPurity || it.karat || '925').split(' ')[0];
+    qtySum += q;
+    wSum += w * q;
+    vSum += p * q;
+    pur[k] = (pur[k] || 0) + q;
+  });
+  const elCnt = document.getElementById('logs-silver-stock-rem');
+  const elW = document.getElementById('logs-silver-weight');
+  const elV = document.getElementById('logs-silver-val');
+  const elP = document.getElementById('logs-silver-purities');
+  if (elCnt) elCnt.textContent = `${qtySum} قطعة`;
+  if (elW) elW.textContent = `${wSum.toFixed(2)} غ`;
+  if (elV) elV.textContent = `${Math.round(vSum).toLocaleString('en-US')} د.ع`;
+  if (elP) elP.textContent = Object.entries(pur).map(([k, v]) => `${k}: ${v}`).join(' • ') || '--';
+}
+window.renderLogsSilverAuditCard = renderLogsSilverAuditCard;
