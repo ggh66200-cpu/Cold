@@ -2577,6 +2577,154 @@ html, body {
 }
 </style>
 
+
+<style id="aramky-dashboard-polish-v146-css">
+#dash-more-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+#dash-cash, #dash-usd, #dash-zain, #dash-making-profit {
+  white-space: nowrap !important;
+}
+</style>
+
+
+<style id="aramky-pm-header-v147-css">
+.pm-header-v147 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.pm-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.pm-brand-v147 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.pm-brand-v147 img {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  background: #141418;
+}
+.pm-title-v147 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #F5F3EE;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-actions-v147 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.pm-circle-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #141418;
+  border: 1px solid rgba(201, 168, 76, 0.34);
+  color: #C9A84C;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+}
+.pm-circle-close {
+  color: #F5F3EE;
+  border-color: rgba(201, 168, 76, 0.24);
+}
+.pm-fx-strip-v147 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #141418;
+  border: 1px solid rgba(201, 168, 76, 0.16);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+}
+.pm-fx-label {
+  color: #C8C4BA;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.pm-fx-label i {
+  color: #C9A84C;
+}
+.pm-fx-val {
+  color: #C9A84C;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Balanced Store Chips for Mobile E-Commerce feel */
+#public-marketplace-modal .pm-store-chip {
+  flex: 0 0 88px !important;
+  min-width: 88px !important;
+  padding: 10px 6px !important;
+  border-radius: 14px !important;
+}
+#public-marketplace-modal .pm-store-chip img {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+}
+
+/* Crisp balanced 2-column product cards */
+#public-marketplace-modal .pm-item-card,
+#storefront-modal .aramky-lux-card {
+  border-radius: 14px !important;
+}
+#public-marketplace-modal .pm-item-body,
+#storefront-modal .aramky-lux-card-body {
+  padding: 9px 10px 11px !important;
+}
+#public-marketplace-modal .pm-item-name {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+}
+#public-marketplace-modal .pm-item-price {
+  font-size: 12.5px !important;
+  white-space: nowrap !important;
+}
+#public-marketplace-modal .pm-item-weight {
+  font-size: 11.5px !important;
+  color: #C8C4BA !important;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -5472,29 +5620,29 @@ html, body {
 <script src="/aramky-i18n.js?v=136"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=145"></script>
+<script src="/app.js?v=147"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
-    <!-- Compact Single-Row Header -->
-    <div class="pm-header">
-      <div class="pm-brand">
-        <img src="./icon.png" onerror="handleBrandImageError(this)" alt="ARAMKY">
-        <div class="min-w-0">
-          <h2 class="text-sm sm:text-base font-black text-[#F5F3EE] truncate">معارض ARAMKY العامة</h2>
-          <span id="pub-mkt-usd-bar" class="text-[10.5px] text-[#9E9B93] flex items-center gap-1">
-            <span>الصرف (100$):</span>
-            <strong id="pub-mkt-usd-val" class="text-[#C9A84C] font-bold num-ltr">-- IQD</strong>
-          </span>
+    <!-- Luxury App Header (Zero Overlap on Any Phone Width) -->
+    <div class="pm-header-v147">
+      <div class="pm-header-top">
+        <div class="pm-brand-v147">
+          <img src="./icon.png" onerror="handleBrandImageError(this)" alt="ARAMKY">
+          <h2 class="pm-title-v147">معارض ARAMKY</h2>
+        </div>
+        <div class="pm-actions-v147">
+          <button type="button" onclick="toggleCalcModal()" class="pm-circle-btn" title="حاسبة ARAMKY" aria-label="الحاسبة">
+            <i class="fa-solid fa-calculator"></i>
+          </button>
+          <button type="button" onclick="closePublicMarketplace()" class="pm-circle-btn pm-circle-close" title="رجوع" aria-label="رجوع">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
       </div>
-      <div class="pm-header-actions">
-        <button type="button" onclick="toggleCalcModal()" class="pm-icon-btn pm-gold" title="حاسبة ARAMKY">
-          <i class="fa-solid fa-calculator"></i><span>الحاسبة</span>
-        </button>
-        <button type="button" onclick="closePublicMarketplace()" class="pm-icon-btn" title="إغلاق والرجوع">
-          <i class="fa-solid fa-xmark"></i><span>رجوع</span>
-        </button>
+      <div id="pub-mkt-usd-bar" class="pm-fx-strip-v147">
+        <span class="pm-fx-label"><i class="fa-solid fa-coins"></i> سعر الصرف المعتمد (100$)</span>
+        <strong id="pub-mkt-usd-val" class="pm-fx-val num-ltr">-- IQD</strong>
       </div>
     </div>
 
