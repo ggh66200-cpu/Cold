@@ -645,6 +645,10 @@ function hideLoginScreen() {
   document.documentElement.classList.add('aramky-has-session');
   const loginEl = document.getElementById('tenant-login-screen');
   if (loginEl) loginEl.classList.add('hidden');
+  const ov = document.getElementById('login-sheet-overlay');
+  if (ov) ov.classList.remove('open');
+  const sh = document.getElementById('login-bottom-sheet');
+  if (sh) sh.classList.remove('open');
 }
 
 async function loginTenant() {
