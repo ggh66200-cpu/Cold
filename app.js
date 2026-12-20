@@ -14,14 +14,14 @@ var CORE = window.CORE || window.ARAMKY_CORE || {}; window.CORE = CORE;
 var I18N = window.I18N || window.ARAMKY_I18N || {}; window.I18N = I18N;
 var STUDIO = window.STUDIO || window.ARAMKY_STUDIO || {}; window.STUDIO = STUDIO;
 
-const OFFLINE_QUEUE_KEY = (CORE.KEYS && CORE.KEYS.offlineSyncQueue) || 'aramky_offline_sync_queue_v29_6';
-const AUTH_SESSION_KEY = 'aramky_authenticated_session_v1';
-const SYNC_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
-const KEEP_ALIVE_STORAGE_KEY = 'aramky_render_keepalive_url_v1';
+var OFFLINE_QUEUE_KEY = (CORE.KEYS && CORE.KEYS.offlineSyncQueue) || 'aramky_offline_sync_queue_v29_6';
+var AUTH_SESSION_KEY = 'aramky_authenticated_session_v1';
+var SYNC_CHANNEL_NAME = 'aramky_gold_os_sync_v1';
+var KEEP_ALIVE_STORAGE_KEY = 'aramky_render_keepalive_url_v1';
 
-const MITHQAL_GRAMS = 5;
-const PERMANENT_KARATS = ['24', '22', '21', '18', '14', '12', '10', '9', '8', '6'];
-const KARAT_FACTOR = {
+var MITHQAL_GRAMS = 5;
+var PERMANENT_KARATS = ['24', '22', '21', '18', '14', '12', '10', '9', '8', '6'];
+var KARAT_FACTOR = {
   '24': 1,
   '22': 22 / 24,
   '21': 21 / 24,
@@ -34,8 +34,8 @@ const KARAT_FACTOR = {
   '6': 6 / 24
 };
 
-const DEFAULT_PRICES = { usd: 147000, m24: 1050000, m22: 962500, m21: 918750, m18: 787500, m9: 393750 };
-const DEFAULT_STORE_SETTINGS = {
+var DEFAULT_PRICES = { usd: 147000, m24: 1050000, m22: 962500, m21: 918750, m18: 787500, m9: 393750 };
+var DEFAULT_STORE_SETTINGS = {
   showMakingDetails: false,
   name: 'ARAMKY',
   phone: '',
@@ -48,31 +48,31 @@ const DEFAULT_STORE_SETTINGS = {
   renderUrl: ''
 };
 
-let currentTenant = '';
-let activeMainTab = 'dashboard';
-let isAuthenticatedUser = false;
-let publicStorefrontMode = false;
-let publicStorefrontView = 'mark';
-let tenantDb = createEmptyTenantDb();
-let cart = [];
-let tempImages = [];
-let currentLogCategory = 'all';
-let currentDayFilter = 'الكل';
-let customDateFilter = '';
-let currentDebtFilter = 'all';
-let currentInventoryConditionFilter = 'all';
-let currentInventoryKaratFilter = 'all';
-let currentStorefrontConditionFilter = 'all';
-let currentStorefrontKaratFilter = 'all';
-let currencyMode = 'iqd';
-let invoiceType = 'aramky';
-let activeKaratPickerTarget = { inputId: 'inv-karat', labelId: 'inv-karat-label', onSelectFn: null };
-let activeCardModalState = { id: '', side: 'on_them', name: '', phone: '' };
-let deferredPwaPrompt = null;
-let splashDismissed = false;
-let aramkySyncChannel = null;
-let lastInvoiceModel = null;
-let keepAliveIntervalId = null;
+var currentTenant = '';
+var activeMainTab = 'dashboard';
+var isAuthenticatedUser = false;
+var publicStorefrontMode = false;
+var publicStorefrontView = 'mark';
+var tenantDb = createEmptyTenantDb();
+var cart = [];
+var tempImages = [];
+var currentLogCategory = 'all';
+var currentDayFilter = 'الكل';
+var customDateFilter = '';
+var currentDebtFilter = 'all';
+var currentInventoryConditionFilter = 'all';
+var currentInventoryKaratFilter = 'all';
+var currentStorefrontConditionFilter = 'all';
+var currentStorefrontKaratFilter = 'all';
+var currencyMode = 'iqd';
+var invoiceType = 'aramky';
+var activeKaratPickerTarget = { inputId: 'inv-karat', labelId: 'inv-karat-label', onSelectFn: null };
+var activeCardModalState = { id: '', side: 'on_them', name: '', phone: '' };
+var deferredPwaPrompt = null;
+var splashDismissed = false;
+var aramkySyncChannel = null;
+var lastInvoiceModel = null;
+var keepAliveIntervalId = null;
 
 function createEmptyTenantDb() {
   return {
@@ -572,7 +572,7 @@ function saveTenantDb(syncCloud = true) {
   broadcastBridgeEvent({ action: 'tenant_saved', status: tenantDb.meta.status, plan: tenantDb.meta.plan });
 }
 
-const PERSISTENT_SESSION_BACKUP_KEY = 'aramky_persistent_tenant_session_v1';
+var PERSISTENT_SESSION_BACKUP_KEY = 'aramky_persistent_tenant_session_v1';
 
 function setAuthSessionState(code, authenticated) {
   const cleanCode = String(code || '').trim().toUpperCase();
@@ -999,7 +999,7 @@ function saveUiPref(key, value) {
   if (typeof saveTenantDb === 'function') saveTenantDb(true);
 }
 
-let uiPrefsApplying = false;
+var uiPrefsApplying = false;
 function applySavedUiPrefs() {
   if (uiPrefsApplying || !tenantDb) return;
   uiPrefsApplying = true;
@@ -1938,7 +1938,7 @@ function completeSale(mode = 'cash') {
   }
 }
 
-let currentInvoicePrintFormat = 'a5';
+var currentInvoicePrintFormat = 'a5';
 
 function setInvoicePrintFormat(fmt) {
   currentInvoicePrintFormat = fmt === '80mm' ? '80mm' : 'a5';
@@ -2431,7 +2431,7 @@ function handleInventoryImagesSelect(fileList) {
 }
 
 
-let currentStorefrontCategoryFilter = 'all';
+var currentStorefrontCategoryFilter = 'all';
 function setStorefrontCategoryFilter(cat) {
   currentStorefrontCategoryFilter = cat || 'all';
   const isNonGoldSf = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(currentStorefrontCategoryFilter);
@@ -2822,9 +2822,9 @@ function renderInventoryTable() {
   }).join('');
 }
 
-let activeLabelModalInvIndex = -1;
+var activeLabelModalInvIndex = -1;
 
-const CODE39_MAP = {
+var CODE39_MAP = {
   '0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw',
   '5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
   'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn',
@@ -2854,8 +2854,8 @@ function renderCode39Svg(rawText) {
   return `<svg viewBox="0 0 ${x} 24" preserveAspectRatio="none" style="width:100%;height:7mm;display:block;">${rects.join('')}</svg>`;
 }
 
-let currentLabelSizeKey = '13x100';
-const LABEL_SIZE_DIMS = {
+var currentLabelSizeKey = '13x100';
+var LABEL_SIZE_DIMS = {
   '13x100': { w: 100, h: 13, bcW: 40, infoW: 52, font: '7.5pt' },
   '13x75':  { w: 75,  h: 13, bcW: 32, infoW: 38, font: '7pt' },
   '13x70':  { w: 70,  h: 13, bcW: 30, infoW: 35, font: '6.8pt' },
@@ -4414,9 +4414,9 @@ window.previewNewKaratMithqalFrom24 = previewNewKaratMithqalFrom24;
 window.addNewKaratAndMithqalFromPrices = addNewKaratAndMithqalFromPrices;
 window.deleteCustomKaratFromPrices = deleteCustomKaratFromPrices;
 
-let __activePublicStorePrices = null;
-let __openedFromPublicMarketplace = false;
-let __savedAuthTenantDbBackup = null;
+var __activePublicStorePrices = null;
+var __openedFromPublicMarketplace = false;
+var __savedAuthTenantDbBackup = null;
 
 function setCalcPriceMode(mode) {
   const m = mode === 'usd' ? 'usd' : 'iqd';
@@ -5735,7 +5735,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const ARAMKY_WINDOWS_MODE_KEY = 'aramky_windows_smart_mode_v1';
+var ARAMKY_WINDOWS_MODE_KEY = 'aramky_windows_smart_mode_v1';
 
 function toggleLoginPasswordVisibility() {
   const inp = document.getElementById('login-tenant-pass');
@@ -5881,8 +5881,8 @@ function openFullImageZoom(src) {
   window.open(src, '_blank');
 }
 
-let __pubMarketCache = [];
-let __pubSelectedJeweler = 'ALL';
+var __pubMarketCache = [];
+var __pubSelectedJeweler = 'ALL';
 
 function hydratePublicMarketFromLocal() {
   if (__pubMarketCache && __pubMarketCache.length) return __pubMarketCache;
@@ -6175,7 +6175,7 @@ function computeItemUsdAndDelta(item, unitPricing) {
 }
 window.computeItemUsdAndDelta = computeItemUsdAndDelta;
 
-const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v2';
+var ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v2';
 
 function applyFixedScaleMode(enabled) {
   const isFixed = !!enabled;
@@ -6445,7 +6445,7 @@ function unlockAidelScreen() {
 }
 
 
-let pendingSoldOutQueue = [];
+var pendingSoldOutQueue = [];
 function queueSoldOutChoices(indices) {
   pendingSoldOutQueue = Array.isArray(indices) ? indices.slice() : [];
   showNextSoldOutChoiceModal();
@@ -6556,7 +6556,7 @@ function addAllInventoryToCart() {
 }
 
 
-let scrapCart = [];
+var scrapCart = [];
 
 function addPieceToScrapCart() {
   const karat = String(document.getElementById('scrap-karat')?.value || '21');
@@ -6630,7 +6630,7 @@ function renderScrapCart() {
 
 
 
-let __aramkyConfirmCb = null;
+var __aramkyConfirmCb = null;
 function openAramkyConfirm(title, message, onConfirm) {
   const modal = document.getElementById('aramky-luxury-confirm-modal');
   if (!modal) {
@@ -6681,8 +6681,8 @@ function quickResetDashboardVault() {
   });
 }
 
-let posWholesaleMode = false;
-let invoiceGroupedMode = false;
+var posWholesaleMode = false;
+var invoiceGroupedMode = false;
 function togglePosWholesaleMode() {
   posWholesaleMode = !posWholesaleMode;
   invoiceGroupedMode = posWholesaleMode;
@@ -6778,7 +6778,7 @@ function toggleTraderStockAdjustBox() {
   document.getElementById('trd-stock-adjust-box')?.classList.toggle('hidden');
 }
 
-let __traderStockSplitRows = [
+var __traderStockSplitRows = [
   { label: 'محابس', weight: '', makingUsd: '' },
   { label: 'كلادة / سلاسل', weight: '', makingUsd: '' }
 ];
@@ -7209,7 +7209,7 @@ function updateTraderInvoicePreview() {
   return { tgtK, recvK, payMode, currMode, payMethod, saleW, feeG, recvW, recvEquivW, grossFeeUsd, discountUsd, totalFeeUsd, recvUsd, netGold, netUsd, netIqd };
 }
 
-let lastSavedTraderInvoice = null;
+var lastSavedTraderInvoice = null;
 
 function printLastTraderInvoice() {
   const inv = lastSavedTraderInvoice;
@@ -7621,7 +7621,7 @@ function setLogsAuditSpecialty(mode) {
 window.setLogsAuditSpecialty = setLogsAuditSpecialty;
 
 
-const LUXURY_PLAN_OPTIONS = [
+var LUXURY_PLAN_OPTIONS = [
   { id: 'mark', icon: '⚜️', title: 'باقة Mark الفاخرة', desc: 'الذهب، المخزن، الكاشير، الديون، والمعرض' },
   { id: 'aidel', icon: '🛡️', title: 'باقة ايدل (Aidel)', desc: 'إدارة متوازنة مع تحليلات ومزامنة ذكية' },
   { id: 'trader', icon: '⚖️', title: 'باقة تاجر الجملة', desc: 'مبيعات التجار، ذمم الذهب والدولار، والختم' },
@@ -7675,7 +7675,7 @@ window.openLuxuryPlanPicker = openLuxuryPlanPicker;
 window.closeLuxuryPlanPicker = closeLuxuryPlanPicker;
 window.selectLuxuryPlanOption = selectLuxuryPlanOption;
 
-const LUXURY_CATEGORY_OPTIONS = [
+var LUXURY_CATEGORY_OPTIONS = [
   { id: 'gold', icon: '🥇', title: 'ذهب صافي', desc: 'وزن غرام + عيار + سعر متغير حسب السوق أو ثابت' },
   { id: 'gold_diamond', icon: '💎', title: 'ذهب مع ألماس', desc: 'وزن ذهب متغير + قيمة ألماس ثابتة، أو سعر قطعة ثابت' },
   { id: 'diamond', icon: '💠', title: 'ألماس حر / سوليتير', desc: 'سعر ثابت حسب القيراط والنقاوة والشهادة — بدون عيار ذهب' },
@@ -7930,9 +7930,9 @@ function setPublicMarketplaceStoreType(stype) {
 }
 window.setPublicMarketplaceStoreType = setPublicMarketplaceStoreType;
 
-let __importCalcRows = [];
+var __importCalcRows = [];
 
-const IMPORT_LUXURY_CATEGORIES = [
+var IMPORT_LUXURY_CATEGORIES = [
   { id: 'diamond', label: '💎 ألماس' },
   { id: 'luxury_jewelry', label: '✨ مجوهرات' },
   { id: 'silver', label: '🥈 فضة 925' },
@@ -8498,7 +8498,7 @@ window.generateOrganizedImportBarcodeForRow = generateOrganizedImportBarcodeForR
 // =========================================================
 // v122: TRADER SPLIT BUCKETS, MULTI-LINE WHOLESALE & ITEM PRICE EDITOR
 // =========================================================
-let __traderInvoiceLines = [];
+var __traderInvoiceLines = [];
 
 function setTraderInvoiceWeightUnit(unit) {
   const u = unit === 'kg' ? 'kg' : 'gram';
@@ -9463,7 +9463,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Close bottom sheet automatically upon successful login hide
-const _origHideLoginV151 = window.hideLoginScreen;
+var _origHideLoginV151 = window.hideLoginScreen;
 if (typeof _origHideLoginV151 === 'function') {
   window.hideLoginScreen = function() {
     closeLoginBottomSheet();
