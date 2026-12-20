@@ -6131,7 +6131,7 @@ function computeItemUsdAndDelta(item, unitPricing) {
 }
 window.computeItemUsdAndDelta = computeItemUsdAndDelta;
 
-const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v1';
+const ARAMKY_FIXED_SCALE_KEY = 'aramky_fixed_scale_mode_v2';
 
 function applyFixedScaleMode(enabled) {
   const isFixed = !!enabled;
@@ -6170,8 +6170,7 @@ function shouldUseFixedPhoneMode() {
     if (pref === '1') return true;
     if (pref === '0') return false;
   } catch (_) {}
-  const sw = Math.max(320, (window.screen && window.screen.width) || window.innerWidth || 390);
-  return sw <= 640;
+  return false; // Default to crisp native responsive mobile viewport (width=device-width)
 }
 
 (function initFixedScaleMode() {
@@ -9121,4 +9120,77 @@ window.confirmAramkyGeoRequest = confirmAramkyGeoRequest;
       stepAramkyLightbox(dx > 0 ? -1 : 1);
     }
   });
+})();
+
+
+// ====== v145 Direct Left/Right Piece Switching on Item Details Hero ======
+window.__sfCurrentItemIdx = 0;
+
+(function wrapOpenItemDetailsForIdx() {
+  const orig = window.openStorefrontItemDetails;
+  if (typeof orig !== 'function') return;
+  window.openStorefrontItemDetails = function(idx) {
+    window.__sfCurrentItemIdx = Number(idx) || 0;
+    orig(idx);
+    injectHeroPieceNavArrows();
+  };
+})();
+
+function stepStorefrontItem(delta) {
+  const inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb?.inventory)) ? tenantDb.inventory : [];
+  const validIndices = inv
+    .map((it, i) => ({ it, i }))
+    .filter(({ it }) => it && it.publish !== false && (Number(it.qty) || 0) > 0)
+    .map(({ i }) => i);
+  if (validIndices.length <= 1) return;
+  let pos = validIndices.indexOf(window.__sfCurrentItemIdx);
+  if (pos < 0) pos = 0;
+  const nextPos = (pos + delta + validIndices.length) % validIndices.length;
+  const nextIdx = validIndices[nextPos];
+  window.__sfCurrentItemIdx = nextIdx;
+  if (typeof openStorefrontItemDetails === 'function') openStorefrontItemDetails(nextIdx);
+}
+window.stepStorefrontItem = stepStorefrontItem;
+
+function injectHeroPieceNavArrows() {
+  const gal = document.getElementById('sf-modal-gallery');
+  if (!gal) return;
+  if (!document.getElementById('sf-hero-nav-prev')) {
+    const prev = document.createElement('button');
+    prev.type = 'button';
+    prev.id = 'sf-hero-nav-prev';
+    prev.innerHTML = '‹';
+    prev.setAttribute('aria-label', 'القطعة السابقة');
+    prev.onclick = (e) => { e.stopPropagation(); stepStorefrontItem(-1); };
+    gal.appendChild(prev);
+  }
+  if (!document.getElementById('sf-hero-nav-next')) {
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.id = 'sf-hero-nav-next';
+    next.innerHTML = '›';
+    next.setAttribute('aria-label', 'القطعة التالية');
+    next.onclick = (e) => { e.stopPropagation(); stepStorefrontItem(1); };
+    gal.appendChild(next);
+  }
+}
+
+(function bindItemDetailsHeroSwipe() {
+  let sx = 0, sy = 0, active = false;
+  document.addEventListener('touchstart', (e) => {
+    const gal = e.target.closest('#sf-modal-gallery');
+    if (!gal || e.target.closest('button')) { active = false; return; }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    active = true;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!active) return;
+    active = false;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+      stepStorefrontItem(dx > 0 ? -1 : 1);
+    }
+  }, { passive: true });
 })();
