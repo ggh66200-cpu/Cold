@@ -682,16 +682,21 @@ async function loginTenant() {
   };
   setLoginLoading(true);
   try {
+  var _pulledTenant = null;
+  var _cloudSubs = null;
+  var _cloudOk = false;
   if (navigator.onLine) {
     try {
       if (typeof CORE.hydrateCloudConfigFromServer === 'function') {
         await CORE.hydrateCloudConfigFromServer();
       }
       if (typeof CORE.pullSubscribersFromSupabase === 'function') {
-        await CORE.pullSubscribersFromSupabase();
+        _cloudSubs = await CORE.pullSubscribersFromSupabase();
+        if (Array.isArray(_cloudSubs)) _cloudOk = true;
       }
       if (typeof CORE.pullTenantFromSupabase === 'function') {
-        await CORE.pullTenantFromSupabase(code);
+        _pulledTenant = await CORE.pullTenantFromSupabase(code);
+        if (_pulledTenant) _cloudOk = true;
       }
     } catch (_) {}
   }
@@ -722,11 +727,11 @@ async function loginTenant() {
     return;
   }
 
-  const subs = readSubscribersMasterList();
-  const subRecord = subs.find((s) => String(s?.code || '').trim().toUpperCase() === code);
+  const subs = (Array.isArray(_cloudSubs) && _cloudSubs.length) ? _cloudSubs : readSubscribersMasterList();
+  const subRecord = subs.find((s) => String(s?.code || s?.tenant_code || '').trim().toUpperCase() === code);
 
-  let localRaw = null;
-  if (CORE.readSecureStorage && typeof CORE.getTenantDataKey === 'function') {
+  let localRaw = (_pulledTenant && typeof _pulledTenant === 'object') ? _pulledTenant : null;
+  if (!localRaw && CORE.readSecureStorage && typeof CORE.getTenantDataKey === 'function') {
     try { localRaw = CORE.readSecureStorage(CORE.getTenantDataKey(code), `TENANT_${code}`, null); } catch (_) {}
   }
   if (!localRaw) {
@@ -736,12 +741,18 @@ async function loginTenant() {
     } catch (_) {}
   }
 
-  if (!subRecord && (!localRaw || !(localRaw.pass || localRaw.meta?.pass))) {
-    showToast('الحساب غير مسجل أو وهمي؛ تأكد من الكود المعتمد', 'error');
+  if (!subRecord && (!localRaw || !(localRaw.pass || localRaw.password || localRaw.meta?.pass))) {
+    if (!navigator.onLine) {
+      showToast('لا يوجد اتصال بالإنترنت لسحب بيانات الحساب من السحابة', 'error');
+    } else if (!_cloudOk) {
+      showToast('تعذر الاتصال بخادم الحسابات (Supabase) — تحقق من الإنترنت وأعد المحاولة', 'error');
+    } else {
+      showToast('الكود غير موجود في السحابة — تأكد من رفع الحساب من لوحة الإدارة', 'error');
+    }
     return;
   }
 
-  const expectedPass = String((subRecord && subRecord.pass) || (localRaw && (localRaw.pass || localRaw.meta?.pass)) || '').trim();
+  const expectedPass = String((subRecord && (subRecord.pass || subRecord.password)) || (localRaw && (localRaw.pass || localRaw.password || localRaw.meta?.pass)) || '').trim();
   const expectedPhone = String((subRecord && subRecord.phone) || (localRaw && (localRaw.phone || localRaw.meta?.phone)) || '').trim();
 
   if (!expectedPass || pass !== expectedPass) {
