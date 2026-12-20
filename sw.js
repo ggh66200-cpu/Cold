@@ -1,18 +1,18 @@
-const CACHE_NAME = "aramky-gold-os-v149";
+const CACHE_NAME = "aramky-gold-os-v150";
 const ASSETS = [
   "./",
-  "./index.html",
-  "./admin.html",
-  "./app.js",
-  "./app.js?v=149",
-  "./aramky-core.js?v=149",
-  "./manifest.json",
-  "./aramky-i18n.js",
-  "./aramky-i18n.js?v=149",
-  "./aramky-core.js",
-  "./aramky-studio.js",
-  "./splash-aramky.png",
-  "./icon.png"
+  "/index.html",
+  "/admin.html",
+  "/app.js",
+  "/app.js?v=150",
+  "/aramky-core.js?v=150",
+  "/manifest.json",
+  "/aramky-i18n.js",
+  "/aramky-i18n.js?v=150",
+  "/aramky-core.js",
+  "/aramky-studio.js",
+  "/splash-aramky.png",
+  "/icon.png"
 ];
 
 const ASSET_NAMES = new Set(ASSETS.map((p) => p.replace(/^\.\//, "")).filter(Boolean));
