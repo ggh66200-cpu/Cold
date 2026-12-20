@@ -22,6 +22,7 @@ ALLOWED_STATIC_FILES = {
     "icon.png",
     "favicon.ico",
     "splash-aramky.png",
+    "diamond-hero.jpg",
     "manifest.json",
     "sitemap.xml",
     "robots.txt",
