@@ -9570,3 +9570,12 @@ window.syncPublicMarketplaceThemeIcon = syncPublicMarketplaceThemeIcon;
     };
   }
 })();
+
+(function hookSettingsFullPageHistory() {
+  window.addEventListener('popstate', function() {
+    var d = document.getElementById('aramky-header-menu-drawer');
+    if (d && d.classList.contains('open')) {
+      d.classList.remove('open');
+    }
+  });
+})();
