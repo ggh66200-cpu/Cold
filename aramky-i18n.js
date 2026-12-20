@@ -1011,3 +1011,165 @@
     dict: DICT
   };
 })(window);
+
+(function installV151PortalI18n(global) {
+  const PORTAL_TEXT = {
+    ar: {
+      dir: 'rtl',
+      'i18n-login-title': 'ARAMKY Gold OS',
+      'i18n-login-desc': 'فرع نواة الذهب',
+      'i18n-login-trust': 'لا نبيعك ذهباً فحسب… نبيعك يقيناً',
+      'i18n-portal-customers-title': 'عالم الزبائن',
+      'i18n-portal-customers-sub': 'استكشف المعارض والقطع الموثّقة',
+      'i18n-portal-jewelers-title': 'دخول الصاغة والأعضاء',
+      'i18n-portal-jewelers-sub': 'إدارة الخزنة والمخزن الرقمي',
+      'i18n-portal-calc-btn': 'حاسبة الثقة',
+      'i18n-portal-pkgs-btn': 'الباقات',
+      'i18n-portal-install-btn': 'تثبيت التطبيق',
+      'i18n-sheet-title': 'دخول الصاغة والأعضاء',
+      'i18n-sheet-sub': 'أدخل بيانات حسابك للوصول إلى الخزنة والمخزن',
+      'i18n-login-code-label': 'معرف الحساب / الكود',
+      'i18n-login-phone-label': 'رقم الهاتف المرتبط',
+      'i18n-login-pass-label': 'كلمة المرور',
+      'i18n-login-submit-btn': 'دخول إلى النظام',
+      'i18n-sheet-pkgs-link': 'استعراض الباقات',
+      'i18n-sheet-forgot-link': 'نسيت كلمة المرور؟',
+      'i18n-pkg-modal-title': 'باقات ARAMKY Gold OS',
+      'i18n-pkg-modal-sub': 'اختر الباقة المناسبة لعملك',
+      'about-tab-mark': 'وضع مارك',
+      'about-tab-aidel': 'وضع ايدل',
+      'about-tab-trader': 'تاجر أوزان',
+      'i18n-pkg-quality-title': 'باقة كوالتي للمجوهرات',
+      'i18n-pkg-quality-sub': 'ألماس، مجوهرات فاخرة، فضة، سبح، ساعات، وذهب + ألماس',
+      'i18n-pkg-elite-title': 'باقة تاجر نخبة',
+      'i18n-pkg-elite-sub': 'تاجر الجملة + الصايغ + كوالتي للمجوهرات بحساب واحد',
+      'i18n-pkg-pro-title': 'باقة أرامكي برو',
+      'i18n-pkg-pro-sub': 'الصايغ الكامل (ذهب فقط) + تاجر الأوزان بحساب واحد',
+      'i18n-pkg-mark-title': 'مارك وايدل',
+      'i18n-pkg-mark-sub': 'إدارة محلات الذهب والمعرض الرقمي والحماية المتقدمة',
+      'i18n-pkg-trader-title': 'تاجر أوزان',
+      'i18n-pkg-trader-sub': 'حسابات الجملة، الأوزان الصافية، والذمم اليومية',
+      'i18n-pkg-cust-title': 'زبون',
+      'i18n-pkg-cust-sub': 'تصفح المعارض الموثّقة واستخدام حاسبة الثقة مجاناً',
+      'i18n-pkg-cta-btn': 'تواصل للاشتراك / التفاصيل'
+    },
+    ku: {
+      dir: 'rtl',
+      'i18n-login-title': 'ARAMKY Gold OS',
+      'i18n-login-desc': 'لقی ناوەندی زێڕ',
+      'i18n-login-trust': 'تەنها زێڕت پێ نافرۆشین… دڵنیاییت پێ دەفرۆشین',
+      'i18n-portal-customers-title': 'جیهانی کڕیاران',
+      'i18n-portal-customers-sub': 'گەڕان لە پێشانگا و پارچە متمانەپێکراوەکان',
+      'i18n-portal-jewelers-title': 'چوونەژوورەوەی زێڕنگران',
+      'i18n-portal-jewelers-sub': 'بەڕێوەبردنی قاسە و کۆگای دیجیتاڵی',
+      'i18n-portal-calc-btn': 'ژمێریاری متمانە',
+      'i18n-portal-pkgs-btn': 'پاکێجەکان',
+      'i18n-portal-install-btn': 'دامەزراندنی بەرنامە',
+      'i18n-sheet-title': 'چوونەژوورەوەی زێڕنگران',
+      'i18n-sheet-sub': 'زانیاری هەژمارەکەت بنووسە بۆ چوونە ناو قاسە و کۆگا',
+      'i18n-login-code-label': 'ناسنامەی هەژمار / کۆد',
+      'i18n-login-phone-label': 'ژمارەی مۆبایلی پەیوەندیدار',
+      'i18n-login-pass-label': 'وشەی نهێنی',
+      'i18n-login-submit-btn': 'چوونە ژوورەوە بۆ سیستەم',
+      'i18n-sheet-pkgs-link': 'بینینی پاکێجەکان',
+      'i18n-sheet-forgot-link': 'وشەی نهێنیت لەبیرچووە؟',
+      'i18n-pkg-modal-title': 'پاکێجەکانی ARAMKY Gold OS',
+      'i18n-pkg-modal-sub': 'پاکێجی گونجاو بۆ کارەکەت هەڵبژێرە',
+      'about-tab-mark': 'دۆخی مارک',
+      'about-tab-aidel': 'دۆخی ئایدڵ',
+      'about-tab-trader': 'بازرگانی کێش',
+      'i18n-pkg-quality-title': 'پاکێجی کوالێتی گەوهەر',
+      'i18n-pkg-quality-sub': 'ئەڵماس، گەوهەر، زیو، تەسبیح، کاتژمێر و زێڕ + ئەڵماس',
+      'i18n-pkg-elite-title': 'پاکێجی بازرگانی نوخبە',
+      'i18n-pkg-elite-sub': 'بازرگانی کۆ + زێڕنگر + کوالێتی گەوهەر لە یەک هەژماردا',
+      'i18n-pkg-pro-title': 'پاکێجی ئارامکی پرۆ',
+      'i18n-pkg-pro-sub': 'زێڕنگری تەواو (زێڕ) + بازرگانی کێش لە یەک هەژماردا',
+      'i18n-pkg-mark-title': 'مارک و ئایدڵ',
+      'i18n-pkg-mark-sub': 'بەڕێوەبردنی دوکانی زێڕ و پێشانگای دیجیتاڵی و پاراستن',
+      'i18n-pkg-trader-title': 'بازرگانی کێش',
+      'i18n-pkg-trader-sub': 'حسابی کۆ، کێشی پاک و قەرزەکان بە وردی',
+      'i18n-pkg-cust-title': 'کڕیار',
+      'i18n-pkg-cust-sub': 'گەڕان لە پێشانگا متمانەپێکراوەکان و ژمێریاری متمانە',
+      'i18n-pkg-cta-btn': 'پەیوەندی بۆ بەشداربوون / وردەکاری'
+    },
+    en: {
+      dir: 'ltr',
+      'i18n-login-title': 'ARAMKY Gold OS',
+      'i18n-login-desc': 'Gold Core Branch',
+      'i18n-login-trust': 'We don’t just sell gold… we sell certainty',
+      'i18n-portal-customers-title': 'Customer World',
+      'i18n-portal-customers-sub': 'Explore verified showrooms & pieces',
+      'i18n-portal-jewelers-title': 'Jewelers & Members',
+      'i18n-portal-jewelers-sub': 'Manage vault & digital inventory',
+      'i18n-portal-calc-btn': 'Trust Calculator',
+      'i18n-portal-pkgs-btn': 'Packages',
+      'i18n-portal-install-btn': 'Install App',
+      'i18n-sheet-title': 'Jewelers & Members',
+      'i18n-sheet-sub': 'Sign in to access your vault and inventory',
+      'i18n-login-code-label': 'Account ID / Code',
+      'i18n-login-phone-label': 'Linked Phone Number',
+      'i18n-login-pass-label': 'Password',
+      'i18n-login-submit-btn': 'Sign In',
+      'i18n-sheet-pkgs-link': 'Explore Packages',
+      'i18n-sheet-forgot-link': 'Forgot password?',
+      'i18n-pkg-modal-title': 'ARAMKY Gold OS Packages',
+      'i18n-pkg-modal-sub': 'Choose the plan built for your business',
+      'about-tab-mark': 'MARK Mode',
+      'about-tab-aidel': 'AIDEL Mode',
+      'about-tab-trader': 'Weight Trader',
+      'i18n-pkg-quality-title': 'Quality Jewelry Plan',
+      'i18n-pkg-quality-sub': 'Diamonds, fine jewelry, silver, rosaries, watches & gold+diamond',
+      'i18n-pkg-elite-title': 'Trader Elite Plan',
+      'i18n-pkg-elite-sub': 'Wholesale + Jeweler + Quality Jewelry in one account',
+      'i18n-pkg-pro-title': 'ARAMKY Pro Plan',
+      'i18n-pkg-pro-sub': 'Full Jeweler (gold only) + Weight Trader in one account',
+      'i18n-pkg-mark-title': 'MARK & AIDEL',
+      'i18n-pkg-mark-sub': 'Gold showroom management, digital storefront & security',
+      'i18n-pkg-trader-title': 'Weight Trader',
+      'i18n-pkg-trader-sub': 'Wholesale ledger, net weights & daily balances',
+      'i18n-pkg-cust-title': 'Customer',
+      'i18n-pkg-cust-sub': 'Browse verified showrooms & use Trust Calculator free',
+      'i18n-pkg-cta-btn': 'Contact for Subscription / Details'
+    }
+  };
+
+  function applyPortalLang(lang) {
+    const code = (lang === 'en' || lang === 'ku') ? lang : 'ar';
+    const map = PORTAL_TEXT[code];
+    const dir = map.dir || 'rtl';
+    ['tenant-login-screen', 'login-bottom-sheet', 'aramky-about-modal'].forEach((id) => {
+      const box = document.getElementById(id);
+      if (box) box.setAttribute('dir', dir);
+    });
+    Object.keys(map).forEach((id) => {
+      if (id === 'dir') return;
+      const el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
+    document.querySelectorAll('.ap-lang-pill button[data-aramky-lang-btn]').forEach((btn) => {
+      const isAct = btn.getAttribute('data-aramky-lang-btn') === code;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+  }
+
+  if (global.ARAMKY_I18N) {
+    const origApply = global.ARAMKY_I18N.applyLanguageToDom;
+    global.ARAMKY_I18N.applyLanguageToDom = function(lang) {
+      if (typeof origApply === 'function') origApply(lang);
+      applyPortalLang(lang);
+    };
+    const origSet = global.ARAMKY_I18N.setLanguage;
+    global.ARAMKY_I18N.setLanguage = function(lang) {
+      const res = typeof origSet === 'function' ? origSet(lang) : undefined;
+      applyPortalLang(lang);
+      return res;
+    };
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const cur = (global.ARAMKY_I18N && typeof global.ARAMKY_I18N.getLanguage === 'function')
+      ? global.ARAMKY_I18N.getLanguage()
+      : 'ar';
+    applyPortalLang(cur);
+  });
+})(window);
