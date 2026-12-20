@@ -3500,7 +3500,11 @@ function openStorefrontItemDetails(idx) {
             ${weightsList.map((wVal) => {
               const wp = computePiecePricing({ ...item, weight: wVal, qty: 1 });
               const diffIqd = Math.round(wp.totalIqd - basePricing.totalIqd);
-              return `<button type="button" onclick="selectStorefrontItemWeight(${idx}, ${wVal}, ${activeW})" class="bg-[#0B0B0D] hover:border-[#D4AF37] border ${wVal === activeW ? 'border-[#D4AF37] text-[#D4AF37]' : 'border-[rgba(201,168,76,0.2)] text-[#F5F3EE]'} px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer num-ltr">${wVal.toFixed(2)} غ ${diffIqd > 0 ? `<small>(+${diffIqd.toLocaleString()})</small>` : ''}</button>`;
+              const availCnt = (typeof getAvailableItemUnits === 'function'
+                ? getAvailableItemUnits(item).filter((u) => Math.abs(Number(u.weight || item.weight || 0) - wVal) < 0.015).length
+                : (Number(item.qty) || 0));
+              const soldOut = availCnt <= 0;
+              return `<button type="button" ${soldOut ? 'disabled' : `onclick="selectStorefrontItemWeight(${idx}, ${wVal}, ${activeW})"`} class="bg-[#0B0B0D] border ${soldOut ? 'opacity-45 line-through border-slate-700 text-[#9E9B93] cursor-not-allowed' : (wVal === activeW ? 'border-[#C9A84C] text-[#C9A84C] cursor-pointer' : 'border-[rgba(201,168,76,0.22)] text-[#F5F3EE] cursor-pointer')} px-2.5 py-1 rounded-xl text-[11px] font-bold num-ltr">${wVal.toFixed(2)} غ <small style="opacity:0.8;">${soldOut ? '(نفذت)' : `(${availCnt} متوفر)`}</small>${!soldOut && diffIqd > 0 ? ` <small>(+${diffIqd.toLocaleString()})</small>` : ''}</button>`;
             }).join('')}
           </div>
         </div>`
@@ -5513,6 +5517,11 @@ function renderAll() {
   if (btnPubGold) btnPubGold.classList.toggle('hidden', isJewelryOnly);
   const btnSfGold = document.getElementById('sf-cat-gold');
   if (btnSfGold) btnSfGold.classList.toggle('hidden', isJewelryOnly);
+  document.body.classList.toggle('aramky-jewelry-only', Boolean(isJewelryOnly));
+  if (isJewelryOnly) {
+    const curInvCatJ = document.getElementById('inv-category')?.value || 'gold';
+    if (curInvCatJ === 'gold' && typeof setInvQuickCategory === 'function') setInvQuickCategory('gold_diamond');
+  }
   if (isGoldOnlyPlan) {
     const curPosCatG = document.getElementById('pos-category-mode')?.value || 'gold';
     if (curPosCatG !== 'gold' && typeof setPosCategoryMode === 'function') setPosCategoryMode('gold');
@@ -9069,3 +9078,47 @@ function renderLogsSilverAuditCard() {
   if (elP) elP.textContent = Object.entries(pur).map(([k, v]) => `${k}: ${v}`).join(' • ') || '--';
 }
 window.renderLogsSilverAuditCard = renderLogsSilverAuditCard;
+
+
+// ====== v144 Helpers: Luxury Geo Pre-Prompt + Free Pointer/Touch Swipe ======
+function closeAramkyGeoPreprompt() {
+  const m = document.getElementById('aramky-geo-preprompt');
+  if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
+}
+function confirmAramkyGeoRequest() {
+  closeAramkyGeoPreprompt();
+  if (typeof window.__runRealAramkyGeo === 'function') window.__runRealAramkyGeo();
+}
+window.closeAramkyGeoPreprompt = closeAramkyGeoPreprompt;
+window.confirmAramkyGeoRequest = confirmAramkyGeoRequest;
+
+(function wrapGeoRequest() {
+  const origGeo = window.requestUserLocationAndSortNearest;
+  window.__runRealAramkyGeo = origGeo;
+  window.requestUserLocationAndSortNearest = function() {
+    const m = document.getElementById('aramky-geo-preprompt');
+    if (m) {
+      m.classList.remove('hidden');
+      m.style.display = 'flex';
+    } else if (typeof origGeo === 'function') {
+      origGeo();
+    }
+  };
+})();
+
+(function bindPointerSwipeLightbox() {
+  let px0 = null;
+  document.addEventListener('pointerdown', (e) => {
+    const stage = e.target.closest('#aramky-lb-stage');
+    if (!stage || e.target.closest('button')) return;
+    px0 = e.clientX;
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (px0 === null) return;
+    const dx = e.clientX - px0;
+    px0 = null;
+    if (Math.abs(dx) > 40 && typeof stepAramkyLightbox === 'function') {
+      stepAramkyLightbox(dx > 0 ? -1 : 1);
+    }
+  });
+})();
