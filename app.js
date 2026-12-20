@@ -3321,10 +3321,11 @@ function renderStorefrontItems() {
           <span class="aramky-lux-karat-pill num-ltr">${cornerLabel}</span>
         </div>
         <div class="aramky-lux-card-body">
-          <strong class="aramky-lux-card-name">${escapeHtml(item.name || 'قطعة فاخرة')}</strong>
-          <div class="aramky-lux-card-sub">
-            <span class="aramky-lux-card-weight num-ltr">${weightLine}</span>
-            <span class="aramky-lux-card-price num-ltr">${formatIQD(m.totalIqd)}</span>
+          <div class="mkt-price-first num-ltr">${formatIQD(m.totalIqd)}</div>
+          <div class="mkt-title-line">${escapeHtml(item.name || 'قطعة فاخرة')}</div>
+          <div class="mkt-store-line">
+            <span class="num-ltr">${weightLine}</span>
+            <span><i class="fa-solid fa-circle-check"></i> موثّق</span>
           </div>
         </div>
       </div>
@@ -6049,10 +6050,11 @@ function renderPublicMarketplace() {
             <span class="pm-karat-badge num-ltr">${cornerBadge}</span>
           </div>
           <div class="pm-item-body">
-            <strong class="pm-item-name">${escapeHtml(it.name || 'قطعة فاخرة')}</strong>
-            <div class="pm-item-meta">
-              <span class="pm-item-weight num-ltr">${weightText}</span>
-              <span class="pm-item-price num-ltr">${pieceIqd.toLocaleString('en-US')} IQD</span>
+            <div class="mkt-price-first num-ltr">${pieceIqd.toLocaleString('en-US')} IQD</div>
+            <div class="mkt-title-line">${escapeHtml(it.name || 'قطعة فاخرة')}</div>
+            <div class="mkt-store-line">
+              <span class="num-ltr">${weightText}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(String(s.storeName || '').split('—')[0].split('|')[0].trim().slice(0, 14))}</span>
             </div>
           </div>
         </div>
@@ -6060,7 +6062,7 @@ function renderPublicMarketplace() {
     });
   });
 
-  if (statusEl) statusEl.textContent = `المتاح: ${allCards.length} قطعة`;
+  if (statusEl) statusEl.textContent = `${allCards.length} قطعة`;
   if (grid) {
     grid.innerHTML = allCards.length
       ? allCards.join('')
