@@ -3310,25 +3310,22 @@ function renderStorefrontItems() {
     const sfSubInfo = isNonGoldSfItem
       ? `<span class="text-sky-200 font-bold truncate">${escapeHtml(itemMeta.specsText || 'قطعة فاخرة بسعر ثابت')}${originTag}</span>`
       : `<span class="text-slate-200 font-bold">${weightGroups.length > 1 ? `من ${weightGroups[0].w.toFixed(2)} إلى ${weightGroups[weightGroups.length - 1].w.toFixed(2)} غ` : `${baseWeight.toFixed(2)} غرام`}${originTag}</span>`;
+    const cornerLabel = isNonGoldSfItem ? escapeHtml(itemMeta.badgeText) : `${escapeHtml(item.karat || '21')}K`;
+    const weightLine = isNonGoldSfItem
+      ? escapeHtml(itemMeta.specsText || 'سعر ثابت')
+      : `${baseWeight.toFixed(2)} غ`;
     return `
-      <div onclick="openStorefrontItemDetails(${idx})" class="bg-darkbg border border-gold/30 hover:border-gold rounded-2xl p-3.5 space-y-2.5 cursor-pointer transition shadow-lg">
-        <div class="relative bg-[#04060c] rounded-xl overflow-hidden flex items-center justify-center p-1.5">${badge3d}<img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" class="w-full h-48 object-contain rounded-lg"></div>
-        <div class="flex items-center justify-between gap-2">
-          <strong class="text-gold text-sm truncate">${escapeHtml(item.name)}</strong>
-          ${sfTopBadge}
+      <div onclick="openStorefrontItemDetails(${idx})" class="aramky-lux-card">
+        <div class="aramky-lux-card-media">
+          <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" decoding="async" alt="${escapeHtml(item.name || 'قطعة')}">
+          <span class="aramky-lux-karat-pill num-ltr">${cornerLabel}</span>
         </div>
-        <div class="flex items-center justify-between gap-2 text-xs bg-[#080C16] border border-slate-800 rounded-xl px-2.5 py-1.5">
-          ${sfSubInfo}
-          ${stockPill}
-        </div>
-        ${smartWeightsBtn}
-        <div class="flex items-center justify-between text-xs px-0.5">
-          <span class="text-slate-400 text-[11px]">${isNonGoldSfItem ? 'السعر الثابت:' : (weightGroups.length > 1 ? 'يبدأ من:' : 'السعر التقديري:')}</span>
-          <span class="font-black text-emerald-400">${formatIQD(m.totalIqd)}</span>
-        </div>
-        <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/80">
-          <span class="font-mono font-bold text-cyan-300">$${m.totalUsd.toLocaleString('en-US')}</span>
-          <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${m.statusClass}">${m.statusText}</span>
+        <div class="aramky-lux-card-body">
+          <strong class="aramky-lux-card-name">${escapeHtml(item.name || 'قطعة فاخرة')}</strong>
+          <div class="aramky-lux-card-sub">
+            <span class="aramky-lux-card-weight num-ltr">${weightLine}</span>
+            <span class="aramky-lux-card-price num-ltr">${formatIQD(m.totalIqd)}</span>
+          </div>
         </div>
       </div>
     `;
@@ -5928,7 +5925,7 @@ function renderPublicMarketplace() {
   const statusEl = document.getElementById('pub-mkt-status');
 
   const matchingStores = __pubMarketCache.filter((s) => {
-    if (!jQuery && (!Array.isArray(s.items) || s.items.length === 0)) return false;
+    if (!Array.isArray(s.items) || s.items.length === 0) return false;
     const nameMatch = !jQuery || s.storeName.toLowerCase().includes(jQuery) || s.code.toLowerCase().includes(jQuery);
     if (!nameMatch) return false;
     if (window.__pubSelectedStoreType && window.__pubSelectedStoreType !== 'all' && typeof classifyStoreSpecialtyType === 'function') {
@@ -5940,8 +5937,8 @@ function renderPublicMarketplace() {
 
   if (bar) {
     bar.innerHTML = [
-      `<button type="button" onclick="selectPublicJeweler('ALL')" class="${__pubSelectedJeweler === 'ALL' ? 'bg-gold text-darkbg' : 'bg-cardbg text-gold border border-gold/40'} px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap shrink-0 cursor-pointer">كل الصاغة (${matchingStores.length})</button>`,
-      ...matchingStores.map((s) => `<button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="bg-cardbg hover:border-gold text-slate-100 border border-gold/35 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition flex items-center gap-1.5"><i class="fa-solid fa-store text-gold text-[10px]"></i><span>${escapeHtml(s.storeName)}</span><span class="text-amber-300 text-[10px]">(${s.items.length})</span></button>`)
+      `<button type="button" onclick="selectPublicJeweler('ALL')" style="${__pubSelectedJeweler === 'ALL' ? 'background:#C9A84C;color:#0B0B0D;border-color:#C9A84C;' : 'background:#0B0B0D;color:#C9A84C;border-color:rgba(201,168,76,0.28);'}" class="border px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">كل الصاغة (${matchingStores.length})</button>`,
+      ...matchingStores.map((s) => `<button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" style="background:#0B0B0D;color:#F5F3EE;border-color:rgba(201,168,76,0.22);" class="border px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5"><i class="fa-solid fa-store text-[#C9A84C] text-[10px]"></i><span>${escapeHtml(s.storeName)}</span><span class="text-[#C9A84C] text-[10px]">(${s.items.length})</span></button>`)
     ].join('');
   }
 
@@ -5959,12 +5956,10 @@ function renderPublicMarketplace() {
         const sLogo = s.logo || s.storeSettings?.logo || './icon.png';
         const shortName = String(s.storeName || s.code || '').split('—')[0].split('|')[0].trim().slice(0, 18);
         return `
-          <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="snap-start shrink-0 bg-[#141418] hover:border-[#D4AF37] border border-[rgba(201,168,76,0.25)] rounded-2xl px-3 py-2 flex items-center gap-2.5 transition shadow cursor-pointer">
-            <img src="${escapeHtml(sLogo)}" onerror="handleBrandImageError(this)" class="w-9 h-9 rounded-full object-cover bg-[#050507] border border-[#C9A84C] shrink-0">
-            <div class="text-start leading-tight">
-              <strong class="block text-[#F5F3EE] text-[11px] font-bold whitespace-nowrap">${escapeHtml(shortName)}</strong>
-              <span class="text-[10px] text-[#C9A84C] font-semibold num-ltr">${s.items.length} قطعة</span>
-            </div>
+          <button type="button" onclick="openPublicJewelerStorefront('${escapeHtml(s.code)}')" class="pm-store-chip">
+            <img src="${escapeHtml(sLogo)}" onerror="handleBrandImageError(this)" alt="${escapeHtml(shortName)}">
+            <strong style="color:#F5F3EE;font-size:11px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(shortName)}</strong>
+            <span class="num-ltr" style="color:#C9A84C;font-size:10px;font-weight:600;">${s.items.length} قطعة</span>
           </button>
         `;
       }).join('');
@@ -6016,16 +6011,16 @@ function renderPublicMarketplace() {
         ? escapeHtml(pubMeta.specsText || 'سعر ثابت')
         : `${Number(it.weight || 0)} غ`;
       allCards.push(`
-        <div onclick="openPublicMarketplaceItemDetails('${escapeHtml(s.code)}', ${itemIdx})" class="bg-[#141418] border border-[rgba(201,168,76,0.18)] hover:border-[#D4AF37] rounded-2xl overflow-hidden flex flex-col cursor-pointer transition shadow-lg">
-          <div class="relative w-full bg-[#050507] overflow-hidden" style="aspect-ratio:4/5;">
-            <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" class="w-full h-full object-cover">
-            <span class="num-ltr" style="position:absolute;top:8px;inset-inline-start:8px;background:rgba(5,5,7,0.62);backdrop-filter:blur(6px);border:1px solid rgba(201,168,76,0.35);color:#F5F3EE;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;">${cornerBadge}</span>
+        <div onclick="openPublicMarketplaceItemDetails('${escapeHtml(s.code)}', ${itemIdx})" class="pm-item-card">
+          <div class="pm-item-media">
+            <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" loading="lazy" alt="${escapeHtml(it.name || 'قطعة فاخرة')}">
+            <span class="pm-karat-badge num-ltr">${cornerBadge}</span>
           </div>
-          <div class="p-2.5 space-y-1 text-start">
-            <strong class="block text-[#F5F3EE] text-xs font-bold truncate">${escapeHtml(it.name || 'قطعة فاخرة')}</strong>
-            <div class="flex items-center justify-between gap-1 text-[11px]">
-              <span class="text-[#9E9B93] truncate num-ltr">${weightText}</span>
-              <span class="text-[#D4AF37] font-bold shrink-0 num-ltr">${pieceIqd.toLocaleString('en-US')} IQD</span>
+          <div class="pm-item-body">
+            <strong class="pm-item-name">${escapeHtml(it.name || 'قطعة فاخرة')}</strong>
+            <div class="pm-item-meta">
+              <span class="pm-item-weight num-ltr">${weightText}</span>
+              <span class="pm-item-price num-ltr">${pieceIqd.toLocaleString('en-US')} IQD</span>
             </div>
           </div>
         </div>
@@ -7775,7 +7770,7 @@ function setPosInvoiceOutputMode(mode) {
   const map = {
     print: ['btn-pos-inv-print', 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer'],
     manual: ['btn-pos-inv-manual', 'bg-amber-400 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-amber-400/45 text-amber-200 font-bold px-3 py-1.5 rounded-xl cursor-pointer'],
-    whatsapp: ['btn-pos-inv-whatsapp', 'bg-emerald-500 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-emerald-400/45 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer']
+    whatsapp: ['btn-pos-inv-whatsapp', 'bg-[#C9A84C] text-[#0B0B0D] font-black px-3 py-1.5 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-emerald-400/45 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer']
   };
   Object.entries(map).forEach(([k, [id, act, inact]]) => {
     const el = document.getElementById(id);
@@ -7921,7 +7916,7 @@ function setImportCalcCurrency(curr) {
   if (inp) inp.value = c;
   const bUsd = document.getElementById('btn-imp-curr-usd');
   const bIqd = document.getElementById('btn-imp-curr-iqd');
-  if (bUsd) bUsd.className = c === 'usd' ? 'bg-emerald-500 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow' : 'bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
+  if (bUsd) bUsd.className = c === 'usd' ? 'bg-[#C9A84C] text-[#0B0B0D] font-black px-3 py-1.5 rounded-xl cursor-pointer shadow' : 'bg-darkbg border border-emerald-500/40 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer';
   if (bIqd) bIqd.className = c === 'iqd' ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow' : 'bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer';
   recalcImportLandedCosts();
 }
