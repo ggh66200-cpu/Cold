@@ -3484,7 +3484,7 @@ function openStorefrontItemDetails(idx) {
           <span class="text-[10px] text-[#9E9B93] block truncate">${escapeHtml(storeAddr || 'معرض موثّق لدى ARAMKY')}</span>
         </div>
       </div>
-      <button type="button" onclick="closeStorefrontItemModal()" class="shrink-0 bg-[#0B0B0D] hover:border-[#D4AF37] border border-[rgba(201,168,76,0.3)] text-[#D4AF37] text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">زيارة المعرض</button>
+      <button type="button" onclick="visitCurrentItemStore()" class="shrink-0 bg-[#0B0B0D] hover:border-[#D4AF37] border border-[rgba(201,168,76,0.3)] text-[#C9A84C] text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">زيارة المعرض</button>
     `;
   }
 
@@ -3583,16 +3583,35 @@ function openStorefrontItemDetails(idx) {
   const simWrap = document.getElementById('sf-modal-similar-wrap');
   const simStrip = document.getElementById('sf-modal-similar-strip');
   if (simWrap && simStrip) {
-    const similar = (tenantDb.inventory || []).map((it, i) => ({ it, i }))
+    let similar = (tenantDb.inventory || []).map((it, i) => ({ it, i, isLocal: true }))
       .filter(({ it, i }) => i !== idx && it && it.publish !== false && (Number(it.qty) || 0) > 0 && ((it.category || 'gold') === (item.category || 'gold') || String(it.karat) === String(item.karat)))
       .slice(0, 6);
+    if (similar.length < 3) {
+      const moreLocal = (tenantDb.inventory || []).map((it, i) => ({ it, i, isLocal: true }))
+        .filter(({ it, i }) => i !== idx && it && it.publish !== false && (Number(it.qty) || 0) > 0 && !similar.some((x) => x.i === i))
+        .slice(0, 6 - similar.length);
+      similar = similar.concat(moreLocal);
+    }
+    if (!similar.length && Array.isArray(window.__pubMarketCache || (typeof __pubMarketCache !== 'undefined' ? __pubMarketCache : null))) {
+      const cacheRef = (typeof __pubMarketCache !== 'undefined' && Array.isArray(__pubMarketCache)) ? __pubMarketCache : [];
+      cacheRef.forEach((s) => {
+        if (similar.length >= 6 || !Array.isArray(s.items)) return;
+        s.items.forEach((it, pi) => {
+          if (similar.length >= 6) return;
+          if (it && it.name && it.name !== item.name) {
+            similar.push({ it, i: pi, isLocal: false, storeCode: s.code, prices: s.prices });
+          }
+        });
+      });
+    }
     if (similar.length) {
       simWrap.classList.remove('hidden');
-      simStrip.innerHTML = similar.map(({ it, i }) => {
+      simStrip.innerHTML = similar.map(({ it, i, isLocal, storeCode }) => {
         const sThumb = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
-        const sp = computePiecePricing({ ...it, qty: 1 });
+        const sp = isLocal ? computePiecePricing({ ...it, qty: 1 }) : { totalIqd: Number(it.fixedPriceIqd || it.fixedPrice || 0) };
+        const clickHandler = isLocal ? `openStorefrontItemDetails(${i})` : `openPublicMarketplaceItemDetails('${escapeHtml(storeCode || '')}', ${i})`;
         return `
-          <button type="button" onclick="openStorefrontItemDetails(${i})" class="snap-start shrink-0 w-28 bg-[#141418] border border-[rgba(201,168,76,0.18)] hover:border-[#D4AF37] rounded-xl overflow-hidden text-start cursor-pointer">
+          <button type="button" onclick="${clickHandler}" class="snap-start shrink-0 w-28 bg-[#141418] border border-[rgba(201,168,76,0.18)] hover:border-[#D4AF37] rounded-xl overflow-hidden text-start cursor-pointer">
             <img src="${escapeHtml(sThumb)}" onerror="handleBrandImageError(this)" class="w-full h-24 object-cover bg-[#050507]">
             <div class="p-1.5 space-y-0.5">
               <strong class="block text-[#F5F3EE] text-[10px] font-bold truncate">${escapeHtml(it.name || 'قطعة')}</strong>
@@ -8892,3 +8911,107 @@ window.renderSilverInventorySummary = renderSilverInventorySummary;
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(renderSilverInventorySummary, 600);
 });
+
+
+// ====== v142 Fixes: Store Visit, Preload Stub Replay, Swipeable Full-Screen Lightbox ======
+window.__realOpenPublicMarketplace = openPublicMarketplace;
+if (window.__pendingOpenPublicMarketplace) {
+  window.__pendingOpenPublicMarketplace = false;
+  setTimeout(() => { try { openPublicMarketplace(); } catch (_) {} }, 50);
+}
+
+function visitCurrentItemStore() {
+  const code = String(window.__activePublicStoreCode || '').trim().toUpperCase();
+  if (typeof closeStorefrontItemModal === 'function') closeStorefrontItemModal();
+  const pmModal = document.getElementById('public-marketplace-modal');
+  const cameFromPublic = (pmModal && !pmModal.classList.contains('hidden')) || Boolean(window.__openedFromPublicMarketplace);
+  if (cameFromPublic && code && typeof openPublicJewelerStorefront === 'function') {
+    pmModal?.classList.add('hidden');
+    openPublicJewelerStorefront(code);
+  }
+}
+window.visitCurrentItemStore = visitCurrentItemStore;
+
+window.__aramkyLbSlides = [];
+window.__aramkyLbIndex = 0;
+
+function openAramkyLightbox(slides, startIdx) {
+  if (!Array.isArray(slides) || !slides.length) return;
+  window.__aramkyLbSlides = slides;
+  window.__aramkyLbIndex = Math.max(0, Math.min(slides.length - 1, Number(startIdx) || 0));
+  const modal = document.getElementById('aramky-lightbox');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+  renderAramkyLightboxSlide();
+}
+function closeAramkyLightbox() {
+  const modal = document.getElementById('aramky-lightbox');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.style.display = 'none';
+}
+function stepAramkyLightbox(delta) {
+  const len = window.__aramkyLbSlides.length;
+  if (len <= 1) return;
+  window.__aramkyLbIndex = (window.__aramkyLbIndex + delta + len) % len;
+  renderAramkyLightboxSlide();
+}
+function renderAramkyLightboxSlide() {
+  const slide = window.__aramkyLbSlides[window.__aramkyLbIndex];
+  if (!slide) return;
+  const img = document.getElementById('aramky-lb-img');
+  const cnt = document.getElementById('aramky-lb-counter');
+  const ttl = document.getElementById('aramky-lb-title');
+  if (img) img.src = slide.src || './icon.png';
+  if (cnt) cnt.textContent = `${window.__aramkyLbIndex + 1} / ${window.__aramkyLbSlides.length}`;
+  if (ttl) ttl.textContent = slide.title || '';
+}
+window.openAramkyLightbox = openAramkyLightbox;
+window.closeAramkyLightbox = closeAramkyLightbox;
+window.stepAramkyLightbox = stepAramkyLightbox;
+
+// Hook tap on hero image in #storefront-item-modal -> open swipeable full-screen lightbox
+document.addEventListener('click', (e) => {
+  const heroImg = e.target.closest('#sf-modal-gallery img');
+  if (!heroImg) return;
+  const curSrc = heroImg.getAttribute('src') || './icon.png';
+  const curTitle = document.getElementById('sf-modal-title')?.textContent?.trim() || '';
+  const inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb?.inventory)) ? tenantDb.inventory : [];
+  const slides = [];
+  const activeItem = inv.find((it) => it && it.name === curTitle);
+  if (activeItem && Array.isArray(activeItem.images) && activeItem.images.length > 1) {
+    activeItem.images.forEach((src) => slides.push({ src, title: activeItem.name || '' }));
+  } else {
+    inv.filter((it) => it && it.publish !== false && (Number(it.qty) || 0) > 0).forEach((it) => {
+      const src = (Array.isArray(it.images) && it.images[0]) || it.doc_image_url || './icon.png';
+      slides.push({ src, title: it.name || '' });
+    });
+  }
+  if (!slides.length) slides.push({ src: curSrc, title: curTitle });
+  let start = slides.findIndex((s) => s.src === curSrc);
+  if (start < 0) {
+    slides.unshift({ src: curSrc, title: curTitle });
+    start = 0;
+  }
+  openAramkyLightbox(slides, start);
+});
+
+// Touch swipe left / right inside lightbox
+(function bindLightboxSwipe() {
+  let startX = 0;
+  document.addEventListener('touchstart', (e) => {
+    const lb = document.getElementById('aramky-lightbox');
+    if (!lb || lb.classList.contains('hidden')) return;
+    startX = e.touches && e.touches[0] ? e.touches[0].clientX : 0;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const lb = document.getElementById('aramky-lightbox');
+    if (!lb || lb.classList.contains('hidden')) return;
+    const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : 0;
+    const diff = endX - startX;
+    if (Math.abs(diff) > 45) {
+      stepAramkyLightbox(diff > 0 ? -1 : 1);
+    }
+  }, { passive: true });
+})();
