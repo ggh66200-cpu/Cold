@@ -9421,3 +9421,104 @@ window.addEventListener('popstate', () => {
     }
   }, { passive: true });
 })();
+
+
+// ====== v151: Diamond & Golden Scale Portal, Login Bottom Sheet & Packages Modal ======
+function openLoginBottomSheet() {
+  const ov = document.getElementById('login-sheet-overlay');
+  const sh = document.getElementById('login-bottom-sheet');
+  if (ov) ov.classList.add('open');
+  if (sh) sh.classList.add('open');
+  if (typeof pushAramkyHistoryState === 'function') pushAramkyHistoryState('login-sheet');
+  setTimeout(() => {
+    const codeEl = document.getElementById('login-tenant-code');
+    if (codeEl && !codeEl.value) codeEl.focus();
+  }, 240);
+}
+window.openLoginBottomSheet = openLoginBottomSheet;
+
+function closeLoginBottomSheet() {
+  const ov = document.getElementById('login-sheet-overlay');
+  const sh = document.getElementById('login-bottom-sheet');
+  if (ov) ov.classList.remove('open');
+  if (sh) sh.classList.remove('open');
+}
+window.closeLoginBottomSheet = closeLoginBottomSheet;
+
+function updateLoginPortalGramRate() {
+  const el = document.getElementById('ap-portal-gram-rate');
+  if (!el) return;
+  try {
+    const p = (typeof tenantDb !== 'undefined' && tenantDb && tenantDb.prices) ? tenantDb.prices : (typeof DEFAULT_PRICES !== 'undefined' ? DEFAULT_PRICES : null);
+    const val = Number((p && (p.p21 || p.k21 || p.gram21)) || 115000);
+    if (val > 0) {
+      el.textContent = `21K • ${Math.round(val).toLocaleString('en-US')} د.ع`;
+    }
+  } catch (_) {}
+}
+window.updateLoginPortalGramRate = updateLoginPortalGramRate;
+document.addEventListener('DOMContentLoaded', () => {
+  updateLoginPortalGramRate();
+  setTimeout(updateLoginPortalGramRate, 900);
+});
+
+// Close bottom sheet automatically upon successful login hide
+const _origHideLoginV151 = window.hideLoginScreen;
+if (typeof _origHideLoginV151 === 'function') {
+  window.hideLoginScreen = function() {
+    closeLoginBottomSheet();
+    return _origHideLoginV151.apply(this, arguments);
+  };
+}
+
+// Upgraded Packages Modal tab/accordion switching
+window.switchAramkyAboutTab = function(tab) {
+  const clean = String(tab || 'mark').trim();
+  ['mark', 'aidel', 'trader'].forEach((t) => {
+    const btn = document.getElementById('about-tab-' + t);
+    if (btn) btn.classList.toggle('active', t === clean || (t === 'mark' && clean === 'why'));
+  });
+  const map = {
+    why: 'about-acc-quality',
+    quality: 'about-acc-quality',
+    trader_elite: 'about-acc-trader_elite',
+    pro: 'about-acc-pro',
+    mark: 'about-acc-mark',
+    aidel: 'about-acc-mark',
+    trader: 'about-acc-trader',
+    customer: 'about-acc-customer'
+  };
+  const targetId = map[clean] || 'about-acc-mark';
+  document.querySelectorAll('#aramky-about-modal .ap-pkg-acc').forEach((acc) => {
+    acc.open = (acc.id === targetId);
+  });
+  const el = document.getElementById(targetId);
+  if (el && typeof el.scrollIntoView === 'function') {
+    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+  }
+};
+
+window.openAramkyAboutModal = function(tab) {
+  const m = document.getElementById('aramky-about-modal');
+  if (!m) return;
+  m.classList.remove('hidden');
+  if (typeof window.switchAramkyAboutTab === 'function') window.switchAramkyAboutTab(tab || 'mark');
+  if (typeof pushAramkyHistoryState === 'function') pushAramkyHistoryState('packages');
+};
+
+window.closeAramkyAboutModal = function() {
+  document.getElementById('aramky-about-modal')?.classList.add('hidden');
+};
+
+window.addEventListener('popstate', () => {
+  const sh = document.getElementById('login-bottom-sheet');
+  if (sh && sh.classList.contains('open')) {
+    closeLoginBottomSheet();
+    return;
+  }
+  const ab = document.getElementById('aramky-about-modal');
+  if (ab && !ab.classList.contains('hidden')) {
+    closeAramkyAboutModal();
+    return;
+  }
+});
