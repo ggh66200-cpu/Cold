@@ -10,9 +10,9 @@ function getNextSequentialDocCode(prefix = 'DOC') {
   return `${cleanPfx}-${String(cur).padStart(3, '0')}`;
 }
 
-const CORE = window.ARAMKY_CORE || {};
-const I18N = window.ARAMKY_I18N || {};
-const STUDIO = window.ARAMKY_STUDIO || {};
+var CORE = window.CORE || window.ARAMKY_CORE || {}; window.CORE = CORE;
+var I18N = window.I18N || window.ARAMKY_I18N || {}; window.I18N = I18N;
+var STUDIO = window.STUDIO || window.ARAMKY_STUDIO || {}; window.STUDIO = STUDIO;
 
 const OFFLINE_QUEUE_KEY = (CORE.KEYS && CORE.KEYS.offlineSyncQueue) || 'aramky_offline_sync_queue_v29_6';
 const AUTH_SESSION_KEY = 'aramky_authenticated_session_v1';
@@ -3457,8 +3457,8 @@ function openStorefrontItemDetails(idx) {
         <img id="sf-modal-main-img" src="${escapeHtml(mainSrc)}" onclick="openFullImageZoom(this.src)" onerror="handleBrandImageError(this)" class="w-full h-full object-cover cursor-zoom-in">
         <div class="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/65 to-transparent pointer-events-none"></div>
         <div class="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
-          <button type="button" onclick="closeStorefrontItemModal()" class="w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-[rgba(245,243,238,0.22)] text-[#F5F3EE] flex items-center justify-center cursor-pointer shadow">
-            <i class="fa-solid fa-arrow-right"></i>
+          <button type="button" onclick="closeStorefrontItemModal()" aria-label="إغلاق والرجوع للمعرض" title="إغلاق والرجوع للمعرض" style="width:42px;height:42px;border-radius:50%;background:rgba(10,10,12,0.82);border:1.5px solid rgba(201,168,76,0.58);color:#F5F3EE;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.55);backdrop-filter:blur(8px);">
+            <i class="fa-solid fa-xmark"></i>
           </button>
           <div class="flex items-center gap-2">
             <button type="button" onclick="toggleStorefrontFavorite('${escapeHtml(favKey)}')" class="w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-[rgba(245,243,238,0.22)] flex items-center justify-center cursor-pointer shadow">
@@ -9522,3 +9522,36 @@ window.addEventListener('popstate', () => {
     return;
   }
 });
+
+
+// ====== v152: Sync Public Marketplace Day/Night Toggle Icon ======
+function syncPublicMarketplaceThemeIcon() {
+  const icon = document.getElementById('pm-theme-toggle-icon');
+  if (!icon) return;
+  const isDay = document.body.classList.contains('aramky-day-mode');
+  icon.className = isDay ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+}
+window.syncPublicMarketplaceThemeIcon = syncPublicMarketplaceThemeIcon;
+(function wrapThemeToggleV152() {
+  const orig = window.toggleDashboardDayNightTheme;
+  if (typeof orig === 'function') {
+    window.toggleDashboardDayNightTheme = function() {
+      const r = orig.apply(this, arguments);
+      syncPublicMarketplaceThemeIcon();
+      return r;
+    };
+  }
+  document.addEventListener('DOMContentLoaded', syncPublicMarketplaceThemeIcon);
+})();
+
+// Guarantee login screen forces native mobile viewport on open
+(function forceNativeLoginVp() {
+  const origShow = window.showLoginScreen;
+  if (typeof origShow === 'function') {
+    window.showLoginScreen = function() {
+      const r = origShow.apply(this, arguments);
+      if (typeof setViewportForMobileMode === 'function') setViewportForMobileMode(true);
+      return r;
+    };
+  }
+})();
