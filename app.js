@@ -3470,7 +3470,7 @@ function openStorefrontItemDetails(idx) {
           </div>
         </div>
         <div class="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
-          <button type="button" onclick="openFullImageZoom(document.getElementById('sf-modal-main-img')?.src)" class="bg-black/55 backdrop-blur-md border border-[rgba(201,168,76,0.35)] text-[#F5F3EE] text-[11px] font-semibold px-3 py-1.5 rounded-full cursor-pointer">
+          <button type="button" onclick="openFullImageZoom(typeof normalizeAramkyImgSrc==='function'?normalizeAramkyImgSrc(document.getElementById('sf-modal-main-img')?.src):document.getElementById('sf-modal-main-img')?.src)" class="bg-black/55 backdrop-blur-md border border-[rgba(201,168,76,0.35)] text-[#F5F3EE] text-[11px] font-semibold px-3 py-1.5 rounded-full cursor-pointer">
             <i class="fa-solid fa-expand text-[#C9A84C]"></i> تكبير
           </button>
           ${(hasVideo || has3d) ? `<button type="button" onclick="${has3d ? `openItem3dShowcase(${idx})` : `document.getElementById('sf-modal-3d-slot')?.scrollIntoView({behavior:'smooth'})`}" class="bg-black/60 backdrop-blur-md border border-[rgba(201,168,76,0.5)] text-[#D4AF37] text-[11px] font-bold px-3 py-1.5 rounded-full cursor-pointer flex items-center gap-1.5"><i class="fa-solid fa-play"></i> فيديو 360</button>` : `<span class="bg-black/55 backdrop-blur-md border border-[rgba(201,168,76,0.28)] text-[#9E9B93] text-[10px] font-semibold px-2.5 py-1 rounded-full"><i class="fa-solid fa-rotate text-[#C9A84C]"></i> فيديو 360</span>`}
@@ -3583,10 +3583,21 @@ function openStorefrontItemDetails(idx) {
   if (accSpecs) {
     const rows = [
       ['كود القطعة', item.barcode_id || item.id],
-      ['العيار والختم', isNonGoldModal ? (item.silverPurity || itemMetaModal.badgeText) : `${item.karat || '21'}K`],
-      ['الوزن الصافي', !isNonGoldModal && activeW > 0 ? `${(basePricing.effectiveGoldWeight ?? activeW).toFixed(2)} غ` : ''],
+      ['نوع القطعة', isNonGoldModal ? itemMetaModal.badgeText : 'ذهب صافي'],
+      ['العيار والختم', isNonGoldModal ? (item.silverPurity ? `فضة ${item.silverPurity}` : (item.karat && item.category === 'gold_diamond' ? `${item.karat}K` : itemMetaModal.badgeText)) : `${item.karat || '21'}K`],
+      ['الوزن الصافي', (!isNonGoldModal && activeW > 0) ? `${(basePricing.effectiveGoldWeight ?? activeW).toFixed(2)} غ` : (Number(item.weight) > 0 ? `${Number(item.weight).toFixed(2)} غ` : '')],
       ['ترك زاركون', Number(item.zirconDeductGrams) > 0 ? `${Number(item.zirconDeductGrams).toFixed(2)} غ` : ''],
-      ['المقاس', item.rosarySize || item.size || ''],
+      ['القيراط (ألماس)', item.carat || item.diamondCarat ? `${item.carat || item.diamondCarat} ct` : ''],
+      ['النقاوة (Clarity)', item.clarity || item.diamondClarity || ''],
+      ['اللون (Color)', item.diamondColor || item.colorGrade || ''],
+      ['القطع (Cut)', item.diamondCut || item.cut || ''],
+      ['الشهادة', item.certificate || item.certNumber || item.certType || ''],
+      ['الماركة', item.watchBrand || item.brand || ''],
+      ['الموديل', item.watchModel || item.model || ''],
+      ['الحركة', item.watchMovement || item.movement || ''],
+      ['نوع الحجر / الخامة', item.stoneType || item.rosaryMaterial || item.gemType || ''],
+      ['عدد الخرز', item.beadCount || item.rosaryCount || ''],
+      ['المقاس / الحجم', item.rosarySize || item.watchSize || item.size || ''],
       ['المنشأ / الدمغة', item.origin || item.silverOrigin || ''],
       ['الحالة', item.condition === 'used' ? 'مستخدم (مفحوص)' : 'جديد'],
       ['الضمان والفاتورة', tenantDb?.storeSettings?.warrantyTerms || 'فاتورة رقمية رسمية وضمان أصالة ARAMKY'],
@@ -3615,10 +3626,14 @@ function openStorefrontItemDetails(idx) {
   // Notes
   const notesEl = document.getElementById('sf-modal-notes');
   if (notesEl) {
-    if (item.notes && String(item.notes).trim()) {
-      notesEl.textContent = item.notes;
+    var _rawNotes = String(item.notes || '').split('\n')
+      .filter(function(ln){ return ln.trim() && !/استيراد|الكلفة الواصلة|الأساس:|سعر الكلفة|صافي الربح|landed|cost/i.test(ln); })
+      .join('\n').trim();
+    if (_rawNotes) {
+      notesEl.textContent = _rawNotes;
       notesEl.classList.remove('hidden');
     } else {
+      notesEl.textContent = '';
       notesEl.classList.add('hidden');
     }
   }
