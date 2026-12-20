@@ -1445,6 +1445,844 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
 }
 </style>
 
+
+<style id="aramky-public-marketplace-v138-css">
+#public-marketplace-modal {
+  background: #0B0B0D !important;
+  color: #F5F3EE !important;
+  --bg-obsidian: #0B0B0D;
+  --bg-main: #0B0B0D;
+  --bg-card: #141418;
+  --gold: #C9A84C;
+  --gold-bright: #C9A84C;
+  --text-ivory: #F5F3EE;
+  --text-muted: #9E9B93;
+  --border-subtle: rgba(201, 168, 76, 0.16);
+}
+#public-marketplace-modal * {
+  box-sizing: border-box;
+}
+#public-marketplace-modal .pm-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#public-marketplace-modal .pm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.16);
+}
+#public-marketplace-modal .pm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#public-marketplace-modal .pm-brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #141418;
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  flex-shrink: 0;
+}
+#public-marketplace-modal .pm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#public-marketplace-modal .pm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #141418;
+  border: 1px solid rgba(201, 168, 76, 0.22);
+  color: #F5F3EE;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#public-marketplace-modal .pm-icon-btn.pm-gold {
+  color: #C9A84C;
+  border-color: rgba(201, 168, 76, 0.32);
+}
+
+/* Single search bar + Filter icon button */
+#public-marketplace-modal .pm-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#public-marketplace-modal .pm-search-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#public-marketplace-modal .pm-search-box i {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: 12px;
+  color: #9E9B93;
+  font-size: 12px;
+  pointer-events: none;
+}
+#public-marketplace-modal #pub-mkt-search-item {
+  width: 100%;
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.2) !important;
+  color: #F5F3EE !important;
+  border-radius: 14px;
+  padding: 11px 12px;
+  padding-inline-start: 34px;
+  font-size: 12.5px;
+  outline: none;
+}
+#public-marketplace-modal #pub-mkt-search-item:focus {
+  border-color: #C9A84C !important;
+}
+#public-marketplace-modal #pub-mkt-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.3) !important;
+  color: #C9A84C !important;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Single horizontal category strip with thin gold underline */
+#public-marketplace-modal #pub-cat-tabs-strip {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.14);
+  padding: 0 2px;
+}
+#public-marketplace-modal #pub-cat-tabs-strip::-webkit-scrollbar { display: none; }
+#public-marketplace-modal .pub-cat-tab {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  color: #9E9B93 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 2px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+#public-marketplace-modal .pub-cat-tab.active,
+#public-marketplace-modal .pub-cat-tab.border-\[\#D4AF37\] {
+  color: #F5F3EE !important;
+  border-bottom-color: #C9A84C !important;
+}
+
+/* Horizontal swipeable stores carousel (NOT 2-column grid!) */
+#public-marketplace-modal #pub-mkt-stores-cards {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+}
+#public-marketplace-modal #pub-mkt-stores-cards::-webkit-scrollbar { display: none; }
+#public-marketplace-modal .pm-store-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.2) !important;
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 0.18s ease;
+}
+#public-marketplace-modal .pm-store-chip:hover {
+  border-color: #C9A84C !important;
+}
+#public-marketplace-modal .pm-store-chip img {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #0B0B0D;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  flex-shrink: 0;
+}
+
+/* Product grid: strict 2 columns on mobile (1fr 1fr), 3 on wide desktop */
+#public-marketplace-modal #pub-mkt-items-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 11px !important;
+}
+@media (min-width: 1024px) {
+  #public-marketplace-modal #pub-mkt-items-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 16px !important;
+  }
+}
+#public-marketplace-modal .pm-item-card {
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.14) !important;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.18s ease;
+}
+#public-marketplace-modal .pm-item-card:hover {
+  border-color: rgba(201, 168, 76, 0.52) !important;
+}
+#public-marketplace-modal .pm-item-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #0B0B0D;
+  overflow: hidden;
+}
+#public-marketplace-modal .pm-item-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  display: block;
+}
+#public-marketplace-modal .pm-karat-badge {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  background: rgba(11, 11, 13, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(201, 168, 76, 0.34);
+  color: #F5F3EE;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+#public-marketplace-modal .pm-item-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: start;
+}
+#public-marketplace-modal .pm-item-name {
+  color: #F5F3EE !important;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#public-marketplace-modal .pm-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+#public-marketplace-modal .pm-item-weight {
+  color: #F5F3EE !important;
+  opacity: 0.78;
+  font-weight: 600;
+}
+#public-marketplace-modal .pm-item-price {
+  color: #C9A84C !important;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Filter Bottom Sheet */
+#public-marketplace-modal #pub-mkt-filter-sheet .pm-sheet-card {
+  width: 100%;
+  max-width: 560px;
+  background: #141418 !important;
+  border-top: 1px solid rgba(201, 168, 76, 0.45) !important;
+  border-radius: 24px 24px 0 0;
+  padding: 18px 18px 24px;
+  max-height: 82vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Neutralize ANY residual green/blue/cyan/yellow utility classes inside this page */
+#public-marketplace-modal .text-emerald-300,
+#public-marketplace-modal .text-emerald-400,
+#public-marketplace-modal .text-sky-200,
+#public-marketplace-modal .text-sky-300,
+#public-marketplace-modal .text-cyan-300,
+#public-marketplace-modal .text-blue-300,
+#public-marketplace-modal .text-amber-300,
+#public-marketplace-modal .text-amber-200 {
+  color: #C9A84C !important;
+}
+#public-marketplace-modal .bg-emerald-500\/20,
+#public-marketplace-modal .bg-sky-950\/40,
+#public-marketplace-modal .bg-cyan-600\/20,
+#public-marketplace-modal .bg-blue-600\/20 {
+  background: #141418 !important;
+}
+#public-marketplace-modal .border-emerald-400\/50,
+#public-marketplace-modal .border-emerald-500\/40,
+#public-marketplace-modal .border-sky-400\/40,
+#public-marketplace-modal .border-cyan-500\/40,
+#public-marketplace-modal .border-blue-400\/40 {
+  border-color: rgba(201, 168, 76, 0.24) !important;
+}
+</style>
+
+
+<style id="aramky-dashboard-v139-strict-css">
+/* Strict single-row header */
+#app-header {
+  flex-wrap: nowrap !important;
+  min-height: 56px !important;
+  padding: 8px 14px !important;
+  background: #0B0B0D !important;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.2) !important;
+}
+#app-header .aramky-header-brand p {
+  display: none !important;
+}
+@media (min-width: 768px) {
+  #app-header .aramky-header-brand p {
+    display: flex !important;
+  }
+}
+
+/* Vault 2x2 comfortable grid */
+.aramky-vault-2x2 {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+}
+.aramky-vault-featured {
+  background: rgba(201, 168, 76, 0.08) !important;
+  border-color: rgba(201, 168, 76, 0.42) !important;
+}
+
+/* Always 4 quick actions in one clean row */
+.aramky-quick-actions-bar {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.aramky-qa-btn {
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.2) !important;
+  color: #F5F3EE !important;
+  padding: 11px 6px !important;
+  font-size: 11px !important;
+}
+
+/* Strict Obsidian/Ivory/Gold palette inside main dashboard (dark mode) */
+body:not(.aramky-day-mode) {
+  background: #0B0B0D !important;
+  color: #F5F3EE !important;
+}
+body:not(.aramky-day-mode) #app-main,
+body:not(.aramky-day-mode) #app-ticker {
+  background: #0B0B0D !important;
+  border-color: rgba(201, 168, 76, 0.16) !important;
+}
+body:not(.aramky-day-mode) .system-card,
+body:not(.aramky-day-mode) #app-sidebar,
+body:not(.aramky-day-mode) .aramky-vault-subbox,
+body:not(.aramky-day-mode) #jeweler-primary-tabs {
+  background: #141418 !important;
+  border-color: rgba(201, 168, 76, 0.18) !important;
+}
+body:not(.aramky-day-mode) .text-emerald-300,
+body:not(.aramky-day-mode) .text-emerald-400,
+body:not(.aramky-day-mode) .text-blue-300,
+body:not(.aramky-day-mode) .text-blue-400,
+body:not(.aramky-day-mode) .text-cyan-300,
+body:not(.aramky-day-mode) .text-sky-300,
+body:not(.aramky-day-mode) .text-rose-300,
+body:not(.aramky-day-mode) .text-rose-400 {
+  color: #C9A84C !important;
+}
+body:not(.aramky-day-mode) .bg-emerald-500,
+body:not(.aramky-day-mode) .bg-emerald-600\/20,
+body:not(.aramky-day-mode) .bg-emerald-600\/25,
+body:not(.aramky-day-mode) .bg-blue-600\/20,
+body:not(.aramky-day-mode) .bg-cyan-600\/20,
+body:not(.aramky-day-mode) .bg-rose-500\/15,
+body:not(.aramky-day-mode) .bg-rose-500\/20,
+body:not(.aramky-day-mode) .bg-rose-600\/20 {
+  background: #141418 !important;
+  color: #C9A84C !important;
+}
+body:not(.aramky-day-mode) .border-emerald-500\/40,
+body:not(.aramky-day-mode) .border-emerald-500\/50,
+body:not(.aramky-day-mode) .border-blue-400\/50,
+body:not(.aramky-day-mode) .border-blue-500\/30,
+body:not(.aramky-day-mode) .border-cyan-500\/40,
+body:not(.aramky-day-mode) .border-sky-400\/35,
+body:not(.aramky-day-mode) .border-sky-400\/40,
+body:not(.aramky-day-mode) .border-rose-500\/40,
+body:not(.aramky-day-mode) .border-rose-500\/45,
+body:not(.aramky-day-mode) .border-rose-500\/60 {
+  border-color: rgba(201, 168, 76, 0.24) !important;
+}
+</style>
+
+
+<style id="aramky-storefronts-v140-css">
+/* === A) Global Mobile Fixes === */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  background: #0B0B0D;
+}
+
+/* === B) Private Jeweler Storefront (#storefront-modal) === */
+#storefront-modal {
+  background: #0B0B0D !important;
+  color: #F5F3EE !important;
+  padding: 0 !important;
+  --bg-obsidian: #0B0B0D;
+  --bg-main: #0B0B0D;
+  --bg-card: #141418;
+  --gold: #C9A84C;
+  --gold-bright: #C9A84C;
+  --text-ivory: #F5F3EE;
+  --text-muted: #9E9B93;
+  --border-subtle: rgba(201, 168, 76, 0.18);
+}
+#storefront-modal .sf-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: 36px;
+}
+#storefront-modal .sf-cover-wrap {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  background: #141418;
+  overflow: hidden;
+}
+#storefront-modal #sf-cover-img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover !important;
+  display: block;
+}
+#storefront-modal .sf-cover-grad {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11,11,13,0.45) 0%, rgba(11,11,13,0.12) 45%, #0B0B0D 100%);
+  pointer-events: none;
+}
+#storefront-modal .sf-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+#storefront-modal #sf-close-btn {
+  background: rgba(11, 11, 13, 0.72) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(201, 168, 76, 0.35) !important;
+  color: #F5F3EE !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#storefront-modal .aramky-lang-pill-group {
+  background: rgba(11, 11, 13, 0.78) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(201, 168, 76, 0.32) !important;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+#storefront-modal .sf-profile-block {
+  padding: 0 14px 12px;
+  margin-top: -28px;
+  position: relative;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#storefront-modal .sf-profile-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+#storefront-modal #sf-logo-img {
+  width: 64px !important;
+  height: 64px !important;
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  background: #141418;
+  border: 2px solid #C9A84C;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+  flex-shrink: 0;
+}
+#storefront-modal .sf-info-line {
+  font-size: 11px;
+  color: #9E9B93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#storefront-modal .sf-quick-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 7px;
+  padding: 2px 0;
+}
+#storefront-modal .sf-quick-strip::-webkit-scrollbar { display: none; }
+#storefront-modal .sf-strip-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.22) !important;
+  color: #F5F3EE !important;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#storefront-modal .sf-strip-btn i {
+  color: #C9A84C !important;
+}
+
+/* Private Storefront Search + Filter Row + Category Strip */
+#storefront-modal .sf-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+}
+#storefront-modal .sf-search-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#storefront-modal .sf-search-box i {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: 12px;
+  color: #9E9B93;
+  font-size: 12px;
+  pointer-events: none;
+}
+#storefront-modal #sf-search-input {
+  width: 100%;
+  background: #141418 !important;
+  color: #F5F3EE !important;
+  border: 1px solid rgba(201, 168, 76, 0.22) !important;
+  border-radius: 12px;
+  padding: 10px 12px;
+  padding-inline-start: 34px;
+  font-size: 12.5px;
+  outline: none;
+}
+#storefront-modal #sf-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.3) !important;
+  color: #C9A84C !important;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#storefront-modal .sf-cat-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 16px;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.14);
+}
+#storefront-modal .sf-cat-strip::-webkit-scrollbar { display: none; }
+#storefront-modal .sf-cat-tab {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  color: #9E9B93 !important;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 2px 9px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#storefront-modal .sf-cat-tab.active,
+#storefront-modal .sf-cat-tab.bg-gold {
+  color: #F5F3EE !important;
+  border-bottom-color: #C9A84C !important;
+  background: transparent !important;
+}
+
+/* Shared Luxury 2-Column 4:5 Product Grid for BOTH Storefronts */
+#storefront-modal #sf-items-grid,
+#public-marketplace-modal #pub-mkt-items-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  padding: 0 14px !important;
+}
+@media (min-width: 1024px) {
+  #storefront-modal #sf-items-grid,
+  #public-marketplace-modal #pub-mkt-items-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+}
+.aramky-lux-card {
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.16) !important;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.aramky-lux-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #0B0B0D;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+}
+.aramky-lux-card-media img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+}
+.aramky-lux-karat-pill {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  background: rgba(11, 11, 13, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(201, 168, 76, 0.34);
+  color: #F5F3EE;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.aramky-lux-card-body {
+  padding: 9px 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: start;
+}
+.aramky-lux-card-name {
+  color: #F5F3EE !important;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aramky-lux-card-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+.aramky-lux-card-weight {
+  color: #9E9B93 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aramky-lux-card-price {
+  color: #C9A84C !important;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* === C) Public Marketplace Carousel & Solid Bottom Sheet === */
+#public-marketplace-modal #pub-mkt-stores-cards {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  padding: 8px 14px !important;
+  scroll-snap-type: x mandatory !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+#public-marketplace-modal #pub-mkt-stores-cards::-webkit-scrollbar { display: none; }
+#public-marketplace-modal .pm-store-chip {
+  flex: 0 0 96px !important;
+  min-width: 96px !important;
+  padding: 12px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  text-align: center !important;
+  background: #141418 !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(201, 168, 76, 0.18) !important;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+#public-marketplace-modal .pm-store-chip img {
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  background: #0B0B0D;
+  border: 1.5px solid rgba(201, 168, 76, 0.45);
+}
+
+/* Solid Fixed Bottom Sheet for BOTH Storefronts */
+#pub-mkt-filter-sheet,
+#sf-filter-sheet {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  z-index: 9998 !important;
+}
+#pub-mkt-filter-sheet .pm-sheet-card,
+#sf-filter-sheet .sf-sheet-card {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  max-height: 82vh !important;
+  overflow-y: auto !important;
+  background: #141418 !important;
+  border-top: 1px solid rgba(201, 168, 76, 0.3) !important;
+  border-radius: 24px 24px 0 0 !important;
+  padding: 20px 16px 28px !important;
+  z-index: 9999 !important;
+  margin: 0 auto;
+  max-width: 600px;
+}
+#pub-mkt-filter-sheet input,
+#sf-filter-sheet input {
+  background: #0B0B0D !important;
+  color: #F5F3EE !important;
+  border: 1px solid rgba(201, 168, 76, 0.25) !important;
+  border-radius: 12px !important;
+}
+#pub-mkt-filter-sheet #pub-karat-filter-bar,
+#pub-mkt-filter-sheet #pub-mkt-jewelers-bar,
+#sf-filter-sheet #sf-karat-filter-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+/* Strip ALL green / red / blue / cyan / bright white from BOTH storefronts */
+#storefront-modal .text-emerald-300,
+#storefront-modal .text-emerald-400,
+#storefront-modal .text-cyan-300,
+#storefront-modal .text-sky-300,
+#storefront-modal .text-purple-300,
+#storefront-modal .text-rose-300,
+#storefront-modal .text-rose-400,
+#storefront-modal .text-amber-200,
+#storefront-modal .text-amber-300 {
+  color: #C9A84C !important;
+}
+#storefront-modal .bg-emerald-500\/15,
+#storefront-modal .bg-cyan-500\/15,
+#storefront-modal .bg-rose-600 {
+  background: #141418 !important;
+  color: #C9A84C !important;
+}
+#storefront-modal .border-emerald-400\/50,
+#storefront-modal .border-emerald-500\/40,
+#storefront-modal .border-cyan-400\/50,
+#storefront-modal .border-sky-400\/40,
+#storefront-modal .border-purple-400\/40 {
+  border-color: rgba(201, 168, 76, 0.24) !important;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -2119,27 +2957,24 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
       </div>
 
       <div id="dashboard-vault-section" class="space-y-4">
-        <div class="aramky-vault-hero space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <p id="i18n-dash-profit" class="text-xs text-gold font-bold flex items-center gap-1.5"><i class="fa-solid fa-crown text-[11px]"></i> صافي أرباح الصياغة</p>
-              <h3 id="dash-making-profit" class="text-2xl sm:text-3xl font-black text-gold mt-1 tracking-tight num-ltr">0 د.ع</h3>
-            </div>
-            <span class="text-[10px] px-2.5 py-1 rounded-full bg-gold/15 border border-gold/35 text-gold font-bold">الخزنة الملكية</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div class="aramky-vault-subbox">
-              <p id="i18n-dash-cash" class="text-[11px] text-slate-400">صندوق الكاش (دينار)</p>
-              <h3 id="dash-cash" class="text-lg font-black text-white mt-0.5 num-ltr">0 د.ع</h3>
+        <div class="aramky-vault-hero">
+          <div class="aramky-vault-2x2">
+            <div class="aramky-vault-subbox aramky-vault-featured">
+              <p id="i18n-dash-profit" class="text-[11px] text-[#C9A84C] font-bold flex items-center gap-1.5"><i class="fa-solid fa-crown text-[10px]"></i> صافي أرباح الصياغة</p>
+              <h3 id="dash-making-profit" class="text-xl sm:text-2xl font-black text-[#C9A84C] mt-1 num-ltr">0 د.ع</h3>
             </div>
             <div class="aramky-vault-subbox">
-              <p id="i18n-dash-usd" class="text-[11px] text-slate-400">صندوق الدولار ($)</p>
-              <h3 id="dash-usd" class="text-lg font-black text-gold mt-0.5 num-ltr">$0</h3>
-              <span id="dash-usd-100-breakdown" class="text-[10px] font-mono text-slate-400 block mt-0.5">0 ورقة ($0) + 0 د.ع باقي</span>
+              <p id="i18n-dash-cash" class="text-[11px] text-[#9E9B93]">صندوق الكاش (دينار)</p>
+              <h3 id="dash-cash" class="text-lg sm:text-xl font-black text-[#F5F3EE] mt-1 num-ltr">0 د.ع</h3>
             </div>
             <div class="aramky-vault-subbox">
-              <p id="i18n-dash-zain" class="text-[11px] text-slate-400">زين كاش والماستر</p>
-              <h3 id="dash-zain" class="text-lg font-black text-white mt-0.5 num-ltr">0 د.ع</h3>
+              <p id="i18n-dash-usd" class="text-[11px] text-[#9E9B93]">صندوق الدولار ($)</p>
+              <h3 id="dash-usd" class="text-lg sm:text-xl font-black text-[#C9A84C] mt-1 num-ltr">$0</h3>
+              <span id="dash-usd-100-breakdown" class="text-[10px] font-mono text-[#9E9B93] block mt-0.5">0 ورقة ($0) + 0 د.ع باقي</span>
+            </div>
+            <div class="aramky-vault-subbox">
+              <p id="i18n-dash-zain" class="text-[11px] text-[#9E9B93]">زين كاش والماستر</p>
+              <h3 id="dash-zain" class="text-lg sm:text-xl font-black text-[#F5F3EE] mt-1 num-ltr">0 د.ع</h3>
             </div>
           </div>
         </div>
@@ -2177,59 +3012,6 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
             </div>
             <button type="button" onclick="addExpense();closeExpenseBottomSheet();" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-lg cursor-pointer"><span id="i18n-exp-save-btn">تسجيل المصروف</span></button>
           </div>
-        </div>
-        <div id="import-landed-cost-card" class="hidden bg-gradient-to-br from-[#070A12] via-[#0B132B] to-[#070A12] p-5 sm:p-6 rounded-3xl border border-[#D4AF37]/50 shadow-2xl space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
-              <div>
-                <h3 class="font-black text-[#D4AF37] text-sm sm:text-base">حاسبة كلفة الاستيراد التلقائية (Landed Cost)</h3>
-                <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-xs">
-              <input type="hidden" id="imp-currency" value="usd">
-              <button type="button" id="btn-imp-curr-usd" onclick="setImportCalcCurrency('usd')" class="bg-emerald-500 text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">دولار ($)</button>
-              <button type="button" id="btn-imp-curr-iqd" onclick="setImportCalcCurrency('iqd')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer">دينار (د.ع)</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">حوالة وفرق صرف:</label>
-              <input type="number" step="0.01" id="imp-fee-transfer" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">شحن وتأمين:</label>
-              <input type="number" step="0.01" id="imp-fee-shipping" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">كمرك وفحص:</label>
-              <input type="number" step="0.01" id="imp-fee-customs" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-          </div>
-
-          <div id="imp-items-rows" class="space-y-2.5"></div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button type="button" onclick="addImportCalcRow()" class="bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
-              <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
-            </button>
-            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
-              تصفير الحاسبة
-            </button>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-darkbg/95 p-3.5 rounded-2xl border border-[#D4AF37]/30 text-xs">
-            <div><span class="text-[10px] text-slate-400 block">إجمالي المصاريف المشتركة</span><strong id="imp-sum-fees" class="text-amber-300 font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">إجمالي الكلفة الواصلة</span><strong id="imp-sum-landed" class="text-[#D4AF37] font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">إجمالي البيع المقترح</span><strong id="imp-sum-sell" class="text-emerald-400 font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">الربح الصافي المتوقع</span><strong id="imp-sum-profit" class="text-cyan-300 font-black">$0.00</strong></div>
-          </div>
-
-          <button type="button" onclick="pushImportItemsToInventory()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer">
-            <i class="fa-solid fa-boxes-packing"></i> اعتماد الكلفة وإضافة جميع القطع للمخزن (بالصور والتفاصيل)
-          </button>
         </div>
       </div>
 
@@ -3098,6 +3880,60 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
             </div>
           </div>
         </div>
+        <div id="import-landed-cost-card" class="hidden aramky-vault-hero p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
+              <div>
+                <h3 class="font-black text-[#D4AF37] text-sm sm:text-base">حاسبة كلفة الاستيراد التلقائية (Landed Cost)</h3>
+                <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <input type="hidden" id="imp-currency" value="usd">
+              <button type="button" id="btn-imp-curr-usd" onclick="setImportCalcCurrency('usd')" class="bg-[#C9A84C] text-[#0B0B0D] font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">دولار ($)</button>
+              <button type="button" id="btn-imp-curr-iqd" onclick="setImportCalcCurrency('iqd')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer">دينار (د.ع)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">حوالة وفرق صرف:</label>
+              <input type="number" step="0.01" id="imp-fee-transfer" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">شحن وتأمين:</label>
+              <input type="number" step="0.01" id="imp-fee-shipping" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">كمرك وفحص:</label>
+              <input type="number" step="0.01" id="imp-fee-customs" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+          </div>
+
+          <div id="imp-items-rows" class="space-y-2.5"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="addImportCalcRow()" class="bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
+              <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
+            </button>
+            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
+              تصفير الحاسبة
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-darkbg/95 p-3.5 rounded-2xl border border-[#D4AF37]/30 text-xs">
+            <div><span class="text-[10px] text-slate-400 block">إجمالي المصاريف المشتركة</span><strong id="imp-sum-fees" class="text-[#C9A84C] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي الكلفة الواصلة</span><strong id="imp-sum-landed" class="text-[#D4AF37] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي البيع المقترح</span><strong id="imp-sum-sell" class="text-[#C9A84C] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">الربح الصافي المتوقع</span><strong id="imp-sum-profit" class="text-[#F5F3EE] font-black">$0.00</strong></div>
+          </div>
+
+          <button type="button" onclick="pushImportItemsToInventory()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer">
+            <i class="fa-solid fa-boxes-packing"></i> اعتماد الكلفة وإضافة جميع القطع للمخزن (بالصور والتفاصيل)
+          </button>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input type="text" id="inv-name" placeholder="اسم الصنف" class="bg-darkbg border border-slate-700 rounded-2xl p-3 text-sm outline-none">
           <button type="button" id="inv-karat-btn" onclick="openLuxuryKaratPicker('inv-karat', 'inv-karat-label')" class="w-full bg-darkbg border border-gold/40 hover:border-gold rounded-2xl p-3 text-sm text-gold font-bold flex items-center justify-between transition">
@@ -4131,91 +4967,113 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
   </div>
 </div>
 
-<div id="storefront-modal" style="z-index:305;" class="fixed inset-0 bg-darkbg/95 z-[305] hidden overflow-y-auto p-3 sm:p-6">
-  <div class="max-w-6xl mx-auto space-y-4">
-    <div class="sticky top-2 z-50 flex items-center justify-between gap-2 bg-[#070A12]/95 backdrop-blur border border-gold/45 rounded-2xl px-3.5 py-2.5 shadow-2xl">
-      <div class="flex items-center gap-2 min-w-0 flex-wrap"><span class="text-gold text-xs font-black flex items-center gap-1.5"><i class="fa-solid fa-store"></i> معرض ARAMKY المعتمد</span><div id="sf-lang-switcher-wrap"><div data-aramky-lang-switcher="1" class="aramky-lang-pill-group inline-flex items-center gap-0.5 rounded-full p-0.5 border border-[rgba(201,168,76,0.28)] bg-[#0B0B0D]/90 shrink-0" role="group" aria-label="Language">
-  <button type="button" data-aramky-lang-btn="ar" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('ar')" style="min-height:28px;padding:2px 9px;border-radius:999px;font-size:11px;border:none;cursor:pointer;transition:all 0.2s;">AR</button>
-  <button type="button" data-aramky-lang-btn="ku" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('ku')" style="min-height:28px;padding:2px 9px;border-radius:999px;font-size:11px;border:none;cursor:pointer;transition:all 0.2s;">KU</button>
-  <button type="button" data-aramky-lang-btn="en" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('en')" style="min-height:28px;padding:2px 9px;border-radius:999px;font-size:11px;border:none;cursor:pointer;transition:all 0.2s;">EN</button>
-</div></div></div>
-      <button type="button" id="sf-close-btn" onclick="closeStorefrontView()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-1.5 rounded-xl text-xs font-black shadow-lg cursor-pointer flex items-center gap-1.5 shrink-0">
-        <i class="fa-solid fa-xmark text-sm"></i> إغلاق والرجوع
-      </button>
-    </div>
-    <div class="system-card rounded-3xl overflow-hidden border border-gold/40 shadow-2xl">
-      <div class="relative h-40 sm:h-52 bg-cardbg">
-        <img id="sf-cover-img" src="./icon.png" onerror="handleBrandImageError(this)" class="w-full h-full object-contain bg-[#04060c]">
-        <div class="absolute inset-0 bg-gradient-to-t from-darkbg via-darkbg/30 to-transparent pointer-events-none"></div>
-      </div>
-      <div class="relative z-10 p-4 sm:p-5 space-y-3 bg-darkbg/95">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <img id="sf-logo-img" src="./icon.png" onerror="handleBrandImageError(this)" class="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl object-contain bg-darkbg border-2 border-gold p-1 shadow-xl shrink-0">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 id="sf-store-name" class="text-lg sm:text-2xl font-black text-gold truncate">ARAMKY</h2>
-                <span id="sf-view-mode-badge" class="text-[10px] bg-gold/20 text-gold border border-gold/40 px-2.5 py-0.5 rounded-full font-black">MARK</span>
-              </div>
-              <p id="sf-store-bio" class="text-xs text-slate-300 mt-0.5"></p>
-            </div>
+<div id="storefront-modal" style="z-index:305;" class="fixed inset-0 z-[305] hidden overflow-y-auto">
+  <div class="sf-shell space-y-3">
+    <!-- Cover Photo (150px) with Floating Back + AR|KU|EN Top Bar -->
+    <div class="sf-cover-wrap">
+      <img id="sf-cover-img" src="./icon.png" onerror="handleBrandImageError(this)" alt="غلاف المعرض">
+      <div class="sf-cover-grad"></div>
+      <div class="sf-top-bar">
+        <button type="button" id="sf-close-btn" onclick="closeStorefrontView()">
+          <i class="fa-solid fa-arrow-right"></i><span>رجوع</span>
+        </button>
+        <div id="sf-lang-switcher-wrap">
+          <div data-aramky-lang-switcher="1" class="aramky-lang-pill-group inline-flex items-center gap-0.5 rounded-full p-0.5" role="group" aria-label="Language">
+            <button type="button" data-aramky-lang-btn="ar" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('ar')" style="min-height:26px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:none;cursor:pointer;transition:all 0.2s;">AR</button>
+            <button type="button" data-aramky-lang-btn="ku" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('ku')" style="min-height:26px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:none;cursor:pointer;transition:all 0.2s;">KU</button>
+            <button type="button" data-aramky-lang-btn="en" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('en')" style="min-height:26px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:none;cursor:pointer;transition:all 0.2s;">EN</button>
           </div>
-        </div>
-        <div class="flex flex-wrap gap-3 text-[11px] text-amber-200 border-t border-slate-800 pt-2.5">
-          <span><i class="fa-solid fa-location-dot text-gold"></i> <span id="sf-store-address">--</span></span>
-          <span><i class="fa-solid fa-phone text-emerald-400"></i> <span id="sf-store-phone">--</span></span>
-          <span><i class="fa-solid fa-clock text-cyan-300"></i> <span id="sf-store-hours">--</span></span>
-          <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full font-black"><i class="fa-solid fa-dollar-sign"></i> سعر الصرف المعتمد: <span id="sf-store-usd-rate">150,000 د.ع / 100$</span></span>
-        </div>
-        <div id="sf-gold-fx-note" class="text-[10px] text-slate-400">ملاحظة: سعر صرف الدولار الخاص يحدده كل صايغ حسب سوقه ويُحدث أسعار المعرض تلقائياً.</div>
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" id="sf-browse-all-btn" onclick="if(typeof closeStorefrontView==='function')closeStorefrontView(); if(typeof openPublicMarketplace==='function')openPublicMarketplace();" class="bg-gold/20 hover:bg-gold/30 border border-gold/60 text-gold font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-store"></i> تصفح جميع معارض الصاغة
-          </button>
-          <button type="button" id="sf-trust-calc-btn" onclick="toggleCalcModal()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-calculator"></i> حاسبة ARAMKY للثقة
-          </button>
-          <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 hover:bg-gold/25 border border-gold/45 text-gold font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-shield-halved"></i> لماذا تشتري من نظام ARAMKY؟
-          </button>
-          <button type="button" onclick="if(typeof installPWA==='function'){installPWA();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-300 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-mobile-screen-button"></i> تحميل التطبيق للزبائن
-          </button>
-        </div>
-        <div id="sf-share-box" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-          <input type="text" id="sf-share-url-input" readonly class="flex-1 bg-cardbg border border-gold/40 rounded-xl px-3 py-2 text-[11px] font-mono text-gold outline-none min-w-0">
-          <button type="button" onclick="copyStorefrontShareUrl()" class="gold-gradient text-darkbg font-black px-4 py-2 rounded-xl text-xs shadow whitespace-nowrap cursor-pointer">نسخ الرابط</button>
         </div>
       </div>
     </div>
 
-    <div class="system-card p-5 rounded-3xl border border-gold/30 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <button type="button" onclick="setStorefrontConditionFilter('all')" id="sf-cond-all" class="bg-gold text-darkbg font-black px-3.5 py-1.5 rounded-xl">الكل</button>
-          <button type="button" onclick="setStorefrontConditionFilter('new')" id="sf-cond-new" class="bg-darkbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">جديد</button>
-          <button type="button" onclick="setStorefrontConditionFilter('used')" id="sf-cond-used" class="bg-darkbg text-gold border border-gold/40 font-bold px-3.5 py-1.5 rounded-xl">مستخدم</button>
-        </div>
-        <div id="sf-karat-filter-bar" class="flex flex-wrap items-center gap-1.5 text-xs">
-          <button type="button" onclick="setStorefrontKaratFilter('all')" id="sf-karat-all" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl">كل العيارات</button>
-          <button type="button" onclick="setStorefrontKaratFilter('24')" id="sf-karat-24" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">24</button>
-          <button type="button" onclick="setStorefrontKaratFilter('22')" id="sf-karat-22" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">22</button>
-          <button type="button" onclick="setStorefrontKaratFilter('21')" id="sf-karat-21" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">21</button>
-          <button type="button" onclick="setStorefrontKaratFilter('18')" id="sf-karat-18" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">18</button>
-          <button type="button" onclick="setStorefrontKaratFilter('9')" id="sf-karat-9" class="bg-darkbg text-gold border border-gold/40 font-bold px-3 py-1.5 rounded-xl">عيار 9</button>
+    <!-- Profile Row: 64x64 Logo + Name + Gold Verified Check + Compact Info Line -->
+    <div class="sf-profile-block">
+      <div class="sf-profile-row">
+        <img id="sf-logo-img" src="./icon.png" onerror="handleBrandImageError(this)" alt="شعار الصائغ">
+        <div class="min-w-0 flex-1 pb-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h2 id="sf-store-name" class="text-base sm:text-lg font-black text-[#F5F3EE] truncate">ARAMKY</h2>
+            <i class="fa-solid fa-circle-check text-[#C9A84C] text-xs shrink-0" title="صائغ موثّق"></i>
+            <span id="sf-view-mode-badge" class="hidden text-[9.5px] bg-[#141418] text-[#C9A84C] border border-[rgba(201,168,76,0.3)] px-2 py-0.5 rounded-full font-bold shrink-0">MARK</span>
+          </div>
+          <p class="sf-info-line">
+            <span id="sf-store-address">--</span> • <span id="sf-store-hours">--</span> • <span id="sf-store-usd-rate" class="text-[#C9A84C] font-bold num-ltr">150,000 د.ع / 100$</span>
+          </p>
         </div>
       </div>
-      <div class="flex items-center justify-between gap-2 text-xs"><span id="sf-total-remaining-badge" class="bg-gold/15 text-gold border border-gold/40 px-3 py-1.5 rounded-xl font-black">المتوفر بالمعرض: 0 قطعة</span></div>
-      <div class="flex flex-wrap gap-1.5 text-[11px]">
-        <button type="button" id="sf-cat-all" onclick="setStorefrontCategoryFilter('all')" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">الكل</button>
-        <button type="button" id="sf-cat-gold" onclick="setStorefrontCategoryFilter('gold')" class="bg-darkbg text-amber-200 border border-gold/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">🥇 الذهب</button>
-        <button type="button" id="sf-cat-diamond" onclick="setStorefrontCategoryFilter('diamond')" class="bg-darkbg text-sky-300 border border-sky-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">💎 الألماس</button>
-        <button type="button" id="sf-cat-luxury" onclick="setStorefrontCategoryFilter('luxury_jewelry')" class="bg-darkbg text-purple-300 border border-purple-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">✨ مجوهرات فاخرة</button>
-        <button type="button" id="sf-cat-rosary" onclick="setStorefrontCategoryFilter('rosary_gem')" class="bg-darkbg text-amber-300 border border-amber-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">📿 السبح والأحجار</button>
-        <button type="button" id="sf-cat-watch" onclick="setStorefrontCategoryFilter('luxury_watch')" class="bg-darkbg text-emerald-300 border border-emerald-400/40 font-bold px-3 py-1.5 rounded-xl cursor-pointer">⌚ الساعات الفاخرة</button>
+      <p id="sf-store-bio" class="text-[11px] text-[#9E9B93] leading-relaxed hidden"></p>
+      <span id="sf-store-phone" class="hidden">--</span>
+      <input type="text" id="sf-share-url-input" readonly class="hidden">
+
+      <!-- Calm Horizontal Secondary Action Strip -->
+      <div class="sf-quick-strip">
+        <button type="button" id="sf-browse-all-btn" onclick="if(typeof closeStorefrontView==='function')closeStorefrontView(); if(typeof openPublicMarketplace==='function')openPublicMarketplace();" class="sf-strip-btn"><i class="fa-solid fa-store"></i><span>المعارض</span></button>
+        <button type="button" id="sf-trust-calc-btn" onclick="toggleCalcModal()" class="sf-strip-btn"><i class="fa-solid fa-calculator"></i><span>حاسبة الثقة</span></button>
+        <button type="button" onclick="openAramkyAboutModal('why')" class="sf-strip-btn"><i class="fa-solid fa-shield-halved"></i><span>لماذا ARAMKY</span></button>
+        <button type="button" onclick="copyStorefrontShareUrl()" class="sf-strip-btn"><i class="fa-solid fa-link"></i><span>نسخ الرابط</span></button>
+        <button type="button" onclick="if(typeof installPWA==='function'){installPWA();}else{document.getElementById('pwa-install-guide-modal')?.classList.remove('hidden');}" class="sf-strip-btn"><i class="fa-solid fa-mobile-screen-button"></i><span>التطبيق</span></button>
       </div>
-      <input type="text" id="sf-search-input" oninput="renderStorefrontItems()" placeholder="ابحث في قطع المعرض..." class="w-full bg-darkbg border border-slate-700 focus:border-gold rounded-2xl p-3 text-xs outline-none">
-      <div id="sf-items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="sf-gold-fx-note" class="hidden"></div>
+      <div id="sf-share-box" class="hidden"></div>
+    </div>
+
+    <!-- Single Search Bar + Filter Button (opens solid #141418 Bottom Sheet) -->
+    <div class="sf-search-row">
+      <div class="sf-search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="sf-search-input" oninput="renderStorefrontItems()" placeholder="ابحث في قطع المعرض...">
+      </div>
+      <button type="button" id="sf-filter-btn" onclick="document.getElementById('sf-filter-sheet')?.classList.remove('hidden')">
+        <i class="fa-solid fa-sliders"></i><span>فلترة</span>
+      </button>
+    </div>
+
+    <!-- Single Horizontal Category Strip with Thin Gold Underline -->
+    <div class="sf-cat-strip">
+      <button type="button" id="sf-cat-all" onclick="setStorefrontCategoryFilter('all')" class="sf-cat-tab active">الكل</button>
+      <button type="button" id="sf-cat-gold" onclick="setStorefrontCategoryFilter('gold')" class="sf-cat-tab">ذهب</button>
+      <button type="button" id="sf-cat-diamond" onclick="setStorefrontCategoryFilter('diamond')" class="sf-cat-tab">ألماس</button>
+      <button type="button" id="sf-cat-luxury" onclick="setStorefrontCategoryFilter('luxury_jewelry')" class="sf-cat-tab">مجوهرات فاخرة</button>
+      <button type="button" id="sf-cat-rosary" onclick="setStorefrontCategoryFilter('rosary_gem')" class="sf-cat-tab">سبح وأحجار</button>
+      <button type="button" id="sf-cat-watch" onclick="setStorefrontCategoryFilter('luxury_watch')" class="sf-cat-tab">ساعات</button>
+    </div>
+
+    <div class="px-3.5 text-[11px] text-[#9E9B93] font-semibold">
+      <span id="sf-total-remaining-badge">المتوفر بالمعرض: 0 قطعة</span>
+    </div>
+
+    <!-- Luxury 2-Column 4:5 Product Grid -->
+    <div id="sf-items-grid"></div>
+
+    <!-- Solid Dark Filter Bottom Sheet (#141418) -->
+    <div id="sf-filter-sheet" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden">
+      <div class="sf-sheet-card space-y-4">
+        <div class="flex items-center justify-between pb-2 border-b border-[rgba(201,168,76,0.18)]">
+          <strong class="text-[#C9A84C] text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> فلترة المعرض</strong>
+          <button type="button" onclick="document.getElementById('sf-filter-sheet')?.classList.add('hidden')" class="text-[#9E9B93] hover:text-[#F5F3EE] px-2 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="space-y-2">
+          <span class="text-[11px] text-[#9E9B93] font-bold block">حالة القطعة:</span>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button type="button" onclick="setStorefrontConditionFilter('all')" id="sf-cond-all" class="bg-[#C9A84C] text-[#0B0B0D] font-bold px-3.5 py-1.5 rounded-xl cursor-pointer">الكل</button>
+            <button type="button" onclick="setStorefrontConditionFilter('new')" id="sf-cond-new" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3.5 py-1.5 rounded-xl cursor-pointer">جديد</button>
+            <button type="button" onclick="setStorefrontConditionFilter('used')" id="sf-cond-used" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3.5 py-1.5 rounded-xl cursor-pointer">مستخدم</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <span class="text-[11px] text-[#9E9B93] font-bold block">العيارات:</span>
+          <div id="sf-karat-filter-bar" class="text-xs">
+            <button type="button" onclick="setStorefrontKaratFilter('all')" id="sf-karat-all" class="bg-[#C9A84C] text-[#0B0B0D] font-bold px-3 py-1.5 rounded-xl cursor-pointer">كل العيارات</button>
+            <button type="button" onclick="setStorefrontKaratFilter('24')" id="sf-karat-24" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">24</button>
+            <button type="button" onclick="setStorefrontKaratFilter('22')" id="sf-karat-22" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">22</button>
+            <button type="button" onclick="setStorefrontKaratFilter('21')" id="sf-karat-21" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">21</button>
+            <button type="button" onclick="setStorefrontKaratFilter('18')" id="sf-karat-18" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">18</button>
+            <button type="button" onclick="setStorefrontKaratFilter('9')" id="sf-karat-9" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">9</button>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('sf-filter-sheet')?.classList.add('hidden')" class="w-full py-3 rounded-2xl text-xs font-black cursor-pointer" style="background:#C9A84C;color:#0B0B0D;">عرض النتائج</button>
+      </div>
     </div>
   </div>
 </div>
@@ -4283,114 +5141,95 @@ body.aramky-day-mode #storefront-item-modal .text-slate-200 {
 <script src="/aramky-i18n.js?v=136"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=136"></script>
+<script src="/app.js?v=140"></script>
 
-<div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 bg-[#040508] z-[290] overflow-y-auto hidden">
-  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gold/30 pb-4">
-      <div class="flex items-center gap-3">
-        <img src="./icon.png" onerror="handleBrandImageError(this)" class="w-11 h-11 rounded-full object-contain bg-darkbg border border-gold p-0.5">
-        <div>
-          <h2 class="text-lg sm:text-xl font-black text-gold">معارض ARAMKY العامة للزبائن</h2>
-          <p class="text-xs text-slate-400">شاهد جميع القطع المعروضة أو ابحث عن صايغ معين</p>
+<div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
+  <div class="pm-shell">
+    <!-- Compact Single-Row Header -->
+    <div class="pm-header">
+      <div class="pm-brand">
+        <img src="./icon.png" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-black text-[#F5F3EE] truncate">معارض ARAMKY العامة</h2>
+          <span id="pub-mkt-usd-bar" class="text-[10.5px] text-[#9E9B93] flex items-center gap-1">
+            <span>الصرف (100$):</span>
+            <strong id="pub-mkt-usd-val" class="text-[#C9A84C] font-bold num-ltr">-- IQD</strong>
+          </span>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="toggleCalcModal()" class="gold-gradient text-darkbg px-4 py-2.5 rounded-xl text-xs font-black shadow-lg flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-calculator"></i> حاسبة ARAMKY
+      <div class="pm-header-actions">
+        <button type="button" onclick="toggleCalcModal()" class="pm-icon-btn pm-gold" title="حاسبة ARAMKY">
+          <i class="fa-solid fa-calculator"></i><span>الحاسبة</span>
         </button>
-        <button type="button" onclick="openAramkyAboutModal('why')" class="bg-gold/15 border border-gold/45 text-gold px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-shield-halved"></i> ميثاق الثقة
-        </button>
-        <button type="button" onclick="closePublicMarketplace()" class="bg-slate-800 border border-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
-          <i class="fa-solid fa-arrow-right"></i> رجوع
+        <button type="button" onclick="closePublicMarketplace()" class="pm-icon-btn" title="رجوع">
+          <i class="fa-solid fa-arrow-right"></i><span>رجوع</span>
         </button>
       </div>
     </div>
 
-    <div class="bg-gradient-to-l from-[#141006] via-[#0B101D] to-[#0B101D] border border-gold/40 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="space-y-1">
-        <div class="text-xs sm:text-sm font-black text-gold flex items-center gap-2">
-          <i class="fa-solid fa-certificate text-amber-300"></i>
-          <span>نحن لا نبيعك ذهباً فحسب... نبيعك يقيناً وفاتورةً لا تقبل الشك</span>
-        </div>
-        <p class="text-[11px] text-slate-300">لا تشتري قبل أن تتأكد بنفسك عبر <strong class="text-gold">حاسبة ARAMKY</strong>. جميع المعارض هنا تعتمد التسعير الشفاف والفاتورة الرقمية الموثقة.</p>
+    <!-- Single Search Bar + Filter Bottom Sheet Trigger -->
+    <div class="pm-search-row">
+      <div class="pm-search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="pub-mkt-search-item" oninput="renderPublicMarketplace()" placeholder="ابحث عن قطعة، عيار (21)، أو اسم الصايغ...">
       </div>
-      <button type="button" onclick="toggleCalcModal()" class="shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-black px-4 py-2 rounded-xl text-xs cursor-pointer">
-        احسب قطعتك الآن <i class="fa-solid fa-arrow-left"></i>
+      <button type="button" id="pub-mkt-filter-btn" onclick="openPublicMarketplaceFilterSheet()">
+        <i class="fa-solid fa-sliders"></i><span>فلترة</span>
       </button>
     </div>
 
-    <!-- Unified Top Exchange Rate Bar -->
-    <div id="pub-mkt-usd-bar" class="flex items-center justify-between gap-2 bg-[#141418] border border-[rgba(201,168,76,0.18)] rounded-xl px-3.5 py-2 text-[11px]">
-      <span class="text-[#9E9B93] font-semibold flex items-center gap-1.5"><i class="fa-solid fa-coins text-[#C9A84C]"></i> سعر الصرف المعتمد (100$):</span>
-      <strong id="pub-mkt-usd-val" class="text-[#D4AF37] font-bold num-ltr">-- IQD</strong>
+    <!-- Single Horizontal Category Strip with Thin Gold Underline -->
+    <div id="pub-cat-tabs-strip">
+      <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="pub-cat-tab active">الكل</button>
+      <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="pub-cat-tab">ذهب</button>
+      <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="pub-cat-tab">ألماس</button>
+      <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="pub-cat-tab">مجوهرات فاخرة</button>
+      <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="pub-cat-tab">ساعات</button>
+      <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="pub-cat-tab">فضة</button>
+      <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="pub-cat-tab">سبح وأحجار</button>
     </div>
 
-    <!-- Single Smart Search Bar + Filter Button (Bottom Sheet Trigger) -->
-    <div class="flex items-center gap-2">
-      <div class="relative flex-1">
-        <i class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 start-3.5 text-[#9E9B93] text-xs pointer-events-none"></i>
-        <input type="text" id="pub-mkt-search-item" oninput="renderPublicMarketplace()" placeholder="ابحث عن قطعة، عيار (21)، أو اسم الصايغ..." class="w-full bg-[#141418] border border-[rgba(201,168,76,0.22)] focus:border-[#D4AF37] rounded-2xl ps-9 pe-4 py-3 text-xs sm:text-sm text-[#F5F3EE] outline-none">
-      </div>
-      <button type="button" id="pub-mkt-filter-btn" onclick="openPublicMarketplaceFilterSheet()" class="shrink-0 bg-[#141418] hover:border-[#D4AF37] border border-[rgba(201,168,76,0.35)] text-[#D4AF37] px-3.5 py-3 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
-        <i class="fa-solid fa-sliders"></i> <span>فلترة</span>
-      </button>
-    </div>
-
-    <!-- Single Horizontal Scrollable Category Strip with Thin Gold Underline -->
-    <div id="pub-cat-tabs-strip" class="flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-[rgba(201,168,76,0.18)] pb-0 text-xs" style="scrollbar-width:none;">
-      <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-[#D4AF37] text-[#F5F3EE] font-bold cursor-pointer bg-transparent">الكل</button>
-      <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">ذهب</button>
-      <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">ألماس</button>
-      <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">مجوهرات فاخرة</button>
-      <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">ساعات</button>
-      <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">فضة</button>
-      <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent">سبح وأحجار</button>
-    </div>
-
-    <!-- Horizontal Swipeable Stores Carousel (Logo + Short Name + Count Only) -->
-    <div id="pub-mkt-stores-cards" class="flex items-center gap-2.5 overflow-x-auto pb-1 snap-x" style="scrollbar-width:none;"></div>
+    <!-- Horizontal Swipeable Stores Carousel (Logo + Short Name + Count Only; 0-item hidden) -->
+    <div id="pub-mkt-stores-cards"></div>
 
     <div id="pub-mkt-status" class="text-[11px] text-[#9E9B93] font-semibold"></div>
 
-    <!-- Luxury 2-Column Mobile Product Grid (4:5 Full-Bleed Images) -->
-    <div id="pub-mkt-items-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+    <!-- Strict 2-Column Mobile Product Grid (4:5 object-cover) -->
+    <div id="pub-mkt-items-grid"></div>
 
-    <!-- Mobile Filter Bottom Sheet -->
+    <!-- Filter Bottom Sheet (Store Type, Karats, Jewelers) -->
     <div id="pub-mkt-filter-sheet" onclick="if(event.target===this) closePublicMarketplaceFilterSheet()" class="fixed inset-0 z-[380] bg-black/75 backdrop-blur-sm hidden flex items-end justify-center">
-      <div class="w-full max-w-xl bg-[#141418] border-t-2 border-[#C9A84C] rounded-t-3xl p-5 space-y-4 max-h-[82vh] overflow-y-auto shadow-2xl">
-        <div class="flex items-center justify-between border-b border-[rgba(201,168,76,0.18)] pb-3">
-          <strong class="text-[#D4AF37] text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> فلترة المعارض والقطع</strong>
+      <div class="pm-sheet-card">
+        <div class="flex items-center justify-between pb-2 border-b border-[rgba(201,168,76,0.16)]">
+          <strong class="text-[#C9A84C] text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> فلترة المعارض والقطع</strong>
           <button type="button" onclick="closePublicMarketplaceFilterSheet()" class="text-[#9E9B93] hover:text-[#F5F3EE] cursor-pointer px-2 py-1"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
         <div class="space-y-2">
           <span class="text-[11px] text-[#9E9B93] font-bold block">بحث باسم الصايغ:</span>
-          <input type="text" id="pub-mkt-search-jeweler" oninput="renderPublicMarketplace()" placeholder="ابحث باسم الصايغ / المعرض..." class="w-full bg-[#0B0B0D] border border-[rgba(201,168,76,0.22)] focus:border-[#D4AF37] rounded-xl px-3.5 py-2.5 text-xs text-[#F5F3EE] outline-none">
+          <input type="text" id="pub-mkt-search-jeweler" oninput="renderPublicMarketplace()" placeholder="ابحث باسم الصايغ / المعرض..." class="w-full bg-[#0B0B0D] border border-[rgba(201,168,76,0.2)] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs text-[#F5F3EE] outline-none">
         </div>
         <div class="space-y-2">
           <span class="text-[11px] text-[#9E9B93] font-bold block">نوع المعرض:</span>
           <div class="flex flex-wrap gap-1.5 text-[11px]">
-            <button type="button" id="pub-stype-all" onclick="setPublicMarketplaceStoreType('all')" class="bg-[#D4AF37] text-[#050507] font-bold px-3 py-1.5 rounded-xl cursor-pointer">كل المعارض</button>
-            <button type="button" id="pub-stype-goldsmith" onclick="setPublicMarketplaceStoreType('goldsmith')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">صاغة الذهب</button>
-            <button type="button" id="pub-stype-jewelry" onclick="setPublicMarketplaceStoreType('jewelry_showroom')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">معارض المجوهرات والألماس</button>
-            <button type="button" id="pub-stype-hybrid" onclick="setPublicMarketplaceStoreType('gold_and_jewelry')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.25)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">ذهب ومجوهرات</button>
+            <button type="button" id="pub-stype-all" onclick="setPublicMarketplaceStoreType('all')" class="bg-[#C9A84C] text-[#0B0B0D] font-bold px-3 py-1.5 rounded-xl cursor-pointer">كل المعارض</button>
+            <button type="button" id="pub-stype-goldsmith" onclick="setPublicMarketplaceStoreType('goldsmith')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">صاغة الذهب</button>
+            <button type="button" id="pub-stype-jewelry" onclick="setPublicMarketplaceStoreType('jewelry_showroom')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">معارض المجوهرات والألماس</button>
+            <button type="button" id="pub-stype-hybrid" onclick="setPublicMarketplaceStoreType('gold_and_jewelry')" class="bg-[#0B0B0D] text-[#F5F3EE] border border-[rgba(201,168,76,0.22)] font-semibold px-3 py-1.5 rounded-xl cursor-pointer">ذهب ومجوهرات</button>
           </div>
         </div>
         <div class="space-y-2">
           <span class="text-[11px] text-[#9E9B93] font-bold block">العيارات (شاملة العيارات النادرة):</span>
-          <div id="pub-karat-filter-bar" class="flex flex-wrap items-center gap-1.5 text-[11px] bg-[#0B0B0D] border border-[rgba(201,168,76,0.18)] rounded-2xl p-2.5"></div>
+          <div id="pub-karat-filter-bar" class="flex flex-wrap items-center gap-1.5 text-[11px] bg-[#0B0B0D] border border-[rgba(201,168,76,0.16)] rounded-2xl p-2.5"></div>
         </div>
         <div class="space-y-2">
-          <span class="text-[11px] text-[#9E9B93] font-bold block">تصفية حسب الصايغ:</span>
+          <span class="text-[11px] text-[#9E9B93] font-bold block">أسماء الصاغة:</span>
           <div id="pub-mkt-jewelers-bar" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
-        <button type="button" onclick="closePublicMarketplaceFilterSheet()" class="w-full gold-gradient font-bold py-3 rounded-2xl text-xs cursor-pointer shadow-lg">عرض النتائج</button>
+        <button type="button" onclick="closePublicMarketplaceFilterSheet()" class="w-full py-3 rounded-2xl text-xs font-black cursor-pointer" style="background:#C9A84C;color:#0B0B0D;">عرض النتائج</button>
       </div>
     </div>
   </div>
 </div>
-
 
 <div id="pwa-install-guide-modal" class="fixed inset-0 modal-overlay z-[360] flex items-center justify-center hidden p-4">
   <div class="luxury-modal-card p-5 rounded-3xl max-w-md w-full space-y-4 text-center">
