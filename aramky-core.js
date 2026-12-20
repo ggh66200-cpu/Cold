@@ -71,8 +71,8 @@
     openTime: '09:00 صباحاً',
     closeTime: '09:00 مساءً',
     bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
-    logo: 'icon.png',
-    cover: 'icon.png'
+    logo: '/icon.png',
+    cover: '/icon.png'
   });
 
   const MERCHANT_STORE_DEFAULTS = Object.freeze({
@@ -82,8 +82,8 @@
     openTime: '09:00 صباحاً',
     closeTime: '09:00 مساءً',
     bio: 'نظام إدارة صياغة الذهب والمعرض الرقمي الذكي',
-    logo: 'icon.png',
-    cover: 'icon.png'
+    logo: '/icon.png',
+    cover: '/icon.png'
   });
 
   const TABLES = {
