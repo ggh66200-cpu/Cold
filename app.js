@@ -6170,7 +6170,8 @@ function shouldUseFixedPhoneMode() {
     if (pref === '1') return true;
     if (pref === '0') return false;
   } catch (_) {}
-  return false; // Default to crisp native responsive mobile viewport (width=device-width)
+  const sw = Math.max(320, (window.screen && window.screen.width) || window.innerWidth || 390);
+  return sw <= 640;
 }
 
 (function initFixedScaleMode() {
@@ -9194,3 +9195,50 @@ function injectHeroPieceNavArrows() {
     }
   }, { passive: true });
 })();
+
+
+// ====== v146 Dynamic Per-View Viewport (Dashboard vs E-Commerce Storefronts) ======
+function setViewportForMobileMode(isStorefrontView) {
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (!vp) return;
+  if (isStorefrontView) {
+    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+    document.body.classList.add('aramky-native-storefront-vp');
+  } else {
+    document.body.classList.remove('aramky-native-storefront-vp');
+    const sw = Math.max(320, (window.screen && window.screen.width) || 390);
+    if (sw <= 640) {
+      const pref = (() => { try { return localStorage.getItem('aramky_fixed_scale_mode_v2'); } catch (_) { return null; } })();
+      const useFixed = pref !== '0';
+      if (useFixed) {
+        const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
+        vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
+      } else {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+      }
+    } else {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+    }
+  }
+}
+window.setViewportForMobileMode = setViewportForMobileMode;
+
+function syncViewportWithActiveModals() {
+  const pm = document.getElementById('public-marketplace-modal');
+  const sf = document.getElementById('storefront-modal');
+  const itm = document.getElementById('storefront-item-modal');
+  const lb = document.getElementById('aramky-lightbox');
+  const anyStorefrontOpen = [pm, sf, itm, lb].some((el) => el && !el.classList.contains('hidden'));
+  setViewportForMobileMode(anyStorefrontOpen);
+}
+window.syncViewportWithActiveModals = syncViewportWithActiveModals;
+
+// Auto-sync viewport whenever storefront/marketplace/item modals open or close
+document.addEventListener('DOMContentLoaded', () => {
+  syncViewportWithActiveModals();
+  const obs = new MutationObserver(() => syncViewportWithActiveModals());
+  ['public-marketplace-modal', 'storefront-modal', 'storefront-item-modal', 'aramky-lightbox'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) obs.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+  });
+});
