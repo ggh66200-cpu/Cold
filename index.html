@@ -2725,6 +2725,138 @@ html, body {
 }
 </style>
 
+
+<style id="aramky-marketplace-layout-v148-css">
+/* Tighten Marketplace shell spacing for maximum phone screen real estate */
+#public-marketplace-modal .pm-shell {
+  padding: 10px 10px 44px !important;
+  gap: 10px !important;
+}
+#public-marketplace-modal .pm-search-row {
+  gap: 7px !important;
+}
+#public-marketplace-modal #pub-mkt-search-item {
+  border-radius: 999px !important;
+  padding: 10px 14px !important;
+  padding-inline-start: 36px !important;
+  font-size: 13px !important;
+}
+#public-marketplace-modal #pub-mkt-filter-btn {
+  border-radius: 999px !important;
+  padding: 10px 14px !important;
+}
+
+/* Compact Marketplace-style Category Pills */
+#public-marketplace-modal #pub-cat-tabs-strip,
+#storefront-modal .sf-cat-strip {
+  gap: 7px !important;
+  border-bottom: none !important;
+  padding: 2px 0 4px !important;
+}
+#public-marketplace-modal .pub-cat-tab,
+#storefront-modal .sf-cat-tab {
+  background: #141418 !important;
+  border: 1px solid rgba(201, 168, 76, 0.2) !important;
+  border-radius: 999px !important;
+  padding: 6px 13px !important;
+  font-size: 12px !important;
+  color: #C8C4BA !important;
+}
+#public-marketplace-modal .pub-cat-tab.active,
+#storefront-modal .sf-cat-tab.active {
+  background: #C9A84C !important;
+  border-color: #C9A84C !important;
+  color: #0B0B0D !important;
+  font-weight: 800 !important;
+}
+
+/* Crisp Marketplace Grid Header */
+#pub-mkt-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 0;
+}
+#pub-mkt-status-title {
+  color: #F5F3EE;
+  font-size: 14px;
+  font-weight: 800;
+}
+#pub-mkt-status {
+  color: #C9A84C !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Tight, scannable 2-column Marketplace Card Rhythm:
+   Borderless-feel full-bleed photo -> Price (Gold) -> Name & Weight -> Verified Store */
+#public-marketplace-modal #pub-mkt-items-grid,
+#storefront-modal #sf-items-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+  padding: 0 !important;
+}
+@media (min-width: 1024px) {
+  #public-marketplace-modal #pub-mkt-items-grid,
+  #storefront-modal #sf-items-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+}
+#public-marketplace-modal .pm-item-card,
+#storefront-modal .aramky-lux-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 12px !important;
+  overflow: visible !important;
+}
+#public-marketplace-modal .pm-item-media,
+#storefront-modal .aramky-lux-card-media {
+  aspect-ratio: 1 / 1.08 !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(201, 168, 76, 0.16) !important;
+  background: #141418 !important;
+  overflow: hidden !important;
+}
+#public-marketplace-modal .pm-item-body,
+#storefront-modal .aramky-lux-card-body {
+  padding: 6px 3px 4px !important;
+  gap: 2px !important;
+}
+.mkt-price-first {
+  color: #C9A84C !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+.mkt-title-line {
+  color: #F5F3EE !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.mkt-store-line {
+  color: #9E9B93 !important;
+  font-size: 11px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkt-store-line i {
+  color: #C9A84C;
+  font-size: 10px;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -5620,7 +5752,7 @@ html, body {
 <script src="/aramky-i18n.js?v=136"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=147"></script>
+<script src="/app.js?v=148"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -5679,7 +5811,10 @@ html, body {
       </div>
     </div>
 
-    <div id="pub-mkt-status" class="text-[11px] text-[#9E9B93] font-semibold"></div>
+    <div id="pub-mkt-status-row">
+      <span id="pub-mkt-status-title">أحدث القطع المضافة</span>
+      <span id="pub-mkt-status" class="num-ltr"></span>
+    </div>
 
     <!-- Strict 2-Column Mobile Product Grid (4:5 object-cover) -->
     <div id="pub-mkt-items-grid"></div>
