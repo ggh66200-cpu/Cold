@@ -692,7 +692,7 @@ async function loginTenant() {
       }
       if (typeof CORE.pullSubscribersFromSupabase === 'function') {
         _cloudSubs = await CORE.pullSubscribersFromSupabase();
-        if (Array.isArray(_cloudSubs)) _cloudOk = true;
+        if (Array.isArray(_cloudSubs) && _cloudSubs.length > 0) _cloudOk = true;
       }
       if (typeof CORE.pullTenantFromSupabase === 'function') {
         _pulledTenant = await CORE.pullTenantFromSupabase(code);
@@ -744,6 +744,8 @@ async function loginTenant() {
   if (!subRecord && (!localRaw || !(localRaw.pass || localRaw.password || localRaw.meta?.pass))) {
     if (!navigator.onLine) {
       showToast('لا يوجد اتصال بالإنترنت لسحب بيانات الحساب من السحابة', 'error');
+    } else if (typeof CORE.isSupabaseReady === 'function' && !CORE.isSupabaseReady()) {
+      showToast('إعدادات السحابة غير محمّلة على هذا الجهاز — حدّث الصفحة وأعد المحاولة', 'error');
     } else if (!_cloudOk) {
       showToast('تعذر الاتصال بخادم الحسابات (Supabase) — تحقق من الإنترنت وأعد المحاولة', 'error');
     } else {
