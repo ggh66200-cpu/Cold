@@ -2371,9 +2371,10 @@ function fillSuggestedManualBarcode() {
 
 function assignNextSequentialBarcode() {
   const inp = document.getElementById('studio-barcode-id');
+  const _pfx = typeof getKaratBarcodePrefix === 'function' ? getKaratBarcodePrefix() : 'QRK';
   const nextCode = typeof CORE.getNextSequentialBarcode === 'function'
-    ? CORE.getNextSequentialBarcode('QRK', currentTenant)
-    : getNextSequentialDocCode('QRK');
+    ? CORE.getNextSequentialBarcode(_pfx, currentTenant)
+    : getNextSequentialDocCode(_pfx);
   if (inp) inp.value = nextCode;
   if (typeof STUDIO.syncSharedValues === 'function') {
     STUDIO.syncSharedValues({ barcode: nextCode }, 'sequential_barcode');
@@ -2631,15 +2632,34 @@ async function addNewInventoryItem() {
   }
 
   let unitBarcodes = [];
-  if (qty > 1) {
-    if (typeof CORE.allocateSequentialBarcodes === 'function') {
-      unitBarcodes = CORE.allocateSequentialBarcodes(qty, getKaratBarcodePrefix(), currentTenant);
+  const _pfx = getKaratBarcodePrefix();
+  if (manualBarcode && qty > 1) {
+    const _m = manualBarcode.match(/^(.*?)(\d+)$/);
+    if (_m) {
+      const _head = _m[1];
+      const _start = parseInt(_m[2], 10);
+      const _pad = Math.max(3, _m[2].length);
+      for (let i = 0; i < qty; i++) unitBarcodes.push(`${_head}${String(_start + i).padStart(_pad, '0')}`);
     } else {
-      const baseNum = Date.now() % 100000;
-      for (let i = 0; i < qty; i++) unitBarcodes.push(`QRK-${String(baseNum + i).padStart(3, '0')}`);
+      for (let i = 0; i < qty; i++) unitBarcodes.push(`${manualBarcode}-${String(i + 1).padStart(2, '0')}`);
+    }
+  } else if (qty > 1) {
+    if (typeof CORE.allocateSequentialBarcodes === 'function') {
+      unitBarcodes = CORE.allocateSequentialBarcodes(qty, _pfx, currentTenant);
+    } else {
+      const _inv = Array.isArray(tenantDb?.inventory) ? tenantDb.inventory : [];
+      const _rx = new RegExp(`^${_pfx}[-_]?(\\d+)`, 'i');
+      let _maxN = 0;
+      _inv.forEach((it) => {
+        [it?.barcode_id, it?.code].forEach((c) => {
+          const m = String(c || '').trim().match(_rx);
+          if (m && parseInt(m[1], 10) > _maxN) _maxN = parseInt(m[1], 10);
+        });
+      });
+      for (let i = 1; i <= qty; i++) unitBarcodes.push(`${_pfx}-${String(_maxN + i).padStart(3, '0')}`);
     }
   } else {
-    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode(getKaratBarcodePrefix(), currentTenant) : getNextSequentialDocCode(getKaratBarcodePrefix()));
+    const singleCode = manualBarcode || studioAssets.barcode_id || (typeof CORE.getNextSequentialBarcode === 'function' ? CORE.getNextSequentialBarcode(_pfx, currentTenant) : getNextSequentialDocCode(_pfx));
     unitBarcodes = [singleCode];
   }
 
@@ -3550,7 +3570,7 @@ function openStorefrontItemDetails(idx) {
   if (specs) {
     const showMaking = tenantDb?.storeSettings?.showMakingPublic !== false;
     const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    const weightPillsHtml = (!isNonGoldModal && weightsList.length >= 1)
+    const weightPillsHtml = (weightsList.length >= 1 && (!isNonGoldModal || item.category === 'gold_diamond' || item.category === 'silver'))
       ? `<div class="pt-2 border-t border-[rgba(201,168,76,0.14)] space-y-1.5">
           <span class="text-[11px] text-[#D4AF37] font-bold block">الأوزان المتوفرة (${weightsList.length} وزن • ${qtyRem} قطعة):</span>
           <div class="flex flex-wrap gap-1.5">
@@ -3595,13 +3615,20 @@ function openStorefrontItemDetails(idx) {
     `;
   }
 
+  // Force both spec/delivery accordions OPEN so details are immediately visible
+  document.querySelectorAll('#storefront-item-modal details').forEach((d) => { d.open = true; });
+
   // Accordion 1: Specs & Warranty (auto-hide any empty field!)
   const accSpecs = document.getElementById('sf-modal-acc-specs');
   if (accSpecs) {
+    const activeUnitObj = units.find((u) => Math.abs(Number(u.weight || 0) - Number(activeW || 0)) < 0.015) || units[0] || null;
+    const shownBarcode = (activeUnitObj && activeUnitObj.barcode) ? activeUnitObj.barcode : (item.barcode_id || item.code || item.id || '');
+    const catLabel = item.category === 'gold_diamond' ? '💎 ذهب + ألماس' : (isNonGoldModal ? itemMetaModal.badgeText : '🥇 ذهب صافي');
     const rows = [
-      ['كود القطعة', item.barcode_id || item.id],
-      ['نوع القطعة', isNonGoldModal ? itemMetaModal.badgeText : 'ذهب صافي'],
-      ['العيار والختم', isNonGoldModal ? (item.silverPurity ? `فضة ${item.silverPurity}` : (item.karat && item.category === 'gold_diamond' ? `${item.karat}K` : itemMetaModal.badgeText)) : `${item.karat || '21'}K`],
+      ['الباركود', shownBarcode],
+      ['نوع القطعة', catLabel],
+      ['العيار والختم', item.silverPurity ? `فضة ${item.silverPurity}` : ((item.karat && item.karat !== '--') ? `${item.karat}K` : itemMetaModal.badgeText)],
+      ['الكمية المتوفرة', qtyRem > 0 ? `${qtyRem} قطعة` : 'نفذت الكمية'],
       ['الوزن الكلي', Number(activeW || item.weight) > 0 ? `${Number(activeW || item.weight).toFixed(2)} غ` : ''],
       ['ترك زاركون', Number(item.zirconDeductGrams || item.zirconGrams || 0) > 0 ? `${Number(item.zirconDeductGrams || item.zirconGrams).toFixed(2)} غ` : ''],
       ['الوزن الصافي (بعد الطرح)', (!isNonGoldModal && Number(item.zirconDeductGrams || 0) > 0 && activeW > 0) ? `${(basePricing.effectiveGoldWeight ?? activeW).toFixed(2)} غ` : ''],
@@ -3613,9 +3640,12 @@ function openStorefrontItemDetails(idx) {
       ['الشهادة', item.diamondCert || item.certificate || item.certNumber || item.certType || ''],
       ['الماركة', item.watchBrand || item.brand || ''],
       ['الموديل', item.watchModel || item.model || ''],
+      ['الرقم التسلسلي', item.watchSerial || ''],
       ['الحركة', item.watchMovement || item.movement || ''],
-      ['نوع الحجر / الخامة', item.stoneType || item.rosaryMaterial || item.gemType || ''],
-      ['عدد الخرز', item.beadCount || item.rosaryCount || ''],
+      ['حالة الساعة', item.watchCondition || ''],
+      ['نوع الحجر / الخامة', item.rosaryStone || item.stoneType || item.rosaryMaterial || item.gemType || ''],
+      ['عدد الخرز', item.rosaryBeads || item.beadCount || item.rosaryCount || ''],
+      ['الكركوشة / الطربوش', item.rosaryCap || ''],
       ['المقاس / الحجم', item.rosarySize || item.watchSize || item.size || ''],
       ['المنشأ / الدمغة', item.origin || item.silverOrigin || ''],
       ['الحالة', item.condition === 'used' ? 'مستخدم (مفحوص)' : 'جديد'],
@@ -9278,24 +9308,17 @@ function injectHeroPieceNavArrows() {
 function setViewportForMobileMode(isStorefrontView) {
   const vp = document.querySelector('meta[name="viewport"]');
   if (!vp) return;
-  if (isStorefrontView) {
-    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
-    document.body.classList.add('aramky-native-storefront-vp');
-  } else {
+  const sw = Math.max(320, (window.screen && window.screen.width) || 390);
+  const pref = (() => { try { return localStorage.getItem('aramky_fixed_scale_mode_v2'); } catch (_) { return null; } })();
+  const useFixedPhone = (pref === '1') || (pref === null && sw <= 640);
+  if (useFixedPhone) {
+    const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
+    vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
     document.body.classList.remove('aramky-native-storefront-vp');
-    const sw = Math.max(320, (window.screen && window.screen.width) || 390);
-    if (sw <= 640) {
-      const pref = (() => { try { return localStorage.getItem('aramky_fixed_scale_mode_v2'); } catch (_) { return null; } })();
-      const useFixed = pref !== '0';
-      if (useFixed) {
-        const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-        vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
-      } else {
-        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
-      }
-    } else {
-      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
-    }
+  } else {
+    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+    if (isStorefrontView) document.body.classList.add('aramky-native-storefront-vp');
+    else document.body.classList.remove('aramky-native-storefront-vp');
   }
 }
 window.setViewportForMobileMode = setViewportForMobileMode;
