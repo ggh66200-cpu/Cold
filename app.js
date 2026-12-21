@@ -3445,9 +3445,20 @@ function selectStorefrontItemWeight(idx, weightVal, baseW) {
   const diffIqd = Math.round(p.totalIqd - baseP.totalIqd);
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd || 150000);
   const diffUsd = ((diffIqd / usdRate) * 100).toFixed(2);
-  if (document.getElementById('sf-spec-weight')) document.getElementById('sf-spec-weight').textContent = `${Number(weightVal).toFixed(2)} غ`;
+  if (document.getElementById('sf-spec-weight')) document.getElementById('sf-spec-weight').textContent = `${(p.effectiveGoldWeight ?? Number(weightVal)).toFixed(2)} غ`;
   if (document.getElementById('sf-spec-iqd')) document.getElementById('sf-spec-iqd').textContent = formatIQD(m.totalIqd);
-  if (document.getElementById('sf-spec-usd')) document.getElementById('sf-spec-usd').textContent = `$${m.totalUsd.toLocaleString('en-US')}`;
+  if (document.getElementById('sf-spec-usd')) document.getElementById('sf-spec-usd').textContent = `≈ $${m.totalUsd.toLocaleString('en-US')}`;
+  const _units = typeof getAvailableItemUnits === 'function' ? getAvailableItemUnits(item) : [];
+  const _matchUnit = _units.find((u) => Math.abs(Number(u.weight || 0) - Number(weightVal || 0)) < 0.015);
+  const _bcEl = document.getElementById('sf-spec-barcode');
+  if (_bcEl) _bcEl.textContent = (_matchUnit && _matchUnit.barcode) ? _matchUnit.barcode : (item.barcode_id || item.code || item.id || '--');
+  const _gwEl = document.getElementById('sf-spec-gross-weight');
+  if (_gwEl) _gwEl.textContent = `${Number(weightVal).toFixed(2)} غ`;
+  document.querySelectorAll('#sf-modal-specs button[data-sf-w]').forEach((b) => {
+    const _isAct = Math.abs(Number(b.getAttribute('data-sf-w') || 0) - Number(weightVal || 0)) < 0.015;
+    b.style.borderColor = _isAct ? '#D4AF37' : 'rgba(201,168,76,0.24)';
+    b.style.backgroundColor = _isAct ? '#1C180E' : '#0B0B0D';
+  });
   const diffEl = document.getElementById('sf-spec-diff');
   if (diffEl) {
     diffEl.textContent = diffIqd > 0
@@ -3611,7 +3622,7 @@ function openStorefrontItemDetails(idx) {
                 ? getAvailableItemUnits(item).filter((u) => Math.abs(Number(u.weight || item.weight || 0) - wVal) < 0.015).length
                 : (Number(item.qty) || 0));
               const soldOut = availCnt <= 0;
-              return `<button type="button" ${soldOut ? 'disabled' : `onclick="selectStorefrontItemWeight(${idx}, ${wVal}, ${activeW})"`} class="bg-[#0B0B0D] border ${soldOut ? 'opacity-45 line-through border-slate-700 text-[#9E9B93] cursor-not-allowed' : (wVal === activeW ? 'border-[#D4AF37] bg-[#1C180E] text-[#D4AF37] cursor-pointer' : 'border-[rgba(201,168,76,0.24)] text-[#F5F3EE] cursor-pointer')} px-3 py-2 rounded-xl text-[11px] font-bold num-ltr flex flex-col items-start gap-0.5 text-right"><span>${wVal.toFixed(2)} غ <small style="opacity:0.82;">${soldOut ? '(نفذت)' : `• متوفر ${availCnt}`}</small></span><span style="color:${soldOut ? '#9E9B93' : '#C9A84C'};font-size:10px;">${wm.totalIqd.toLocaleString('en-US')} IQD • $${wm.totalUsd}</span></button>`;
+              return `<button type="button" ${soldOut ? 'disabled' : `data-sf-w="${wVal}" onclick="selectStorefrontItemWeight(${idx}, ${wVal}, ${activeW})"`} class="bg-[#0B0B0D] border ${soldOut ? 'opacity-45 line-through border-slate-700 text-[#9E9B93] cursor-not-allowed' : (wVal === activeW ? 'border-[#D4AF37] bg-[#1C180E] text-[#D4AF37] cursor-pointer' : 'border-[rgba(201,168,76,0.24)] text-[#F5F3EE] cursor-pointer')} px-3 py-2 rounded-xl text-[11px] font-bold num-ltr flex flex-col items-start gap-0.5 text-right"><span>${wVal.toFixed(2)} غ <small style="opacity:0.82;">${soldOut ? '(نفذت)' : `• متوفر ${availCnt}`}</small></span><span style="color:${soldOut ? '#9E9B93' : '#C9A84C'};font-size:10px;">${wm.totalIqd.toLocaleString('en-US')} IQD • $${wm.totalUsd}</span></button>`;
             }).join('')}
           </div>
         </div>`
@@ -3685,7 +3696,7 @@ function openStorefrontItemDetails(idx) {
     accSpecs.innerHTML = rows.map(([k, v]) => `
       <div class="flex items-start justify-between gap-3 py-1 border-b border-[rgba(201,168,76,0.08)] last:border-b-0">
         <span class="text-[#9E9B93] shrink-0">${escapeHtml(k)}</span>
-        <strong class="text-[#F5F3EE] text-end num-ltr">${escapeHtml(v)}</strong>
+        <strong ${k === 'الباركود' ? 'id="sf-spec-barcode"' : (k === 'الوزن الكلي' ? 'id="sf-spec-gross-weight"' : '')} class="text-[#F5F3EE] text-end num-ltr">${escapeHtml(v)}</strong>
       </div>
     `).join('');
   }
@@ -7569,6 +7580,7 @@ function setPosCategoryMode(mode) {
   if (inp) inp.value = m;
   const map = {
     gold: ['btn-pos-cat-gold', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    gold_diamond: ['btn-pos-cat-gold-diamond', 'bg-amber-400 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     jewelry: ['btn-pos-cat-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     silver: ['btn-pos-cat-silver', 'bg-slate-200 text-slate-950 font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-slate-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     rosary_gem: ['btn-pos-cat-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
@@ -8481,6 +8493,20 @@ function saveIsolatedImportCalculation() {
   showToast('تم حفظ حساب كلفة الاستيراد والكمرك محلياً (معزول تماماً عن المخزن والمعرض)', 'success');
 }
 window.saveIsolatedImportCalculation = saveIsolatedImportCalculation;
+
+function openIsolatedImportCalcView() {
+  if (typeof switchTab === 'function') switchTab('inventory');
+  setTimeout(() => {
+    const card = document.getElementById('import-landed-cost-card');
+    if (card) {
+      card.classList.remove('hidden');
+      if (typeof initImportCalcIfEmpty === 'function') initImportCalcIfEmpty();
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 120);
+}
+window.openIsolatedImportCalcView = openIsolatedImportCalcView;
+
 
 
 
