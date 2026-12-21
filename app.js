@@ -9308,17 +9308,24 @@ function injectHeroPieceNavArrows() {
 function setViewportForMobileMode(isStorefrontView) {
   const vp = document.querySelector('meta[name="viewport"]');
   if (!vp) return;
-  const sw = Math.max(320, (window.screen && window.screen.width) || 390);
-  const pref = (() => { try { return localStorage.getItem('aramky_fixed_scale_mode_v2'); } catch (_) { return null; } })();
-  const useFixedPhone = (pref === '1') || (pref === null && sw <= 640);
-  if (useFixedPhone) {
-    const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-    vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
-    document.body.classList.remove('aramky-native-storefront-vp');
-  } else {
+  if (isStorefrontView) {
     vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
-    if (isStorefrontView) document.body.classList.add('aramky-native-storefront-vp');
-    else document.body.classList.remove('aramky-native-storefront-vp');
+    document.body.classList.add('aramky-native-storefront-vp');
+  } else {
+    document.body.classList.remove('aramky-native-storefront-vp');
+    const sw = Math.max(320, (window.screen && window.screen.width) || 390);
+    if (sw <= 640) {
+      const pref = (() => { try { return localStorage.getItem('aramky_fixed_scale_mode_v2'); } catch (_) { return null; } })();
+      const useFixed = pref !== '0';
+      if (useFixed) {
+        const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
+        vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
+      } else {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+      }
+    } else {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
+    }
   }
 }
 window.setViewportForMobileMode = setViewportForMobileMode;
