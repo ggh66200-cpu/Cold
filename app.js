@@ -7615,14 +7615,15 @@ function setScrapCategoryMode(mode) {
   const gFields = document.getElementById('scrap-gold-only-fields');
   const kBtn = document.getElementById('scrap-karat-btn');
   const isNonGold = m !== 'gold';
+  const hideGoldFields = (m === 'rosary_gem' || m === 'luxury_watch');
   if (jFields) jFields.classList.toggle('hidden', !isNonGold);
-  if (gFields) gFields.classList.toggle('hidden', isNonGold);
-  if (kBtn) kBtn.classList.toggle('hidden', isNonGold);
+  if (gFields) gFields.classList.toggle('hidden', hideGoldFields);
+  if (kBtn) kBtn.classList.toggle('hidden', hideGoldFields);
   const specInp = document.getElementById('scrap-diamond-specs');
   if (specInp) {
     specInp.placeholder = m === 'rosary_gem'
       ? 'مواصفات السبحة / الحجر (النوع، عدد الخرزات، المقاس)...'
-      : (m === 'luxury_watch' ? 'مواصفات الساعة (الماركة، الموديل، الرقم التسلسلي، العلبة)...' : 'مواصفات الألماس (قيراط، نقاوة، شهادة)...');
+      : (m === 'luxury_watch' ? 'مواصفات الساعة (الماركة، الموديل، الرقم التسلسلي، العلبة)...' : 'مواصفات الذهب والألماس (قيراط، نقاوة، شهادة)...');
   }
 }
 window.setScrapCategoryMode = setScrapCategoryMode;
@@ -8399,7 +8400,7 @@ function pushImportItemsToInventory() {
     const pfx = getOrganizedImportCategoryPrefix(row.category);
     const cleanCustomCode = String(srcRow.barcode || '').trim().toUpperCase();
     const seqCode = cleanCustomCode || (typeof CORE?.getNextSequentialBarcode === 'function'
-      ? CORE.getNextSequentialBarcode(tenantDb, pfx)
+      ? CORE.getNextSequentialBarcode(pfx, currentTenant)
       : `${pfx}-${Date.now().toString().slice(-5)}`);
     const imgs = srcRow.image ? [srcRow.image] : [];
     const cat = row.category || 'luxury_jewelry';
@@ -8441,10 +8442,8 @@ function pushImportItemsToInventory() {
       watchSerial: cat === 'luxury_watch' ? String(srcRow.watchSerial || '').trim() : '',
       watchCondition: cat === 'luxury_watch' ? String(srcRow.watchCondition || '').trim() : '',
       watchMovement: cat === 'luxury_watch' ? String(srcRow.watchMovement || '').trim() : '',
-      notes: row.specs
-        ? `استيراد (${row.specs}) | الأساس: $${baseUsdPrice} | الكلفة الواصلة: ${landedIqd.toLocaleString('en-US')} د.ع`
-        : `استيراد | الأساس: $${baseUsdPrice} | الكلفة الواصلة: ${landedIqd.toLocaleString('en-US')} د.ع`,
-      publish: true,
+      notes: row.specs ? String(row.specs).trim() : '',
+      publish: false,
       images: imgs
     };
     tenantDb.inventory.unshift(itemObj);
@@ -8462,6 +8461,27 @@ function pushImportItemsToInventory() {
 window.setImportRowCategory = setImportRowCategory;
 window.setImportRowCondition = setImportRowCondition;
 window.pushImportItemsToInventory = pushImportItemsToInventory;
+
+function saveIsolatedImportCalculation() {
+  const res = typeof recalcImportLandedCosts === 'function' ? recalcImportLandedCosts() : null;
+  if (!res || !res.items || !res.items.length) {
+    showToast('أدخل قطعة واحدة على الأقل في حاسبة الاستيراد', 'warning');
+    return;
+  }
+  const key = 'aramky_isolated_import_calc_' + (currentTenant || 'global');
+  try {
+    const payload = {
+      savedAt: new Date().toISOString(),
+      currency: document.getElementById('imp-currency')?.value === 'iqd' ? 'iqd' : 'usd',
+      rows: __importCalcRows,
+      summary: res
+    };
+    localStorage.setItem(key, JSON.stringify(payload));
+  } catch (_) {}
+  showToast('تم حفظ حساب كلفة الاستيراد والكمرك محلياً (معزول تماماً عن المخزن والمعرض)', 'success');
+}
+window.saveIsolatedImportCalculation = saveIsolatedImportCalculation;
+
 
 
 // =========================================================
