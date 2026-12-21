@@ -7745,7 +7745,7 @@ function openLuxuryPlanPicker() {
   }
   const modal = document.getElementById('luxury-plan-picker-modal');
   const list = document.getElementById('luxury-plan-picker-list');
-  const current = document.getElementById('unified-plan-select')?.value || (typeof getEffectivePlanMode === 'function' ? getEffectivePlanMode() : 'mark');
+  const current = String(tenantDb?.meta?.activeMode || tenantDb?.active_plan || tenantDb?.meta?.plan || document.getElementById('unified-plan-select')?.value || 'mark').trim().toLowerCase();
   if (list) {
     const allowedPlans = getAllowedPlansForCurrentTenant();
     const visiblePlans = LUXURY_PLAN_OPTIONS.filter((p) => allowedPlans.includes(p.id));
@@ -7765,7 +7765,10 @@ function openLuxuryPlanPicker() {
       `;
     }).join('');
   }
-  if (modal) modal.classList.remove('hidden');
+  if (modal) {
+    modal.style.zIndex = '10150';
+    modal.classList.remove('hidden');
+  }
 }
 function closeLuxuryPlanPicker() {
   document.getElementById('luxury-plan-picker-modal')?.classList.add('hidden');
