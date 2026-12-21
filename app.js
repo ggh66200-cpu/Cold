@@ -959,6 +959,7 @@ function switchWorkspacePlanMode(mode) {
     return;
   }
   tenantDb.meta.activeMode = targetMode;
+  tenantDb.meta._userPickedMode = true;
   syncStudioGlobalRefs();
   if (typeof STUDIO.setPlanMode === 'function') {
     STUDIO.setPlanMode(effPlan);
@@ -5423,10 +5424,18 @@ function parsePublicStorefrontRoute() {
 
 function renderAll() {
   if (typeof renderSilverInventorySummary === 'function') renderSilverInventorySummary();
-  const basePlan = String(tenantDb?.meta?.plan || 'mark').toLowerCase();
-  const rawMode = (!tenantDb?.meta?.canSwitch && (basePlan === 'aidel' || basePlan === 'trader'))
+  const basePlan = String(tenantDb?.active_plan || tenantDb?.activePlan || tenantDb?.meta?.plan || 'mark').trim().toLowerCase();
+  if (tenantDb && tenantDb.meta) {
+    tenantDb.meta.plan = basePlan;
+    if (!tenantDb.meta.canSwitch) {
+      tenantDb.meta.activeMode = basePlan;
+    } else if (!tenantDb.meta.activeMode || (tenantDb.meta.activeMode === 'mark' && basePlan !== 'mark' && !tenantDb.meta._userPickedMode)) {
+      tenantDb.meta.activeMode = basePlan;
+    }
+  }
+  const rawMode = (!tenantDb?.meta?.canSwitch)
     ? basePlan
-    : (tenantDb?.meta?.activeMode || basePlan || 'mark');
+    : String(tenantDb?.meta?.activeMode || basePlan || 'mark').trim().toLowerCase();
   const mode = getEffectivePlanMode();
   const isStudio = mode === 'studio';
   const isAidel = rawMode === 'aidel';
@@ -5464,11 +5473,14 @@ function renderAll() {
     pro: 'ARAMKY PRO',
     studio: 'وضع Studio 3D'
   };
-  if (document.getElementById('active-plan-mode-label')) {
-    document.getElementById('active-plan-mode-label').textContent = planLabelsMap[rawMode] || 'باقة Mark';
-  if (document.getElementById('header-active-plan-badge')) { document.getElementById('header-active-plan-badge').textContent = planLabelsMap[rawMode] || 'باقة Mark'; }
+  const _resolvedPlanLabel = planLabelsMap[rawMode] || planLabelsMap[basePlan] || 'باقة Mark';
+  const _activeLblEl = document.getElementById('active-plan-mode-label');
+  if (_activeLblEl) _activeLblEl.textContent = _resolvedPlanLabel;
+  const _hdrBadgeEl = document.getElementById('header-active-plan-badge');
+  if (_hdrBadgeEl) _hdrBadgeEl.textContent = _resolvedPlanLabel;
+  const _sfModeBadgeEl = document.getElementById('sf-view-mode-badge');
+  if (_sfModeBadgeEl) _sfModeBadgeEl.textContent = rawMode.toUpperCase();
   if (typeof syncPrimaryJewelerTabs === 'function') syncPrimaryJewelerTabs(activeMainTab, rawMode);
-  }
   const uSel = document.getElementById('unified-plan-select');
   if (uSel) {
     const canSw = Boolean(tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
