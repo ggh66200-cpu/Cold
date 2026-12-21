@@ -3550,9 +3550,9 @@ function openStorefrontItemDetails(idx) {
   if (specs) {
     const showMaking = tenantDb?.storeSettings?.showMakingPublic !== false;
     const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    const weightPillsHtml = (!isNonGoldModal && weightsList.length > 1)
+    const weightPillsHtml = (!isNonGoldModal && weightsList.length >= 1)
       ? `<div class="pt-2 border-t border-[rgba(201,168,76,0.14)] space-y-1.5">
-          <span class="text-[10px] text-[#9E9B93] font-semibold block">اختر الوزن:</span>
+          <span class="text-[11px] text-[#D4AF37] font-bold block">الأوزان المتوفرة (${weightsList.length} وزن • ${qtyRem} قطعة):</span>
           <div class="flex flex-wrap gap-1.5">
             ${weightsList.map((wVal) => {
               const wp = computePiecePricing({ ...item, weight: wVal, qty: 1 });
@@ -3602,13 +3602,15 @@ function openStorefrontItemDetails(idx) {
       ['كود القطعة', item.barcode_id || item.id],
       ['نوع القطعة', isNonGoldModal ? itemMetaModal.badgeText : 'ذهب صافي'],
       ['العيار والختم', isNonGoldModal ? (item.silverPurity ? `فضة ${item.silverPurity}` : (item.karat && item.category === 'gold_diamond' ? `${item.karat}K` : itemMetaModal.badgeText)) : `${item.karat || '21'}K`],
-      ['الوزن الصافي', (!isNonGoldModal && activeW > 0) ? `${(basePricing.effectiveGoldWeight ?? activeW).toFixed(2)} غ` : (Number(item.weight) > 0 ? `${Number(item.weight).toFixed(2)} غ` : '')],
-      ['ترك زاركون', Number(item.zirconDeductGrams) > 0 ? `${Number(item.zirconDeductGrams).toFixed(2)} غ` : ''],
-      ['القيراط (ألماس)', item.carat || item.diamondCarat ? `${item.carat || item.diamondCarat} ct` : ''],
-      ['النقاوة (Clarity)', item.clarity || item.diamondClarity || ''],
+      ['الوزن الكلي', Number(activeW || item.weight) > 0 ? `${Number(activeW || item.weight).toFixed(2)} غ` : ''],
+      ['ترك زاركون', Number(item.zirconDeductGrams || item.zirconGrams || 0) > 0 ? `${Number(item.zirconDeductGrams || item.zirconGrams).toFixed(2)} غ` : ''],
+      ['الوزن الصافي (بعد الطرح)', (!isNonGoldModal && Number(item.zirconDeductGrams || 0) > 0 && activeW > 0) ? `${(basePricing.effectiveGoldWeight ?? activeW).toFixed(2)} غ` : ''],
+      ['القيراط (ألماس)', (item.diamondCarat || item.carat) ? `${item.diamondCarat || item.carat} ct` : ''],
+      ['النقاوة (Clarity)', item.diamondClarity || item.clarity || ''],
+      ['قيمة الألماس', Number(item.diamondValueIqd || 0) > 0 ? `${Math.round(Number(item.diamondValueIqd)).toLocaleString('en-US')} IQD` : ''],
       ['اللون (Color)', item.diamondColor || item.colorGrade || ''],
       ['القطع (Cut)', item.diamondCut || item.cut || ''],
-      ['الشهادة', item.certificate || item.certNumber || item.certType || ''],
+      ['الشهادة', item.diamondCert || item.certificate || item.certNumber || item.certType || ''],
       ['الماركة', item.watchBrand || item.brand || ''],
       ['الموديل', item.watchModel || item.model || ''],
       ['الحركة', item.watchMovement || item.movement || ''],
@@ -7848,9 +7850,8 @@ function setPublicMarketplaceCategory(cat) {
   Object.entries(map).forEach(([k, id]) => {
     const el = document.getElementById(id);
     if (el) {
-      el.className = window.__pubSelectedCategory === k
-        ? 'pub-cat-tab shrink-0 pb-2.5 border-b-2 border-[#D4AF37] text-[#F5F3EE] font-bold cursor-pointer bg-transparent'
-        : 'pub-cat-tab shrink-0 pb-2.5 border-b-2 border-transparent text-[#9E9B93] font-semibold cursor-pointer bg-transparent';
+      el.classList.add('pub-cat-tab');
+      el.classList.toggle('active', window.__pubSelectedCategory === k);
     }
   });
   renderPublicMarketplaceKaratBar();
@@ -9595,4 +9596,32 @@ window.syncPublicMarketplaceThemeIcon = syncPublicMarketplaceThemeIcon;
       d.classList.remove('open');
     }
   });
+})();
+
+// ====== v161: Free Pointer+Touch Horizontal Swipe Between Pieces & Images ======
+(function bindFreeItemSwipeV161() {
+  var sx = 0, sy = 0, active = false;
+  function onStart(x, y, target) {
+    if (!target || !target.closest || !target.closest('#sf-modal-gallery')) return;
+    sx = x; sy = y; active = true;
+  }
+  function onEnd(x, y) {
+    if (!active) return;
+    active = false;
+    var dx = x - sx;
+    var dy = y - sy;
+    if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+    var step = dx > 0 ? -1 : 1;
+    var inv = (typeof tenantDb !== 'undefined' && Array.isArray(tenantDb && tenantDb.inventory)) ? tenantDb.inventory : [];
+    var pubIdx = inv.map(function(it, i){ return (it && it.publish !== false && (Number(it.qty) || 0) > 0) ? i : -1; }).filter(function(i){ return i >= 0; });
+    if (pubIdx.length > 1 && typeof window.__sfActiveItemIdx === 'number') {
+      var curPos = pubIdx.indexOf(window.__sfActiveItemIdx);
+      if (curPos >= 0) {
+        var nextIdx = pubIdx[(curPos + step + pubIdx.length) % pubIdx.length];
+        if (typeof openStorefrontItemDetails === 'function') openStorefrontItemDetails(nextIdx);
+      }
+    }
+  }
+  document.addEventListener('pointerdown', function(e){ if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY, e.target); }, { passive: true });
+  document.addEventListener('pointerup', function(e){ if (e.pointerType === 'mouse') onEnd(e.clientX, e.clientY); }, { passive: true });
 })();
