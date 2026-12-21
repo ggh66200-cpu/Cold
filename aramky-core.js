@@ -247,7 +247,7 @@
 
   function _scanMaxBarcodeSeq(cleanPrefix, cleanTenant, currentNum) {
     let maxNum = Number(currentNum || 0);
-    const rx = new RegExp(`^${cleanPrefix}[-_]?(\\d+)$`);
+    const rx = new RegExp(`^${cleanPrefix}[-_]?(\\d+)(?:[-_]\\d+)?$`);
     const checkCode = (raw) => {
       const codeStr = String(raw || '').trim().toUpperCase();
       const m = codeStr.match(rx);
@@ -277,6 +277,11 @@
           const parsedApp = JSON.parse(rawApp);
           if (parsedApp && parsedApp.inventory) scanInventory(parsedApp.inventory);
         }
+      }
+    } catch (_) {}
+    try {
+      if (global.tenantDb && Array.isArray(global.tenantDb.inventory)) {
+        scanInventory(global.tenantDb.inventory);
       }
     } catch (_) {}
     return maxNum;
@@ -1673,10 +1678,10 @@
       pass: subPass,
       active_plan: activePlan,
       can_switch: canSwitch,
-      allowed_plans: normalizeAllowedPlans(subscriber.allowed_plans || subscriber.allowedPlans || (existingTenant && existingTenant.allowed_plans), normalizedPlan, canSwitch),
+      allowed_plans: normalizeAllowedPlans(subscriber.allowed_plans || subscriber.allowedPlans || (existingTenant && existingTenant.allowed_plans), activePlan, canSwitch),
       disabled: Boolean(subscriber.disabled),
       status: isActive ? 'نشط' : 'متوقف',
-      planType: subscriber.planType || 'monthly',
+      planType: subscriber.planType || (existingTenant && existingTenant.planType) || 'monthly',
       expiryDate: subscriber.expiresAt || subscriber.expiryDate || (existingTenant && existingTenant.expiryDate) || '',
       store: Object.assign({}, (existingTenant && existingTenant.store) || {}, {
         name: subscriber.name || (existingTenant && existingTenant.store && existingTenant.store.name) || cleanCode,
@@ -1814,6 +1819,7 @@
           whatsapp_number: resolvedWhatsapp,
           active_plan: resolvedPlan,
           can_switch: resolvedCanSwitch,
+          allowed_plans: normalizeAllowedPlans(p.allowed_plans || p.allowedPlans || (p.meta && p.meta.allowed_plans) || prev.allowed_plans, resolvedPlan, resolvedCanSwitch),
           pass: resolvedPass,
           planType: p.planType || prev.planType || 'monthly',
           expiresAt: expStr ? (typeof expStr === 'number' ? new Date(expStr).toISOString().slice(0, 10) : String(expStr).slice(0, 10)) : '',
