@@ -915,6 +915,8 @@ try {
   }
 } catch (_) {}
 function switchTab(tabName) {
+  const _impView = document.getElementById('view-import-calc');
+  if (_impView) _impView.classList.toggle('hidden', tabName !== 'import-calc');
   const isExpOrSusp = !publicStorefrontMode && isAuthenticatedUser && (tenantDb?.meta?.status === 'expired' || tenantDb?.meta?.status === 'suspended');
   if (isExpOrSusp && tabName !== 'support') {
     tabName = 'support';
@@ -5609,7 +5611,7 @@ function renderAll() {
   if (dashVaultSec) dashVaultSec.classList.toggle('hidden', isStudio);
   if (studioVaultSec) studioVaultSec.classList.toggle('hidden', !isStudio);
   if (importCalcCard) {
-    importCalcCard.classList.toggle('hidden', !showImportCalc);
+    importCalcCard.classList.remove('hidden');
     if (showImportCalc && typeof initImportCalcIfEmpty === 'function') initImportCalcIfEmpty();
   }
 
@@ -6261,6 +6263,12 @@ async function openPublicJewelerStorefront(code) {
   publicStorefrontMode = true;
   __openedFromPublicMarketplace = true;
   openStorefrontView();
+  const _sfModalEl = document.getElementById('storefront-modal');
+  if (_sfModalEl) {
+    _sfModalEl.style.zIndex = '330';
+    _sfModalEl.classList.remove('hidden');
+    _sfModalEl.scrollTop = 0;
+  }
 }
 window.openPublicJewelerStorefront = openPublicJewelerStorefront;
 window.openPublicMarketplace = openPublicMarketplace;
@@ -8495,17 +8503,147 @@ function saveIsolatedImportCalculation() {
 window.saveIsolatedImportCalculation = saveIsolatedImportCalculation;
 
 function openIsolatedImportCalcView() {
-  if (typeof switchTab === 'function') switchTab('inventory');
-  setTimeout(() => {
-    const card = document.getElementById('import-landed-cost-card');
-    if (card) {
-      card.classList.remove('hidden');
-      if (typeof initImportCalcIfEmpty === 'function') initImportCalcIfEmpty();
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, 120);
+  document.querySelectorAll('[id^="view-"]').forEach((el) => el.classList.add('hidden'));
+  const view = document.getElementById('view-import-calc');
+  if (view) view.classList.remove('hidden');
+  document.querySelectorAll('#jeweler-primary-tabs .aramky-ptab').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-ptab') === 'import-calc');
+  });
+  if (typeof initImportCalcIfEmpty === 'function') initImportCalcIfEmpty();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.openIsolatedImportCalcView = openIsolatedImportCalcView;
+
+async function syncLiveFromPhoneToCashier() {
+  if (!currentTenant) {
+    showToast('سجّل الدخول أولاً للمزامنة', 'warning');
+    return;
+  }
+  showToast('جاري سحب آخر الصور والقطع المضافة من الهاتف...', 'info');
+  try {
+    if (typeof CORE?.pullTenantFromSupabase === 'function' && CORE.isSupabaseReady && CORE.isSupabaseReady()) {
+      const fresh = await CORE.pullTenantFromSupabase(currentTenant);
+      if (fresh && typeof fresh === 'object') {
+        tenantDb = normalizeDbShape(fresh);
+        saveTenantDb(false);
+        renderAll();
+        showToast('تمت المزامنة الفورية بنجاح — الصور والقطع الجديدة جاهزة بالكاشير', 'success');
+        return;
+      }
+    }
+    showToast('لا توجد تغييرات جديدة بالسحابة حالياً أو تحقق من الإنترنت', 'warning');
+  } catch (err) {
+    console.error('syncLiveFromPhoneToCashier error:', err);
+    showToast('تعذّرت المزامنة الفورية — تحقّق من الاتصال', 'error');
+  }
+}
+window.syncLiveFromPhoneToCashier = syncLiveFromPhoneToCashier;
+
+async function saveInventoryFormDraftToCloud() {
+  if (!tenantDb) return;
+  const name = String(document.getElementById('inv-name')?.value || '').trim();
+  const category = String(document.getElementById('inv-category')?.value || 'gold');
+  const karat = String(document.getElementById('inv-karat')?.value || '21');
+  const weight = Number(document.getElementById('inv-weight')?.value || 0);
+  const making = Number(document.getElementById('inv-making')?.value || 0);
+  const qty = Number(document.getElementById('inv-qty')?.value || 1);
+  const notes = String(document.getElementById('inv-notes')?.value || '').trim();
+  const manualBarcode = String(document.getElementById('inv-manual-barcode')?.value || '').trim();
+  const zircon = Number(document.getElementById('inv-zircon-deduct')?.value || 0);
+  const imgs = [];
+  try {
+    if (Array.isArray(window.__invPendingImages) && window.__invPendingImages.length) {
+      imgs.push(...window.__invPendingImages);
+    } else if (typeof pendingInvImages !== 'undefined' && Array.isArray(pendingInvImages)) {
+      imgs.push(...pendingInvImages);
+    }
+  } catch (_) {}
+  if (!name && !imgs.length) {
+    showToast('أضف صورة أو اسم القطعة على الأقل قبل حفظ المسودة', 'warning');
+    return;
+  }
+  if (!Array.isArray(tenantDb.invDrafts)) tenantDb.invDrafts = [];
+  const draft = {
+    id: 'DRF-' + Date.now().toString(36).toUpperCase(),
+    name: name || 'مسودة قطعة (بانتظار الإكمال)',
+    category,
+    karat,
+    weight,
+    making,
+    qty,
+    notes,
+    manualBarcode,
+    zirconDeductGrams: zircon,
+    images: imgs.slice(0, 5),
+    savedAt: new Date().toISOString()
+  };
+  tenantDb.invDrafts.unshift(draft);
+  saveTenantDb(true);
+  renderInventoryCloudDrafts();
+  showToast('تم حفظ المسودة مع الصور بالسحابة — تگدر تكملها الآن من أي جهاز آخر', 'success');
+}
+window.saveInventoryFormDraftToCloud = saveInventoryFormDraftToCloud;
+
+function renderInventoryCloudDrafts() {
+  const host = document.getElementById('inv-cloud-drafts-strip');
+  if (!host) return;
+  const list = Array.isArray(tenantDb?.invDrafts) ? tenantDb.invDrafts : [];
+  if (!list.length) {
+    host.innerHTML = '<div class="text-[11px] text-slate-400">لا توجد مسودات محفوظة حالياً. صوّر القطعة من الهاتف واضغط «حفظ كمسودة» لإكمال بياناتها من الحاسوب أو الكاشير.</div>';
+    return;
+  }
+  host.innerHTML = list.map((d, i) => {
+    const thumb = (Array.isArray(d.images) && d.images[0]) ? normalizeAramkyImgSrc(d.images[0]) : '/icon.png';
+    return `
+      <div class="flex items-center justify-between gap-2 bg-darkbg/90 border border-gold/25 rounded-2xl p-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" class="w-10 h-10 rounded-xl object-cover border border-gold/30 shrink-0">
+          <div class="min-w-0">
+            <div class="text-white font-bold text-[11px] truncate">${escapeHtml(d.name || 'مسودة')}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(d.karat || '')} • ${d.weight ? Number(d.weight).toFixed(2) + ' غ' : 'بدون وزن بعد'} • ${new Date(d.savedAt || Date.now()).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="loadInventoryCloudDraft(${i})" class="bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg text-[10px] cursor-pointer">إكمال</button>
+          <button type="button" onclick="deleteInventoryCloudDraft(${i})" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold px-2 py-1 rounded-lg text-[10px] cursor-pointer">حذف</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+window.renderInventoryCloudDrafts = renderInventoryCloudDrafts;
+
+function loadInventoryCloudDraft(idx) {
+  const list = Array.isArray(tenantDb?.invDrafts) ? tenantDb.invDrafts : [];
+  const d = list[idx];
+  if (!d) return;
+  if (document.getElementById('inv-name')) document.getElementById('inv-name').value = d.name || '';
+  if (document.getElementById('inv-category') && d.category) document.getElementById('inv-category').value = d.category;
+  if (document.getElementById('inv-karat') && d.karat) document.getElementById('inv-karat').value = d.karat;
+  if (document.getElementById('inv-weight')) document.getElementById('inv-weight').value = d.weight || '';
+  if (document.getElementById('inv-making')) document.getElementById('inv-making').value = d.making || '';
+  if (document.getElementById('inv-qty')) document.getElementById('inv-qty').value = d.qty || 1;
+  if (document.getElementById('inv-notes')) document.getElementById('inv-notes').value = d.notes || '';
+  if (document.getElementById('inv-manual-barcode')) document.getElementById('inv-manual-barcode').value = d.manualBarcode || '';
+  if (document.getElementById('inv-zircon-deduct')) document.getElementById('inv-zircon-deduct').value = d.zirconDeductGrams || '';
+  if (Array.isArray(d.images) && d.images.length) {
+    window.__invPendingImages = d.images.slice();
+    try { if (typeof pendingInvImages !== 'undefined') pendingInvImages = d.images.slice(); } catch (_) {}
+    if (typeof renderInvImagePreviews === 'function') renderInvImagePreviews();
+  }
+  showToast('تم تحميل بيانات وصور المسودة — كمّل الحقول واضغط إضافة للمخزن', 'success');
+  document.getElementById('inv-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+window.loadInventoryCloudDraft = loadInventoryCloudDraft;
+
+function deleteInventoryCloudDraft(idx) {
+  if (!Array.isArray(tenantDb?.invDrafts)) return;
+  tenantDb.invDrafts.splice(idx, 1);
+  saveTenantDb(true);
+  renderInventoryCloudDrafts();
+}
+window.deleteInventoryCloudDraft = deleteInventoryCloudDraft;
+
+
 
 
 
