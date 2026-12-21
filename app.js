@@ -375,6 +375,19 @@ function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
     if (matchedSub.pass) db.meta.pass = matchedSub.pass;
     db.meta.plan = planVal;
     db.meta.canSwitch = canSw;
+    db.active_plan = planVal;
+    db.can_switch = canSw;
+    const _subAllowed = matchedSub.allowed_plans || matchedSub.allowedPlans || db.allowed_plans || db.meta.allowedPlans;
+    if (Array.isArray(_subAllowed) && _subAllowed.length) {
+      db.meta.allowedPlans = _subAllowed;
+      db.meta.allowed_plans = _subAllowed;
+      db.allowed_plans = _subAllowed;
+    } else if (canSw) {
+      const _all8 = ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'];
+      db.meta.allowedPlans = _all8;
+      db.meta.allowed_plans = _all8;
+      db.allowed_plans = _all8;
+    }
     if (!canSw) {
       db.meta.activeMode = planVal;
     } else if (!db.meta.activeMode) {
@@ -456,8 +469,20 @@ function normalizeTenantDb(raw) {
     const ms = parseExpiryTimestamp(raw.expiryDate);
     if (ms) merged.meta.expiresAt = ms;
   }
-  if (raw.active_plan && !raw.meta?.plan) merged.meta.plan = raw.active_plan;
-  if (raw.can_switch !== undefined && raw.meta?.canSwitch === undefined) merged.meta.canSwitch = Boolean(raw.can_switch);
+  if (raw.active_plan) {
+    merged.active_plan = String(raw.active_plan).trim().toLowerCase();
+    merged.meta.plan = merged.active_plan;
+  }
+  if (raw.can_switch !== undefined) {
+    merged.can_switch = Boolean(raw.can_switch);
+    merged.meta.canSwitch = Boolean(raw.can_switch);
+  }
+  const _rawAllowed = raw.allowed_plans || raw.allowedPlans || raw.meta?.allowedPlans || raw.meta?.allowed_plans;
+  if (Array.isArray(_rawAllowed) && _rawAllowed.length) {
+    merged.allowed_plans = _rawAllowed;
+    merged.meta.allowedPlans = _rawAllowed;
+    merged.meta.allowed_plans = _rawAllowed;
+  }
   if (raw.pass && !merged.meta.pass) merged.meta.pass = raw.pass;
   if (raw.phone && !merged.meta.phone) merged.meta.phone = raw.phone;
   if (raw.whatsapp_number && !merged.meta.whatsapp_number) merged.meta.whatsapp_number = raw.whatsapp_number;
@@ -938,16 +963,20 @@ function switchTab(tabName) {
 }
 
 function getAllowedPlansForCurrentTenant() {
-  const basePlan = tenantDb?.meta?.plan || 'mark';
-  const canSw = Boolean(tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
-  const rawAllowed = tenantDb?.meta?.allowedPlans || tenantDb?.meta?.allowed_plans;
+  const _all8 = ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'];
+  const basePlan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || 'mark').trim().toLowerCase();
+  const canSw = Boolean(tenantDb?.can_switch || tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
   if (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged()) {
-    return ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'];
+    return _all8;
+  }
+  const rawAllowed = tenantDb?.allowed_plans || tenantDb?.allowedPlans || tenantDb?.meta?.allowedPlans || tenantDb?.meta?.allowed_plans;
+  if (canSw && (!Array.isArray(rawAllowed) || rawAllowed.length <= 1)) {
+    return _all8;
   }
   if (typeof CORE?.normalizeAllowedPlans === 'function') {
     return CORE.normalizeAllowedPlans(rawAllowed, basePlan, canSw);
   }
-  return canSw ? ['mark', 'aidel', 'trader', 'trader_elite', 'jewelry', 'quality', 'pro', 'studio'] : [basePlan];
+  return canSw ? _all8 : [basePlan];
 }
 
 function switchWorkspacePlanMode(mode) {
@@ -5483,7 +5512,7 @@ function renderAll() {
   if (typeof syncPrimaryJewelerTabs === 'function') syncPrimaryJewelerTabs(activeMainTab, rawMode);
   const uSel = document.getElementById('unified-plan-select');
   if (uSel) {
-    const canSw = Boolean(tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
+    const canSw = Boolean(tenantDb?.can_switch || tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
     if (!canSw) {
       uSel.innerHTML = `<option value="${escapeHtml(rawMode)}" class="bg-darkbg text-white">${escapeHtml(planLabelsMap[rawMode] || rawMode)}</option>`;
       uSel.disabled = true;
@@ -7709,7 +7738,7 @@ var LUXURY_PLAN_OPTIONS = [
 ];
 
 function openLuxuryPlanPicker() {
-  const canSw = Boolean(tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
+  const canSw = Boolean(tenantDb?.can_switch || tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
   if (!canSw) {
     showToast('تغيير الباقة متاح للمشتركين المصرح لهم فقط', 'warning');
     return;
