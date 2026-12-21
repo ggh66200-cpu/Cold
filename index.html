@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=171">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=171">
-<link rel="apple-touch-icon" href="/icon.png?v=171">
+<link rel="icon" href="/favicon.ico?v=173">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=173">
+<link rel="apple-touch-icon" href="/icon.png?v=173">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4136,8 +4136,8 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=171"
-        data-next-src="/icon.png?v=171"
+        src="/splash-aramky.png?v=173"
+        data-next-src="/icon.png?v=173"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4294,13 +4294,13 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=171" onerror="this.src='/icon.png?v=171'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=173" onerror="this.src='/icon.png?v=173'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=171" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=173" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -5219,6 +5219,7 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
             <button type="button" onclick="openSystemInvoiceTypeModal()" class="bg-darkbg px-4 py-2.5 rounded-2xl border border-blue-500/40 text-blue-300 font-bold flex items-center gap-2 shadow">
               <i class="fa-solid fa-file-invoice text-blue-400"></i> <span id="invoice-type-text">فاتورة ARAMKY</span>
             </button>
+            <button type="button" onclick="syncLiveFromPhoneToCashier()" class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow cursor-pointer text-[11px]" title="سحب آخر الصور والقطع المضافة من الهاتف فوراً"><i class="fa-solid fa-mobile-screen-button"></i><span>مزامنة من الهاتف</span></button>
             <button type="button" onclick="openLuxuryItemModal()" class="gold-gradient text-darkbg font-bold px-4 py-2.5 rounded-2xl text-xs shadow-lg"><i class="fa-solid fa-layer-group"></i> تصفح المخزن</button>
           </div>
         </div>
@@ -5713,6 +5714,18 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
       </div>
     </div>
 <div id="view-inventory" class="hidden space-y-6">
+      
+      <div id="inv-smart-sync-card" class="system-card p-4 rounded-3xl border border-emerald-400/35 bg-emerald-500/5 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-black text-emerald-300 flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up"></i> ربط ذكي بين الهاتف والحاسوب (إضافة وإكمال القطع من أي جهاز)</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveInventoryFormDraftToCloud()" class="bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl cursor-pointer shadow text-[11px]"><i class="fa-solid fa-cloud-arrow-up"></i> حفظ كمسودة لإكمالها لاحقاً</button>
+            <button type="button" onclick="syncLiveFromPhoneToCashier();renderInventoryCloudDrafts();" class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer text-[11px]"><i class="fa-solid fa-rotate"></i> مزامنة من الهاتف</button>
+          </div>
+        </div>
+        <div id="inv-cloud-drafts-strip" class="space-y-2"></div>
+      </div>
+
       <div id="barcode-legend-card" class="system-card p-4 rounded-3xl border border-gold/30 space-y-2 text-xs">
         <div class="flex items-center justify-between">
           <span class="font-black text-gold"><i class="fa-solid fa-circle-info"></i> دليل رموز الباركود والفواتير</span>
@@ -5756,58 +5769,6 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
               <span class="text-[10px] text-slate-400">معاينة كبيرة قبل الحفظ والنشر</span>
             </div>
           </div>
-        </div>
-        <div id="import-landed-cost-card" class="hidden aramky-vault-hero p-4 sm:p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
-              <div>
-                <h3 class="font-black text-[#C9A84C] text-sm sm:text-base">حاسبة كلفة الاستيراد والكمرك <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-[rgba(201,168,76,0.35)] ms-1">منفصلة عن المخزن</span></h3>
-                <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-xs">
-              <input type="hidden" id="imp-currency" value="usd">
-              <button type="button" id="btn-imp-curr-usd" onclick="setImportCalcCurrency('usd')" class="bg-[#C9A84C] text-[#0B0B0D] font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">دولار ($)</button>
-              <button type="button" id="btn-imp-curr-iqd" onclick="setImportCalcCurrency('iqd')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer">دينار (د.ع)</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">حوالة وفرق صرف:</label>
-              <input type="number" step="0.01" id="imp-fee-transfer" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">شحن وتأمين:</label>
-              <input type="number" step="0.01" id="imp-fee-shipping" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
-              <label class="text-slate-400 font-bold block mb-1">كمرك وفحص:</label>
-              <input type="number" step="0.01" id="imp-fee-customs" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
-            </div>
-          </div>
-
-          <div id="imp-items-rows" class="space-y-2.5"></div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button type="button" onclick="addImportCalcRow()" class="bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
-              <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
-            </button>
-            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
-              تصفير الحاسبة
-            </button>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-darkbg/95 p-3.5 rounded-2xl border border-[#D4AF37]/30 text-xs">
-            <div><span class="text-[10px] text-slate-400 block">إجمالي المصاريف المشتركة</span><strong id="imp-sum-fees" class="text-[#C9A84C] font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">إجمالي الكلفة الواصلة</span><strong id="imp-sum-landed" class="text-[#D4AF37] font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">إجمالي البيع المقترح</span><strong id="imp-sum-sell" class="text-[#C9A84C] font-black">$0.00</strong></div>
-            <div><span class="text-[10px] text-slate-400 block">الربح الصافي المتوقع</span><strong id="imp-sum-profit" class="text-[#F5F3EE] font-black">$0.00</strong></div>
-          </div>
-
-          <div class="text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/35 rounded-xl px-3 py-2 text-center"><i class="fa-solid fa-lock"></i> هذه الحاسبة معزولة تماماً عن المخزن والمعرض العام — لحساب كلفة الاستيراد والكمرك فقط</div>
-          <button type="button" onclick="saveIsolatedImportCalculation()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer"> <i class="fa-solid fa-calculator"></i> حفظ الحساب محلياً (معزول عن المخزن)</button>
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-3 mt-2 border-t border-[rgba(201,168,76,0.28)]">
@@ -6028,6 +5989,67 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
           </table>
         </div>
       </div>
+    </div>
+
+    
+    <div id="view-import-calc" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-cardbg/70 border border-gold/30 rounded-2xl px-4 py-3">
+        <div class="text-xs font-black text-gold flex items-center gap-2"><i class="fa-solid fa-calculator"></i> حاسبة كلفة الاستيراد والكمرك (معزولة تماماً عن المخزن)</div>
+        <button type="button" onclick="switchTab('inventory')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer"><i class="fa-solid fa-boxes-stacked"></i> الذهاب للمخزن</button>
+      </div>
+        <div id="import-landed-cost-card" class="aramky-vault-hero p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/25 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-2xl gold-gradient text-darkbg flex items-center justify-center text-sm shadow"><i class="fa-solid fa-ship"></i></span>
+              <div>
+                <h3 class="font-black text-[#C9A84C] text-sm sm:text-base">حاسبة كلفة الاستيراد والكمرك <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-[rgba(201,168,76,0.35)] ms-1">منفصلة عن المخزن</span></h3>
+                <p class="text-[11px] text-slate-400">توزيع مصاريف الحوالة والشحن والكمرك تلقائياً حسب قيمة كل قطعة وإضافتها للمخزن</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <input type="hidden" id="imp-currency" value="usd">
+              <button type="button" id="btn-imp-curr-usd" onclick="setImportCalcCurrency('usd')" class="bg-[#C9A84C] text-[#0B0B0D] font-black px-3 py-1.5 rounded-xl cursor-pointer shadow">دولار ($)</button>
+              <button type="button" id="btn-imp-curr-iqd" onclick="setImportCalcCurrency('iqd')" class="bg-darkbg border border-gold/40 text-gold font-bold px-3 py-1.5 rounded-xl cursor-pointer">دينار (د.ع)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">حوالة وفرق صرف:</label>
+              <input type="number" step="0.01" id="imp-fee-transfer" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">شحن وتأمين:</label>
+              <input type="number" step="0.01" id="imp-fee-shipping" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+            <div class="bg-darkbg/90 p-3 rounded-2xl border border-slate-800">
+              <label class="text-slate-400 font-bold block mb-1">كمرك وفحص:</label>
+              <input type="number" step="0.01" id="imp-fee-customs" oninput="recalcImportLandedCosts()" placeholder="0" class="w-full bg-cardbg border border-slate-700 focus:border-[#D4AF37] rounded-xl p-2.5 text-[#D4AF37] font-bold outline-none">
+            </div>
+          </div>
+
+          <div id="imp-items-rows" class="space-y-2.5"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="addImportCalcRow()" class="bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/50 text-[#D4AF37] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
+              <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
+            </button>
+            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
+              تصفير الحاسبة
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-darkbg/95 p-3.5 rounded-2xl border border-[#D4AF37]/30 text-xs">
+            <div><span class="text-[10px] text-slate-400 block">إجمالي المصاريف المشتركة</span><strong id="imp-sum-fees" class="text-[#C9A84C] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي الكلفة الواصلة</span><strong id="imp-sum-landed" class="text-[#D4AF37] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">إجمالي البيع المقترح</span><strong id="imp-sum-sell" class="text-[#C9A84C] font-black">$0.00</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">الربح الصافي المتوقع</span><strong id="imp-sum-profit" class="text-[#F5F3EE] font-black">$0.00</strong></div>
+          </div>
+
+          <div class="text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/35 rounded-xl px-3 py-2 text-center"><i class="fa-solid fa-lock"></i> هذه الحاسبة معزولة تماماً عن المخزن والمعرض العام — لحساب كلفة الاستيراد والكمرك فقط</div>
+          <button type="button" onclick="saveIsolatedImportCalculation()" class="w-full gold-gradient text-darkbg font-black py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm cursor-pointer"> <i class="fa-solid fa-calculator"></i> حفظ الحساب محلياً (معزول عن المخزن)</button>
+        </div>
+
     </div>
 
     <div id="view-store-settings" class="hidden space-y-6">
@@ -6880,7 +6902,7 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
   </div>
 </div>
 
-<div id="storefront-modal" style="z-index:305;" class="fixed inset-0 z-[305] hidden overflow-y-auto">
+<div id="storefront-modal" style="z-index:330;" class="fixed inset-0 z-[330] hidden overflow-y-auto">
   <div class="sf-shell space-y-3">
     <!-- Cover Photo (150px) with Floating Back + AR|KU|EN Top Bar -->
     <div class="sf-cover-wrap">
@@ -7051,11 +7073,11 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=171"></script>
-<script src="/aramky-i18n.js?v=171"></script>
+<script src="/aramky-core.js?v=173"></script>
+<script src="/aramky-i18n.js?v=173"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=171"></script>
+<script src="/app.js?v=173"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7218,7 +7240,7 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=171" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=173" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
