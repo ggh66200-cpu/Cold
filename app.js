@@ -10058,14 +10058,22 @@ function buildInvoiceVerifyQrBlock(model) {
     if (!vCode) return '';
     const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://cold-ejtj.onrender.com';
     const verifyUrl = `${origin}/?verify=${encodeURIComponent(vCode)}&t=${encodeURIComponent(currentTenant || '')}`;
-    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=108x108&data=${encodeURIComponent(verifyUrl)}`;
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&ecc=M&margin=2&color=000000&bgcolor=ffffff&data=${encodeURIComponent(verifyUrl)}`;
+    const safeUrl = verifyUrl.replace(/'/g, '%27');
+    const safeTenant = String(currentTenant || '').replace(/'/g, '');
     return `
-      <div style="margin-top:10px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;background:#ffffff;text-align:right;">
-        <img src="${qrSrc}" alt="QR" style="width:74px;height:74px;border-radius:6px;border:1px solid #e2e8f0;flex-shrink:0;">
-        <div style="font-size:10px;color:#334155;line-height:1.45;">
-          <strong style="color:#0f172a;display:block;">تحقق من الفاتورة وقيّم الخدمة (مرة واحدة)</strong>
-          <span style="font-family:monospace;color:#92400e;font-weight:700;">${escapeHtml(vCode)}</span><br>
-          <span style="color:#64748b;">الأسعار مُثبّتة بسعر يوم الشراء</span>
+      <div style="margin-top:10px;padding:10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#ffffff;text-align:right;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;">
+          <img src="${qrSrc}" alt="QR" style="width:92px;height:92px;border-radius:6px;border:1.5px solid #0f172a;background:#ffffff;padding:2px;flex-shrink:0;image-rendering:pixelated;">
+          <div style="font-size:10.5px;color:#334155;line-height:1.5;">
+            <strong style="color:#0f172a;display:block;">تحقق من الفاتورة وقيّم الخدمة (مرة واحدة)</strong>
+            <span style="font-family:monospace;color:#92400e;font-weight:800;font-size:11px;">${escapeHtml(vCode)}</span><br>
+            <span style="color:#64748b;">الأسعار مُثبّتة بسعر يوم الشراء</span>
+          </div>
+        </div>
+        <div class="no-print" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="openInvoiceVerifyModal('${escapeHtml(vCode)}','${escapeHtml(safeTenant)}')" style="background:#0f172a;color:#f3df9a;border:1px solid #c9a84c;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">🔗 فتح رابط التحقق</button>
+          <button type="button" onclick="copyInvoiceVerifyUrl('${safeUrl}')" style="background:#f8fafc;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">📋 نسخ الرابط</button>
         </div>
       </div>`;
   } catch (_) {
@@ -10085,6 +10093,22 @@ function voidInvoiceVerifySnapshot(invoiceId) {
   });
 }
 window.voidInvoiceVerifySnapshot = voidInvoiceVerifySnapshot;
+
+function copyInvoiceVerifyUrl(url) {
+  const txt = String(url || '').trim();
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      if (typeof showToast === 'function') showToast('تم نسخ رابط التحقق من الفاتورة', 'success');
+    }).catch(() => {
+      window.prompt('انسخ رابط التحقق:', txt);
+    });
+  } else {
+    window.prompt('انسخ رابط التحقق:', txt);
+  }
+}
+window.copyInvoiceVerifyUrl = copyInvoiceVerifyUrl;
+
 
 function checkUrlVerifyToken() {
   try {
