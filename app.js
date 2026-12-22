@@ -2178,6 +2178,7 @@ function openInvoiceModalWithData(model) {
       </div>
     
     ${model.discountIqd > 0 ? `<div style="margin-top:6px;font-size:11px;color:#be123c;font-weight:700;text-align:center;">خصم الفاتورة: -${formatIQD(model.discountIqd)}</div>` : ''}
+    ${(typeof buildInvoiceVerifyQrBlock === 'function' ? buildInvoiceVerifyQrBlock(model) : '')}
     <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
       <img src="/icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
       <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</span>
@@ -3653,7 +3654,7 @@ function openStorefrontItemDetails(idx) {
       </div>
       ${weightPillsHtml}
       <div class="pt-2 border-t border-[rgba(201,168,76,0.12)] text-[10px] text-[#9E9B93] text-center num-ltr">
-        محدّث اليوم الساعة ${nowTime} • يُثبّت السعر عند تأكيد الفاتورة
+        محدّث اليوم الساعة ${nowTime} • يُثبّت السعر عند تأكيد الفاتورة<br><span style='color:#C9A84C;display:inline-block;margin-top:4px;font-weight:600;'>الحجز يثبت توافر القطعة فقط (خلال المدة المحددة)، والسعر النهائي يُحسب حسب سعر الذهب لحظة الدفع داخل المحل — أما القطع ذات السعر الثابت فيبقى سعرها ثابتاً.</span>
       </div>
     `;
   }
@@ -3794,7 +3795,7 @@ function openStorefrontItemDetails(idx) {
         ? `${itemMetaModal.badgeText}${itemMetaModal.specsText ? ' - ' + itemMetaModal.specsText : ''}`
         : `${item.karat || '21'}K - ${activeW.toFixed(2)} غ`;
       const codeRef = item.barcode_id || item.id || '';
-      const msg = `مرحباً، أود حجز القطعة التالية من معرضكم:\n• القطعة: ${item.name || ''}\n• الكود: ${codeRef}\n• التفاصيل: ${waDesc}\n• السعر التقريبي: ${m.totalIqd.toLocaleString('en-US')} IQD\n• الرابط: ${shareUrl}`;
+      const msg = `مرحباً، أود حجز القطعة التالية من معرضكم:\n• القطعة: ${item.name || ''}\n• الكود: ${codeRef}\n• التفاصيل: ${waDesc}\n• السعر التقريبي: ${m.totalIqd.toLocaleString('en-US')} IQD\n• الرابط: ${shareUrl}\n\nتنبيه: الحجز يثبت توافر القطعة فقط (خلال المدة المحددة)، والسعر النهائي يُحسب حسب سعر الذهب لحظة الدفع داخل المحل — أما القطع ذات السعر الثابت فيبقى سعرها ثابتاً.`;
       waLinkEl.href = `https://wa.me/${normalizedWa}?text=${encodeURIComponent(msg)}`;
       waLinkEl.classList.remove('hidden');
     } else {
@@ -9883,3 +9884,304 @@ window.syncPublicMarketplaceThemeIcon = syncPublicMarketplaceThemeIcon;
   document.addEventListener('pointerdown', function(e){ if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY, e.target); }, { passive: true });
   document.addEventListener('pointerup', function(e){ if (e.pointerType === 'mouse') onEnd(e.clientX, e.clientY); }, { passive: true });
 })();
+
+
+// =========================================================
+// v174: Quick 00/000 + Thousands Preview (Money ONLY, Never Weights)
+// =========================================================
+var ARAMKY_MONEY_INPUT_IDS = [
+  'exp-amount', 'studio-exp-amount', 'trd-fee-discount', 'pos-discount-val',
+  'pay-usd', 'scrap-mithqal-price', 'scrap-eval-price', 'scrap-pay-usd',
+  's3d-making', 'inv-making', 'inv-fixed-price', 'debt-amount',
+  'mithqal-audit-custom-price', 'price-usd', 'new-price-karat-mq',
+  'calc-making-rate', 'calc-mithqal-price', 'calc-usd-rate',
+  'edit-inv-making', 'edit-inv-base-usd', 'dcm-action-amount', 'test-mq-price'
+];
+
+function formatMoneyPreviewText(rawVal) {
+  const num = Number(String(rawVal || '').replace(/,/g, '').trim());
+  if (!Number.isFinite(num) || num <= 0) return '';
+  return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function appendQuickZeros(inputId, zerosStr) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  const curRaw = String(el.value || '').replace(/,/g, '').trim();
+  const nextVal = (!curRaw || Number(curRaw) === 0) ? '' : (curRaw.includes('.') ? String(Number(curRaw) * Math.pow(10, zerosStr.length)) : curRaw + zerosStr);
+  if (!nextVal) return;
+  el.value = nextVal;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.focus();
+}
+window.appendQuickZeros = appendQuickZeros;
+
+function attachAramkyMoneyHelpers() {
+  ARAMKY_MONEY_INPUT_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.qzeroAttached === '1') return;
+    if (el.tagName !== 'INPUT' || el.type === 'hidden') return;
+    if (/weight|gram|zircon|carat/i.test(id)) return;
+    el.dataset.qzeroAttached = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'aramky-qzero-wrap';
+    const prev = document.createElement('span');
+    prev.className = 'aramky-money-preview num-ltr';
+    prev.textContent = formatMoneyPreviewText(el.value);
+    const btns = document.createElement('span');
+    btns.className = 'aramky-qzero-btns';
+    btns.innerHTML = `<button type="button" class="aramky-qzero-btn" onclick="appendQuickZeros('${id}','00')">+00</button><button type="button" class="aramky-qzero-btn" onclick="appendQuickZeros('${id}','000')">+000</button>`;
+    wrap.appendChild(btns);
+    wrap.appendChild(prev);
+    el.insertAdjacentElement('afterend', wrap);
+    el.addEventListener('input', () => {
+      prev.textContent = formatMoneyPreviewText(el.value);
+    });
+    el.addEventListener('change', () => {
+      prev.textContent = formatMoneyPreviewText(el.value);
+    });
+  });
+}
+window.attachAramkyMoneyHelpers = attachAramkyMoneyHelpers;
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(attachAramkyMoneyHelpers, 350);
+  setTimeout(checkUrlVerifyToken, 650);
+});
+
+// =========================================================
+// v174: Invoice QR Verification Snapshot & One-Time Rating
+// =========================================================
+function getOrCreateInvoiceVerifyCode(model) {
+  if (!tenantDb) return '';
+  if (!tenantDb.verifySnapshots || typeof tenantDb.verifySnapshots !== 'object') {
+    tenantDb.verifySnapshots = {};
+  }
+  const invId = String(model?.id || 'INV').trim();
+  const existing = Object.values(tenantDb.verifySnapshots).find((s) => s && s.invoiceId === invId);
+  if (existing && existing.code) return existing.code;
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const tail = String(Date.now()).slice(-3);
+  const code = `ARM-${rand}${tail}`;
+  const snapshot = {
+    code,
+    invoiceId: invId,
+    tenantCode: String(currentTenant || '').toUpperCase(),
+    storeName: tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ARAMKY',
+    createdAt: model?.date || new Date().toISOString(),
+    usdRate: Number(tenantDb?.prices?.usd || DEFAULT_PRICES.usd || 150000),
+    totalIqd: Math.round(Number(model?.totalIqd || 0)),
+    items: Array.isArray(model?.items) ? model.items.map((it) => ({
+      name: it.name || 'قطعة',
+      karat: it.karat || '',
+      weight: Number(it.weight || 0),
+      totalIqd: Math.round(Number(it.totalIqd || it.priceIqd || 0))
+    })) : [],
+    cancelled: false,
+    ratingUsed: false,
+    rating: null
+  };
+  tenantDb.verifySnapshots[code] = snapshot;
+  try { saveTenantDb(true); } catch (_) {}
+  return code;
+}
+
+function buildInvoiceVerifyQrBlock(model) {
+  try {
+    if (!model || !model.id || !tenantDb) return '';
+    const vCode = getOrCreateInvoiceVerifyCode(model);
+    if (!vCode) return '';
+    const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://cold-ejtj.onrender.com';
+    const verifyUrl = `${origin}/?verify=${encodeURIComponent(vCode)}&t=${encodeURIComponent(currentTenant || '')}`;
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=108x108&data=${encodeURIComponent(verifyUrl)}`;
+    return `
+      <div style="margin-top:10px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;background:#ffffff;text-align:right;">
+        <img src="${qrSrc}" alt="QR" style="width:74px;height:74px;border-radius:6px;border:1px solid #e2e8f0;flex-shrink:0;">
+        <div style="font-size:10px;color:#334155;line-height:1.45;">
+          <strong style="color:#0f172a;display:block;">تحقق من الفاتورة وقيّم الخدمة (مرة واحدة)</strong>
+          <span style="font-family:monospace;color:#92400e;font-weight:700;">${escapeHtml(vCode)}</span><br>
+          <span style="color:#64748b;">الأسعار مُثبّتة بسعر يوم الشراء</span>
+        </div>
+      </div>`;
+  } catch (_) {
+    return '';
+  }
+}
+window.buildInvoiceVerifyQrBlock = buildInvoiceVerifyQrBlock;
+
+function voidInvoiceVerifySnapshot(invoiceId) {
+  if (!tenantDb || !tenantDb.verifySnapshots) return;
+  const invId = String(invoiceId || '').trim();
+  Object.values(tenantDb.verifySnapshots).forEach((s) => {
+    if (s && s.invoiceId === invId) {
+      s.cancelled = true;
+      if (s.rating) s.rating.status = 'cancelled';
+    }
+  });
+}
+window.voidInvoiceVerifySnapshot = voidInvoiceVerifySnapshot;
+
+function checkUrlVerifyToken() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const vCode = String(params.get('verify') || '').trim().toUpperCase();
+    const tCode = String(params.get('t') || '').trim().toUpperCase();
+    if (params.get('tab') === 'logs' && isAuthenticatedUser) {
+      if (typeof switchTab === 'function') switchTab('logs');
+    }
+    if (!vCode) return;
+    openInvoiceVerifyModal(vCode, tCode);
+  } catch (_) {}
+}
+
+async function openInvoiceVerifyModal(vCode, tCode) {
+  const modal = document.getElementById('aramky-verify-modal');
+  const codeEl = document.getElementById('verify-modal-code');
+  const body = document.getElementById('verify-modal-body');
+  if (!modal || !body) return;
+  if (codeEl) codeEl.textContent = vCode;
+  body.innerHTML = '<div class="text-center text-slate-300 py-4">جاري التحقق من بيانات الفاتورة...</div>';
+  modal.classList.remove('hidden');
+
+  let snap = (tenantDb && tenantDb.verifySnapshots && tenantDb.verifySnapshots[vCode]) || null;
+  if (!snap && tCode && typeof CORE?.pullTenantFromSupabase === 'function' && CORE.isSupabaseReady && CORE.isSupabaseReady()) {
+    try {
+      const remote = await CORE.pullTenantFromSupabase(tCode);
+      if (remote && remote.verifySnapshots && remote.verifySnapshots[vCode]) {
+        snap = remote.verifySnapshots[vCode];
+      }
+    } catch (_) {}
+  }
+  if (!snap) {
+    body.innerHTML = '<div class="bg-rose-500/15 border border-rose-400/40 text-rose-200 p-3 rounded-2xl text-center">لم يتم العثور على هذه الفاتورة أو الرمز غير صالح.</div>';
+    return;
+  }
+  const itemsHtml = (snap.items || []).map((it) => `
+    <div class="flex items-center justify-between py-1 border-b border-gold/15 last:border-b-0">
+      <span>${escapeHtml(it.name || 'قطعة')} ${it.karat ? `(${escapeHtml(it.karat)}K)` : ''} ${it.weight ? `• ${Number(it.weight).toFixed(2)}غ` : ''}</span>
+      <strong class="text-gold num-ltr">${Math.round(Number(it.totalIqd || 0)).toLocaleString('en-US')} د.ع</strong>
+    </div>`).join('');
+
+  let ratingHtml = '';
+  if (snap.cancelled) {
+    ratingHtml = '<div class="bg-rose-500/15 border border-rose-400/40 text-rose-200 p-3 rounded-2xl text-center font-bold">هذه الفاتورة ملغاة/مرتجعة — تم إلغاء التقييم تلقائياً.</div>';
+  } else if (snap.ratingUsed) {
+    const r = snap.rating || {};
+    ratingHtml = `<div class="bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 p-3 rounded-2xl text-center font-bold">شكراً لك — تم تسجيل تقييمك (${r.stars || 5} نجوم) وقُفل هذا الرمز بنجاح. ${r.status === 'pending_review' ? '<br><span class="text-amber-300 text-[10px]">بانتظار مراجعة الإدارة قبل النشر</span>' : ''}</div>`;
+  } else {
+    ratingHtml = `
+      <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3.5 space-y-3">
+        <div class="font-bold text-gold">قيّم تجربتك مع المعرض (مرة واحدة فقط):</div>
+        <div id="verify-stars-row" class="flex items-center justify-center gap-2 text-2xl">
+          ${[1,2,3,4,5].map((n) => `<button type="button" data-star="${n}" onclick="selectVerifyStar(${n})" class="cursor-pointer text-slate-600 hover:text-gold transition">★</button>`).join('')}
+        </div>
+        <input type="hidden" id="verify-selected-stars" value="0">
+        <div class="flex flex-wrap gap-1.5 justify-center text-[10px]">
+          ${['دقة الوزن','جمال القطعة','وضوح السعر','سرعة التعامل','الالتزام بالموعد'].map((rs) => `<button type="button" onclick="this.classList.toggle('bg-gold');this.classList.toggle('text-darkbg');" data-verify-reason="${rs}" class="px-2.5 py-1 rounded-full border border-gold/35 text-slate-200 cursor-pointer">${rs}</button>`).join('')}
+        </div>
+        <button type="button" onclick="submitInvoiceVerifyRating('${escapeHtml(vCode)}')" class="w-full gold-gradient text-darkbg font-black py-2.5 rounded-xl cursor-pointer">إرسال التقييم وتثبيته</button>
+      </div>`;
+  }
+
+  body.innerHTML = `
+    <div class="bg-darkbg border border-gold/30 rounded-2xl p-3 space-y-1.5">
+      <div class="flex justify-between"><span class="text-slate-400">المعرض:</span><strong class="text-white">${escapeHtml(snap.storeName || '')}</strong></div>
+      <div class="flex justify-between"><span class="text-slate-400">رقم الفاتورة:</span><strong class="text-gold font-mono">${escapeHtml(snap.invoiceId || '')}</strong></div>
+      <div class="flex justify-between"><span class="text-slate-400">تاريخ الشراء:</span><strong class="text-white num-ltr">${new Date(snap.createdAt || Date.now()).toLocaleDateString('ar-IQ')}</strong></div>
+      <div class="pt-2 border-t border-gold/15 space-y-1">${itemsHtml}</div>
+      <div class="flex justify-between pt-2 border-t border-gold/25"><span class="text-white font-bold">الإجمالي (بسعر يوم الشراء):</span><strong class="text-gold text-sm num-ltr">${Math.round(Number(snap.totalIqd || 0)).toLocaleString('en-US')} د.ع</strong></div>
+    </div>
+    ${ratingHtml}`;
+}
+window.openInvoiceVerifyModal = openInvoiceVerifyModal;
+
+function selectVerifyStar(n) {
+  const inp = document.getElementById('verify-selected-stars');
+  if (inp) inp.value = String(n);
+  document.querySelectorAll('#verify-stars-row button[data-star]').forEach((b) => {
+    const val = Number(b.getAttribute('data-star') || 0);
+    b.className = `cursor-pointer transition ${val <= n ? 'text-gold' : 'text-slate-600'}`;
+  });
+}
+window.selectVerifyStar = selectVerifyStar;
+
+function submitInvoiceVerifyRating(vCode) {
+  const stars = Number(document.getElementById('verify-selected-stars')?.value || 0);
+  if (stars < 1 || stars > 5) {
+    showToast('اختر عدد النجوم من 1 إلى 5 أولاً', 'warning');
+    return;
+  }
+  const reasons = Array.from(document.querySelectorAll('[data-verify-reason].bg-gold')).map((el) => el.getAttribute('data-verify-reason'));
+  if (!tenantDb || !tenantDb.verifySnapshots || !tenantDb.verifySnapshots[vCode]) {
+    showToast('تعذّر حفظ التقييم محلياً', 'error');
+    return;
+  }
+  const snap = tenantDb.verifySnapshots[vCode];
+  if (snap.ratingUsed || snap.cancelled) return;
+  snap.ratingUsed = true;
+  snap.rating = {
+    stars,
+    reasons,
+    status: stars <= 2 ? 'pending_review' : 'published',
+    submittedAt: new Date().toISOString()
+  };
+  saveTenantDb(true);
+  openInvoiceVerifyModal(vCode, snap.tenantCode || '');
+  showToast(stars <= 2 ? 'تم استلام تقييمك وبانتظار مراجعة الإدارة' : 'شكراً لك! تم تسجيل تقييمك بنجاح', 'success');
+}
+window.submitInvoiceVerifyRating = submitInvoiceVerifyRating;
+
+// =========================================================
+// v174: Concise Daily Inventory Summary (Hide Zeros + Plan Aware)
+// =========================================================
+function buildDailySummaryText() {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const logs = Array.isArray(tenantDb?.logs) ? tenantDb.logs : [];
+  const todayLogs = logs.filter((l) => String(l?.date || l?.createdAt || '').slice(0, 10) === todayStr);
+  let salesCnt = 0, salesIqd = 0, scrapCnt = 0, scrapIqd = 0, retCnt = 0, expIqd = 0, debtIqd = 0;
+  todayLogs.forEach((l) => {
+    const t = String(l?.type || '');
+    const amt = Math.abs(Number(l?.totalIqd || l?.amount || 0));
+    if (/مبيع|بيع|فاتورة/.test(t) && !/إرجاع|مرتجع/.test(t)) { salesCnt++; salesIqd += amt; }
+    else if (/كسر|شراء/.test(t)) { scrapCnt++; scrapIqd += amt; }
+    else if (/إرجاع|مرتجع/.test(t)) { retCnt++; }
+    else if (/مصروف|صرف/.test(t)) { expIqd += amt; }
+    else if (/دين|سداد/.test(t)) { debtIqd += amt; }
+  });
+  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || 'mark').toLowerCase();
+  const planNames = { mark: 'Mark', trader: 'التاجر', trader_elite: 'تاجر نخبة', jewelry: 'المجوهرات', quality: 'كوالتي', pro: 'Pro', studio: 'Studio 3D', aidel: 'ايدل' };
+  const lines = [`📊 ملخص اليوم — ${tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY'} (${planNames[plan] || plan})`];
+  if (salesCnt > 0) lines.push(`• المبيعات: ${salesCnt} فاتورة (${Math.round(salesIqd).toLocaleString('en-US')} د.ع)`);
+  if (scrapCnt > 0) lines.push(`• الشراء/الكسر: ${scrapCnt} عملية (${Math.round(scrapIqd).toLocaleString('en-US')} د.ع)`);
+  if (retCnt > 0) lines.push(`• المرتجعات: ${retCnt} فاتورة`);
+  if (expIqd > 0) lines.push(`• المصروفات: ${Math.round(expIqd).toLocaleString('en-US')} د.ع`);
+  if (debtIqd > 0) lines.push(`• حركة الديون: ${Math.round(debtIqd).toLocaleString('en-US')} د.ع`);
+  if (lines.length === 1) lines.push('• لا توجد حركات مسجّلة اليوم حتى الآن.');
+  const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://cold-ejtj.onrender.com';
+  lines.push(`التقرير التفصيلي: ${origin}/?tab=logs&t=${encodeURIComponent(currentTenant || '')}`);
+  return lines.join('\n');
+}
+
+function openDailySummaryModal() {
+  const modal = document.getElementById('daily-summary-modal');
+  const ta = document.getElementById('daily-summary-textarea');
+  const wa = document.getElementById('daily-summary-wa-link');
+  const txt = buildDailySummaryText();
+  if (ta) ta.value = txt;
+  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
+  if (modal) modal.classList.remove('hidden');
+}
+window.openDailySummaryModal = openDailySummaryModal;
+
+function copyDailySummaryText() {
+  const ta = document.getElementById('daily-summary-textarea');
+  if (!ta) return;
+  navigator.clipboard?.writeText(ta.value).then(() => {
+    showToast('تم نسخ ملخص اليوم بنجاح', 'success');
+  }).catch(() => {
+    ta.select();
+    document.execCommand('copy');
+    showToast('تم نسخ ملخص اليوم بنجاح', 'success');
+  });
+}
+window.copyDailySummaryText = copyDailySummaryText;
