@@ -1236,6 +1236,33 @@ function updateMixedUsd100Preview() {
   const discPrevEl = document.getElementById('pos-discount-preview');
   if (discPrevEl) discPrevEl.textContent = discIqd > 0 ? `خصم مطبّق: -${formatIQD(discIqd)}` : 'بدون خصم (0 د.ع)';
   const totalIqd = Math.max(0, grossIqd - discIqd - ex.valueIqd);
+  const totPriceEl = document.getElementById('cart-total-price');
+  const totGrossStrikeEl = document.getElementById('cart-total-gross-strike');
+  const totLblEl = document.getElementById('cart-total-label');
+  const totDiscRowEl = document.getElementById('cart-total-discount-row');
+  const totDiscLblEl = document.getElementById('cart-total-discount-label');
+  const totDiscValEl = document.getElementById('cart-total-discount-val');
+  const totAltEl = document.getElementById('cart-total-alt');
+  const hasAdj = discIqd > 0 || (ex.valueIqd || 0) > 0;
+  if (totPriceEl) totPriceEl.textContent = formatIQD(totalIqd);
+  if (totLblEl) totLblEl.textContent = hasAdj ? 'صافي الفاتورة بعد الخصم:' : 'إجمالي الفاتورة:';
+  if (totGrossStrikeEl) {
+    totGrossStrikeEl.classList.toggle('hidden', !hasAdj);
+    totGrossStrikeEl.textContent = formatIQD(grossIqd);
+  }
+  if (totDiscRowEl) {
+    totDiscRowEl.classList.toggle('hidden', !hasAdj);
+    const parts = [];
+    if (discIqd > 0) parts.push(`خصم: -${formatIQD(discIqd)}`);
+    if ((ex.valueIqd || 0) > 0) parts.push(`استبدال كسر: -${formatIQD(ex.valueIqd)}`);
+    if (totDiscLblEl) totDiscLblEl.innerHTML = `<i class="fa-solid fa-tag"></i> ${parts.join(' • ')}`;
+    if (totDiscValEl) totDiscValEl.textContent = `-${formatIQD(discIqd + (ex.valueIqd || 0))}`;
+  }
+  if (totAltEl && usdRate > 0) {
+    const billsNet = Math.floor(totalIqd / usdRate);
+    const remNet = Math.round(totalIqd - (billsNet * usdRate));
+    totAltEl.textContent = `${billsNet} ورقة ($${(billsNet * 100).toLocaleString()}) + ${formatIQD(remNet)} باقي`;
+  }
   const exValEl = document.getElementById('pos-ex-scrap-value');
   const exNetEl = document.getElementById('pos-ex-net-label');
   if (exValEl) exValEl.textContent = formatIQD(ex.valueIqd);
@@ -1275,6 +1302,7 @@ function updateMixedUsd100Preview() {
       warnEl.classList.add('hidden');
     }
   }
+  if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
 }
 
 function payFullAction(method) {
@@ -1836,6 +1864,7 @@ function renderCart() {
     if (document.getElementById('prev-piece-alt')) document.getElementById('prev-piece-alt').textContent = usdBreakdown.shortText;
   }
   updateMixedUsd100Preview();
+  if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
   updateCustomerDisplayScreen();
 }
 
@@ -2555,6 +2584,19 @@ function toggleInvDiamondFields() {
   };
   const catLblEl = document.getElementById('inv-category-picker-label');
   if (catLblEl) catLblEl.textContent = catLblMap[cat] || '🥇 ذهب صافي';
+  const jSubBar = document.getElementById('inv-jewelry-subtype-bar');
+  if (jSubBar) {
+    const showSub = cat === 'diamond' || cat === 'luxury_jewelry';
+    jSubBar.classList.toggle('hidden', !showSub);
+    const bDia = document.getElementById('btn-inv-sub-diamond');
+    const bLux = document.getElementById('btn-inv-sub-luxury');
+    if (bDia) bDia.className = cat === 'diamond'
+      ? 'flex-1 min-w-[130px] px-3 py-2 rounded-xl text-xs font-black border-2 border-sky-400 bg-sky-500 text-white cursor-pointer shadow transition flex items-center justify-center gap-1.5'
+      : 'flex-1 min-w-[130px] px-3 py-2 rounded-xl text-xs font-bold border border-sky-400/40 bg-darkbg text-sky-300 cursor-pointer transition flex items-center justify-center gap-1.5';
+    if (bLux) bLux.className = cat === 'luxury_jewelry'
+      ? 'flex-1 min-w-[130px] px-3 py-2 rounded-xl text-xs font-black border-2 border-gold bg-gold text-darkbg cursor-pointer shadow transition flex items-center justify-center gap-1.5'
+      : 'flex-1 min-w-[130px] px-3 py-2 rounded-xl text-xs font-bold border border-gold/40 bg-darkbg text-gold cursor-pointer transition flex items-center justify-center gap-1.5';
+  }
 
   const isJewPlanOnly = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
   if (isJewPlanOnly && cat === 'gold_diamond') {
@@ -2765,6 +2807,11 @@ async function addNewInventoryItem() {
   if (document.getElementById('studio-video-file')) document.getElementById('studio-video-file').value = '';
   if (document.getElementById('inv-images')) document.getElementById('inv-images').value = '';
   if (document.getElementById('inv-images-preview')) document.getElementById('inv-images-preview').innerHTML = '';
+  if (typeof syncInventoryHeroPreview === 'function') syncInventoryHeroPreview([]);
+  const _heroImg = document.getElementById('inv-hero-preview-img');
+  const _heroPh = document.getElementById('inv-hero-preview-placeholder');
+  if (_heroImg) { _heroImg.removeAttribute('src'); _heroImg.style.display = 'none'; }
+  if (_heroPh) { _heroPh.style.display = 'flex'; }
   tempImages = [];
   if (typeof STUDIO.clearStudioFormInputs === 'function') STUDIO.clearStudioFormInputs();
 
@@ -7650,15 +7697,16 @@ function setScrapCategoryMode(mode) {
 window.setScrapCategoryMode = setScrapCategoryMode;
 
 function setInvQuickCategory(cat) {
-  const norm = cat === 'rosary_gem' ? 'rosary_gem' : (cat === 'luxury_watch' ? 'luxury_watch' : (cat === 'silver' ? 'silver' : (cat === 'gold' ? 'gold' : 'jewelry')));
+  const norm = cat === 'gold_diamond' ? 'gold_diamond' : (cat === 'rosary_gem' ? 'rosary_gem' : (cat === 'luxury_watch' ? 'luxury_watch' : (cat === 'silver' ? 'silver' : (cat === 'gold' ? 'gold' : 'jewelry'))));
   window.__invQuickSpecialty = norm;
-  const isNonGold = norm !== 'gold';
+  const isNonGold = norm !== 'gold' && norm !== 'gold_diamond';
   const sel = document.getElementById('inv-category');
   if (sel) {
-    sel.value = norm === 'gold' ? 'gold' : (norm === 'silver' ? 'silver' : (norm === 'rosary_gem' ? 'rosary_gem' : (norm === 'luxury_watch' ? 'luxury_watch' : (['diamond', 'luxury_jewelry', 'gold_diamond'].includes(cat) ? cat : 'diamond'))));
+    sel.value = norm === 'gold' ? 'gold' : (norm === 'gold_diamond' ? 'gold_diamond' : (norm === 'silver' ? 'silver' : (norm === 'rosary_gem' ? 'rosary_gem' : (norm === 'luxury_watch' ? 'luxury_watch' : (['diamond', 'luxury_jewelry'].includes(cat) ? cat : 'diamond')))));
   }
   const map = {
     gold: ['btn-inv-quick-gold', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    gold_diamond: ['btn-inv-quick-gold-diamond', 'bg-amber-400 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow border border-gold', 'text-amber-200 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer border border-gold/30'],
     jewelry: ['btn-inv-quick-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
     silver: ['btn-inv-quick-silver', 'bg-slate-200 text-slate-950 font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-slate-200 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
     rosary_gem: ['btn-inv-quick-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
@@ -8718,7 +8766,11 @@ function updateLivePosInvoicePreview() {
           <strong class="text-gold font-mono shrink-0">${formatIQD(p.totalIqd)}</strong>
         </div>
       `;
-    }).join('');
+    }).join('') + (discIqd > 0 ? `
+      <div class="flex items-center justify-between gap-2 bg-rose-500/10 px-2.5 py-1.5 rounded-xl border border-rose-500/35 mt-1">
+        <span class="text-rose-300 font-bold text-[11px]"><i class="fa-solid fa-tag"></i> خصم مطبّق</span>
+        <strong class="text-rose-300 font-mono text-[11px]">-${formatIQD(discIqd)}</strong>
+      </div>` : '');
   }
 }
 window.updateLivePosInvoicePreview = updateLivePosInvoicePreview;
@@ -10181,6 +10233,14 @@ function openDailySummaryModal() {
   const txt = buildDailySummaryText();
   if (ta) ta.value = txt;
   if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
+  const dBadge = document.getElementById('daily-summary-date-badge');
+  if (dBadge) {
+    try {
+      dBadge.textContent = new Date().toLocaleDateString('ar-IQ', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+    } catch (_) {
+      dBadge.textContent = new Date().toISOString().slice(0, 10);
+    }
+  }
   if (modal) modal.classList.remove('hidden');
 }
 window.openDailySummaryModal = openDailySummaryModal;
