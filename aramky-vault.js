@@ -636,9 +636,11 @@
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       vaultState.qrStream = stream;
-      if (video) { video.srcObject = stream; await video.play(); }
+      if (errEl) errEl.classList.add('hidden');
+      if (video) { video.srcObject = stream; try { await video.play(); } catch (_) {} }
       if (box) box.classList.remove('hidden');
-      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      let detector = null;
+      try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { return; }
       const tick = async () => {
         if (!vaultState.qrStream || !video) return;
         try {
@@ -652,7 +654,11 @@
         vaultState.qrRaf = requestAnimationFrame(tick);
       };
       vaultState.qrRaf = requestAnimationFrame(tick);
-    } catch (_) {
+    } catch (e) {
+      if (vaultState.qrStream && video && video.srcObject) {
+        // Stream actually opened — ignore harmless BarcodeDetector/play warning
+        return;
+      }
       if (errEl) {
         errEl.textContent = 'تعذّر فتح الكاميرا — تأكد من منح إذن الكاميرا أو أدخل الرمز القصير يدوياً.';
         errEl.classList.remove('hidden');
@@ -860,56 +866,58 @@
     const filters = T('filters');
 
     root.innerHTML = `
-      <div class="max-w-4xl mx-auto p-3 sm:p-5 space-y-4">
-        <div class="bg-cardbg border border-gold/40 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl gold-gradient text-darkbg flex items-center justify-center shadow font-black"><i class="fa-solid fa-vault text-lg"></i></div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-black text-gold">${esc(p.nickname || T('title'))}</h2>
-                ${!isReadOnlyShare ? `<button type="button" onclick="ARAMKY_VAULT.editNickname()" class="text-[11px] text-slate-400 hover:text-gold cursor-pointer" title="${esc(T('editName'))}"><i class="fa-solid fa-pen"></i></button>` : ''}
+      <div class="max-w-3xl mx-auto p-3.5 sm:p-5 space-y-4">
+        <div class="bg-[#121216] border border-gold/40 rounded-3xl p-4 space-y-3.5 shadow-xl">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl gold-gradient text-darkbg flex items-center justify-center shadow font-black shrink-0"><i class="fa-solid fa-vault text-lg"></i></div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-black text-gold truncate">${esc(p.nickname || T('title'))}</h2>
+                  ${!isReadOnlyShare ? `<button type="button" onclick="ARAMKY_VAULT.editNickname()" class="text-xs text-slate-400 hover:text-gold cursor-pointer shrink-0" title="${esc(T('editName'))}"><i class="fa-solid fa-pen"></i></button>` : ''}
+                </div>
+                <p class="text-xs text-slate-400 truncate">${esc(T('subtitle'))}</p>
               </div>
-              <p class="text-[11px] text-slate-400">${esc(T('subtitle'))}</p>
             </div>
+            ${!isReadOnlyShare ? `<button type="button" onclick="ARAMKY_VAULT.logout()" class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 flex items-center justify-center cursor-pointer shrink-0" title="${esc(T('logout'))}"><i class="fa-solid fa-right-from-bracket"></i></button>` : ''}
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="ARAMKY_VAULT.toggleHidePrices()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg border border-gold/35 text-gold cursor-pointer">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t border-gold/20">
+            ${!isReadOnlyShare ? `<button type="button" onclick="ARAMKY_VAULT.openAddModal()" class="col-span-2 sm:flex-1 py-2.5 px-4 rounded-xl text-sm font-black gold-gradient text-darkbg shadow-lg cursor-pointer">${esc(T('addPiece'))}</button>` : ''}
+            <button type="button" onclick="ARAMKY_VAULT.toggleHidePrices()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-darkbg border border-gold/35 text-gold cursor-pointer flex items-center justify-center gap-1.5">
               <i class="fa-solid ${vaultState.hidePrices ? 'fa-eye' : 'fa-eye-slash'}"></i> ${esc(vaultState.hidePrices ? T('showPrices') : T('hidePrices'))}
             </button>
             ${!isReadOnlyShare ? `
-              <button type="button" onclick="ARAMKY_VAULT.togglePrivacy()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${p.isPublic ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-darkbg border-slate-600 text-slate-200'}">
+              <button type="button" onclick="ARAMKY_VAULT.togglePrivacy()" class="py-2.5 px-3 rounded-xl text-xs font-bold border cursor-pointer flex items-center justify-center gap-1.5 ${p.isPublic ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-darkbg border-slate-600 text-slate-200'}">
                 ${p.isPublic ? '🌐 ' + esc(T('privacyPublic')) : '🔒 ' + esc(T('privacyPrivate'))}
               </button>
-              ${p.isPublic ? `<button type="button" onclick="ARAMKY_VAULT.copyShareLink()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-sky-500/20 border border-sky-400/50 text-sky-300 cursor-pointer"><i class="fa-solid fa-link"></i> ${esc(T('copyShare'))}</button>` : ''}
-              <button type="button" onclick="ARAMKY_VAULT.openAddModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-black gold-gradient text-darkbg shadow cursor-pointer">${esc(T('addPiece'))}</button>
-              <button type="button" onclick="ARAMKY_VAULT.logout()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 border border-rose-400/40 text-rose-300 cursor-pointer" title="${esc(T('logout'))}"><i class="fa-solid fa-right-from-bracket"></i></button>
+              ${p.isPublic ? `<button type="button" onclick="ARAMKY_VAULT.copyShareLink()" class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-sky-500/20 border border-sky-400/50 text-sky-300 cursor-pointer flex items-center justify-center gap-1.5"><i class="fa-solid fa-link"></i> ${esc(T('copyShare'))}</button>` : ''}
             ` : ''}
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 text-center">
-            <span class="block text-[10px] text-slate-400">${esc(T('kpiCount'))}</span>
-            <strong class="text-lg font-black text-white">${allItems.length}</strong>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-[#121216] border border-gold/30 rounded-2xl p-4 text-center">
+            <span class="block text-xs text-slate-400 mb-1">${esc(T('kpiCount'))}</span>
+            <strong class="text-2xl font-black text-white">${allItems.length}</strong>
           </div>
-          <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 text-center">
-            <span class="block text-[10px] text-slate-400">${esc(T('kpiGoldWeight'))}</span>
-            <strong class="text-lg font-black text-amber-300">${totalGoldW.toFixed(2)} g</strong>
+          <div class="bg-[#121216] border border-gold/30 rounded-2xl p-4 text-center">
+            <span class="block text-xs text-slate-400 mb-1">${esc(T('kpiGoldWeight'))}</span>
+            <strong class="text-2xl font-black text-amber-300" dir="ltr">${totalGoldW.toFixed(2)} g</strong>
           </div>
-          <div class="bg-cardbg border border-gold/30 rounded-2xl p-3.5 text-center">
-            <span class="block text-[10px] text-slate-400">${esc(T('kpiPurchase'))}</span>
-            <strong class="text-sm sm:text-base font-black text-slate-200 font-mono">${mask(totalPurchase)}</strong>
+          <div class="bg-[#121216] border border-gold/30 rounded-2xl p-4 text-center">
+            <span class="block text-xs text-slate-400 mb-1">${esc(T('kpiPurchase'))}</span>
+            <strong class="text-base sm:text-lg font-black text-slate-100 font-mono">${mask(totalPurchase)}</strong>
           </div>
-          <div class="bg-gradient-to-br from-gold/20 to-cardbg border border-gold/55 rounded-2xl p-3.5 text-center">
-            <span class="block text-[10px] text-gold font-bold">${esc(T('kpiCurrent'))}</span>
-            <strong class="text-sm sm:text-base font-black text-gold font-mono">${mask(totalCurrent)}</strong>
-            ${vaultState.lastRatesAt ? `<span class="block text-[9px] text-slate-400 mt-0.5">${esc(T('lastUpdate'))}: ${esc(vaultState.lastRatesAt)}</span>` : ''}
+          <div class="bg-gradient-to-br from-gold/20 to-[#121216] border border-gold/55 rounded-2xl p-4 text-center">
+            <span class="block text-xs text-gold font-bold mb-1">${esc(T('kpiCurrent'))}</span>
+            <strong class="text-base sm:text-lg font-black text-gold font-mono">${mask(totalCurrent)}</strong>
+            ${vaultState.lastRatesAt ? `<span class="block text-[10px] text-slate-400 mt-1">${esc(T('lastUpdate'))}: ${esc(vaultState.lastRatesAt)}</span>` : ''}
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           ${Object.entries(filters).map(([k, lbl]) => `
-            <button type="button" onclick="ARAMKY_VAULT.setFilter('${k}')" class="px-3.5 py-1.5 rounded-full text-xs font-black cursor-pointer border transition ${activeFilter === k ? 'gold-gradient text-darkbg border-gold shadow' : 'bg-cardbg text-slate-300 border-gold/25 hover:border-gold/60'}">${esc(lbl)}</button>
+            <button type="button" onclick="ARAMKY_VAULT.setFilter('${k}')" class="shrink-0 px-4 py-2 rounded-full text-xs font-black cursor-pointer border transition ${activeFilter === k ? 'gold-gradient text-darkbg border-gold shadow' : 'bg-[#121216] text-slate-300 border-gold/30 hover:border-gold/60'}">${esc(lbl)}</button>
           `).join('')}
         </div>
 
@@ -985,9 +993,26 @@
     document.getElementById('vault-piece-detail-modal')?.classList.remove('hidden');
   }
 
+
+  let _prevViewportContent = null;
+  function setVaultMobileViewport(enable) {
+    try {
+      const vp = document.querySelector('meta[name="viewport"]');
+      if (!vp) return;
+      if (enable) {
+        if (_prevViewportContent === null) _prevViewportContent = vp.getAttribute('content') || '';
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+      } else if (_prevViewportContent !== null) {
+        vp.setAttribute('content', _prevViewportContent);
+        _prevViewportContent = null;
+      }
+    } catch (_) {}
+  }
+
   async function openVault(sharedId) {
     loadSession();
     vaultState.sharedViewProfile = null;
+    setVaultMobileViewport(true);
     document.getElementById('aramky-vault-modal')?.classList.remove('hidden');
     if (sharedId) {
       const pub = await pullPublicSharedVault(sharedId);
@@ -1010,6 +1035,7 @@
   function closeVault() {
     stopQrScanner();
     document.getElementById('aramky-vault-modal')?.classList.add('hidden');
+    setVaultMobileViewport(false);
   }
 
   global.ARAMKY_VAULT = {
