@@ -2610,6 +2610,8 @@ function toggleInvDiamondFields() {
   const goldCondBox = document.getElementById('inv-gold-condition-box');
   const varPriceBtn = document.getElementById('btn-inv-price-variable');
   if (karatBtn) karatBtn.classList.toggle('hidden', isPureNonGold);
+  const originBox = document.getElementById('inv-gold-origin-box');
+  if (originBox) originBox.classList.toggle('hidden', isPureNonGold);
   if (weightInp) weightInp.classList.toggle('hidden', isPureNonGold);
   if (weightModeBox) weightModeBox.classList.toggle('hidden', isPureNonGold);
   if (makingInp) makingInp.classList.toggle('hidden', isPureNonGold);
@@ -2625,6 +2627,7 @@ async function addNewInventoryItem() {
   const name = String(document.getElementById('inv-name')?.value || '').trim();
   const karat = String(document.getElementById('inv-karat')?.value || '21');
   const condition = document.getElementById('inv-condition')?.value === 'used' ? 'used' : 'new';
+  const goldOrigin = String(document.getElementById('inv-gold-origin')?.value || 'عراقي').trim();
   const weightMode = document.getElementById('inv-weight-mode')?.value === 'per_unit' ? 'per_unit' : 'uniform';
   let weight = Math.max(0, Number(document.getElementById('inv-weight')?.value) || 0);
   const qty = Math.max(1, Math.floor(Number(document.getElementById('inv-qty')?.value) || 1));
@@ -7729,6 +7732,20 @@ function setInvQuickCategory(cat) {
 }
 window.setInvQuickCategory = setInvQuickCategory;
 
+function setInventoryGoldOrigin(origin) {
+  const val = String(origin || 'عراقي').trim();
+  const inp = document.getElementById('inv-gold-origin');
+  if (inp) inp.value = val;
+  document.querySelectorAll('[data-gold-origin]').forEach((btn) => {
+    const isAct = btn.getAttribute('data-gold-origin') === val;
+    btn.className = isAct
+      ? 'bg-gold text-darkbg font-black px-3 py-1.5 rounded-xl text-xs shadow cursor-pointer'
+      : 'bg-cardbg text-amber-200 border border-gold/35 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer';
+  });
+}
+window.setInventoryGoldOrigin = setInventoryGoldOrigin;
+
+
 function renderJewelryAudit(specFilter) {
   const mode = specFilter || document.getElementById('logs-audit-specialty')?.value || 'jewelry';
   const tbody = document.getElementById('jwl-audit-tbody');
@@ -10279,26 +10296,116 @@ function buildDailySummaryText() {
   const todayStr = new Date().toISOString().slice(0, 10);
   const logs = Array.isArray(tenantDb?.logs) ? tenantDb.logs : [];
   const todayLogs = logs.filter((l) => String(l?.date || l?.createdAt || '').slice(0, 10) === todayStr);
-  let salesCnt = 0, salesIqd = 0, scrapCnt = 0, scrapIqd = 0, retCnt = 0, expIqd = 0, debtIqd = 0;
+
+  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || 'mark').toLowerCase();
+  const planNames = { mark: 'Mark', trader: 'التاجر', trader_elite: 'تاجر نخبة', jewelry: 'المجوهرات', quality: 'كوالتي', pro: 'Pro', studio: 'Studio 3D', aidel: 'ايدل' };
+  const storeName = tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY';
+  let dateLabel = todayStr;
+  try {
+    dateLabel = new Date().toLocaleDateString('ar-IQ', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+  } catch (_) {}
+
+  const goldByKarat = {}; // { '21': { qty, weight, iqd } }
+  const cats = {
+    gold_diamond: { lbl: '💎 ذهب + ألماس', qty: 0, iqd: 0 },
+    diamond: { lbl: '💠 ألماس حر', qty: 0, iqd: 0 },
+    luxury_jewelry: { lbl: '✨ مجوهرات فاخرة', qty: 0, iqd: 0 },
+    silver: { lbl: '🥈 فضة 925', qty: 0, iqd: 0 },
+    rosary_gem: { lbl: '📿 سبح وأحجار', qty: 0, iqd: 0 },
+    luxury_watch: { lbl: '⌚ ساعات فاخرة', qty: 0, iqd: 0 }
+  };
+
+  let salesInvoices = 0, salesIqd = 0, estProfitIqd = 0;
+  let scrapCnt = 0, scrapWeight = 0, scrapIqd = 0;
+  let retCnt = 0, expIqd = 0, debtIqd = 0;
+
+  const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+
   todayLogs.forEach((l) => {
     const t = String(l?.type || '');
     const amt = Math.abs(Number(l?.totalIqd || l?.amount || 0));
-    if (/مبيع|بيع|فاتورة/.test(t) && !/إرجاع|مرتجع/.test(t)) { salesCnt++; salesIqd += amt; }
-    else if (/كسر|شراء/.test(t)) { scrapCnt++; scrapIqd += amt; }
-    else if (/إرجاع|مرتجع/.test(t)) { retCnt++; }
-    else if (/مصروف|صرف/.test(t)) { expIqd += amt; }
-    else if (/دين|سداد/.test(t)) { debtIqd += amt; }
-  });
-  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || 'mark').toLowerCase();
-  const planNames = { mark: 'Mark', trader: 'التاجر', trader_elite: 'تاجر نخبة', jewelry: 'المجوهرات', quality: 'كوالتي', pro: 'Pro', studio: 'Studio 3D', aidel: 'ايدل' };
-  const lines = [`📊 ملخص اليوم — ${tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY'} (${planNames[plan] || plan})`];
-  if (salesCnt > 0) lines.push(`• المبيعات: ${salesCnt} فاتورة (${Math.round(salesIqd).toLocaleString('en-US')} د.ع)`);
-  if (scrapCnt > 0) lines.push(`• الشراء/الكسر: ${scrapCnt} عملية (${Math.round(scrapIqd).toLocaleString('en-US')} د.ع)`);
-  if (retCnt > 0) lines.push(`• المرتجعات: ${retCnt} فاتورة`);
-  if (expIqd > 0) lines.push(`• المصروفات: ${Math.round(expIqd).toLocaleString('en-US')} د.ع`);
-  if (debtIqd > 0) lines.push(`• حركة الديون: ${Math.round(debtIqd).toLocaleString('en-US')} د.ع`);
-  if (lines.length === 1) lines.push('• لا توجد حركات مسجّلة اليوم حتى الآن.');
+    const items = Array.isArray(l?.items) ? l.items : [];
 
+    if (/مبيع|بيع|فاتورة/.test(t) && !/إرجاع|مرتجع/.test(t)) {
+      salesInvoices++;
+      salesIqd += amt;
+      estProfitIqd += Math.max(0, Number(l?.profitIqd || l?.makingTotalIqd || l?.netProfit || 0));
+
+      if (items.length > 0) {
+        items.forEach((it) => {
+          const cat = String(it?.category || '').toLowerCase();
+          const qty = Math.max(1, Number(it?.qty) || 1);
+          const w = Number(it?.weight) || 0;
+          const pIqd = Math.round(Number(it?.totalIqd || it?.priceIqd || 0));
+          estProfitIqd += Math.max(0, Number(it?.profitIqd || it?.makingTotalIqd || 0));
+          if (cats[cat]) {
+            cats[cat].qty += qty;
+            cats[cat].iqd += pIqd;
+          } else {
+            const k = String(it?.karat || '21').replace(/[^\d]/g, '') || '21';
+            if (!goldByKarat[k]) goldByKarat[k] = { qty: 0, weight: 0, iqd: 0 };
+            goldByKarat[k].qty += qty;
+            goldByKarat[k].weight += w * qty;
+            goldByKarat[k].iqd += pIqd;
+          }
+        });
+      } else {
+        const w = Number(l?.weight) || 0;
+        const k = String(l?.karat || '').replace(/[^\d]/g, '');
+        if (k) {
+          if (!goldByKarat[k]) goldByKarat[k] = { qty: 0, weight: 0, iqd: 0 };
+          goldByKarat[k].qty += 1;
+          goldByKarat[k].weight += w;
+          goldByKarat[k].iqd += amt;
+        }
+      }
+    } else if (/كسر|شراء/.test(t)) {
+      scrapCnt++;
+      scrapWeight += Number(l?.weight) || 0;
+      scrapIqd += amt;
+    } else if (/إرجاع|مرتجع/.test(t)) {
+      retCnt++;
+    } else if (/مصروف|صرف/.test(t)) {
+      expIqd += amt;
+    } else if (/دين|سداد/.test(t)) {
+      debtIqd += amt;
+    }
+  });
+
+  const lines = [
+    `👑 التقرير اليومي التنفيذي — ${storeName}`,
+    `باقة: ${planNames[plan] || plan} • ${dateLabel}`,
+    `────────────────────`
+  ];
+
+  const kKeys = Object.keys(goldByKarat).sort((a, b) => Number(b) - Number(a));
+  if (kKeys.length > 0) {
+    lines.push('🥇 مبيعات الذهب حسب العيار:');
+    kKeys.forEach((k) => {
+      const g = goldByKarat[k];
+      lines.push(`  • عيار ${k}: ${g.qty} قطعة | ${g.weight.toFixed(2)} غ | ${fmt(g.iqd)} د.ع`);
+    });
+  }
+
+  const catLines = Object.values(cats).filter((c) => c.qty > 0).map((c) => `  • ${c.lbl}: ${c.qty} قطعة | ${fmt(c.iqd)} د.ع`);
+  if (catLines.length > 0) {
+    lines.push('💎 مبيعات الأقسام الأخرى:');
+    lines.push(...catLines);
+  }
+
+  if (salesInvoices > 0) {
+    lines.push(`────────────────────`);
+    lines.push(`🧾 إجمالي المبيعات: ${salesInvoices} فاتورة | ${fmt(salesIqd)} د.ع`);
+    if (estProfitIqd > 0) lines.push(`📈 صافي الربح التقديري: ${fmt(estProfitIqd)} د.ع`);
+  }
+  if (scrapCnt > 0) lines.push(`♻️ شراء كسر: ${scrapCnt} عملية${scrapWeight > 0 ? ` | ${scrapWeight.toFixed(2)} غ` : ''} | ${fmt(scrapIqd)} د.ع`);
+  if (retCnt > 0) lines.push(`↩️ المرتجعات: ${retCnt} فاتورة`);
+  if (expIqd > 0) lines.push(`💸 المصروفات: ${fmt(expIqd)} د.ع`);
+  if (debtIqd > 0) lines.push(`📒 حركة الديون: ${fmt(debtIqd)} د.ع`);
+
+  if (salesInvoices === 0 && scrapCnt === 0 && retCnt === 0 && expIqd === 0 && debtIqd === 0) {
+    lines.push('• لا توجد حركات مسجّلة اليوم حتى الآن.');
+  }
   return lines.join('\n');
 }
 

@@ -145,7 +145,7 @@
     hidePrices: false,
     session: null,
     profile: null,
-    pendingEmail: '',
+    pendingEmail: (function(){try{return localStorage.getItem('aramky_vault_pending_email_v1')||'';}catch(_){return '';}})(),
     qrStream: null,
     qrRaf: null,
     activePiece: null,
@@ -246,7 +246,14 @@
     const emailInp = document.getElementById('vault-login-email');
     const statusEl = document.getElementById('vault-login-status');
     const btn = document.getElementById('vault-send-otp-btn');
-    const email = String(emailInp?.value || '').trim().toLowerCase();
+    const rawInput = String(emailInp?.value || '').trim();
+    if (/^\d{6,8}$/.test(rawInput) && vaultState.pendingEmail) {
+      const otpBox = document.getElementById('vault-login-otp');
+      if (otpBox) otpBox.value = rawInput;
+      if (emailInp) emailInp.value = vaultState.pendingEmail;
+      return verifyEmailOtp();
+    }
+    const email = rawInput.toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       if (statusEl) { statusEl.className = 'text-xs font-bold text-rose-400 text-center'; statusEl.textContent = 'أدخل بريداً إلكترونياً صحيحاً.'; }
       return;
@@ -271,7 +278,7 @@
         throw new Error(err?.msg || err?.error_description || `HTTP ${res.status}`);
       }
       vaultState.pendingEmail = email;
-      document.getElementById('vault-step-email')?.classList.add('hidden');
+      try { localStorage.setItem('aramky_vault_pending_email_v1', email); } catch (_) {}
       document.getElementById('vault-step-otp')?.classList.remove('hidden');
       const sentEl = document.getElementById('vault-otp-email-label');
       if (sentEl) sentEl.textContent = email;
@@ -316,6 +323,8 @@
       if (!data || !data.access_token) {
         throw new Error(lastErr || 'الرمز غير صحيح أو منتهي الصلاحية — استخدم آخر رمز وصلك');
       }
+      try { localStorage.removeItem('aramky_vault_pending_email_v1'); } catch (_) {}
+      vaultState.pendingEmail = '';
       saveSession({
         email,
         userId: data?.user?.id || email,
@@ -817,15 +826,16 @@
             <p class="text-xs text-slate-400 leading-relaxed">${esc(T('loginSub'))}</p>
           </div>
           <div class="bg-cardbg border border-gold/35 rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div id="vault-step-email" class="space-y-3">
-              <input type="email" id="vault-login-email" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
+            <div id="vault-step-email" class="space-y-2.5">
+              <label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
+              <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
               <button type="button" id="vault-send-otp-btn" onclick="ARAMKY_VAULT.sendEmailOtp()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('sendOtp'))}</button>
             </div>
-            <div id="vault-step-otp" class="hidden space-y-3">
-              <div class="text-center text-xs text-slate-300">أرسلنا رمز 6 أرقام إلى: <strong id="vault-otp-email-label" class="text-gold font-mono"></strong></div>
-              <input type="text" id="vault-login-otp" inputmode="numeric" maxlength="6" placeholder="${esc(T('otpPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-darkbg border border-gold/45 rounded-2xl px-4 py-3 text-xl font-black font-mono text-gold text-center tracking-[0.4em] outline-none">
-              <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('verifyOtp'))}</button>
-              <button type="button" onclick="document.getElementById('vault-step-otp')?.classList.add('hidden');document.getElementById('vault-step-email')?.classList.remove('hidden');" class="w-full text-xs text-slate-400 hover:text-gold font-bold cursor-pointer py-1">${esc(T('resendOtp'))}</button>
+            <div id="vault-step-otp" class="${vaultState.pendingEmail ? '' : 'hidden'} space-y-2.5 pt-3 border-t border-gold/25">
+              <label class="block text-[11px] font-black text-emerald-300">2. رمز التحقق (6 أرقام)</label>
+              <div class="text-center text-[11px] text-slate-300">أرسلنا الرمز إلى: <strong id="vault-otp-email-label" class="text-gold font-mono">${esc(vaultState.pendingEmail || '')}</strong></div>
+              <input type="text" id="vault-login-otp" inputmode="numeric" maxlength="6" placeholder="${esc(T('otpPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-darkbg border border-emerald-400/50 rounded-2xl px-4 py-3 text-xl font-black font-mono text-gold text-center tracking-[0.4em] outline-none">
+              <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-emerald-500 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('verifyOtp'))}</button>
             </div>
             <div id="vault-login-status" class="text-xs font-bold text-center min-h-[18px]"></div>
           </div>
