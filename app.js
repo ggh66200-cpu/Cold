@@ -10028,8 +10028,10 @@ function getOrCreateInvoiceVerifyCode(model) {
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
   const tail = String(Date.now()).slice(-3);
   const code = `ARM-${rand}${tail}`;
+  const shortCode = `ARK-${String(Math.floor(1000 + Math.random() * 9000))}`;
   const snapshot = {
     code,
+    shortCode,
     invoiceId: invId,
     tenantCode: String(currentTenant || '').toUpperCase(),
     storeName: tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ARAMKY',
@@ -10067,7 +10069,7 @@ function buildInvoiceVerifyQrBlock(model) {
           <img src="${qrSrc}" alt="QR" style="width:92px;height:92px;border-radius:6px;border:1.5px solid #0f172a;background:#ffffff;padding:2px;flex-shrink:0;image-rendering:pixelated;">
           <div style="font-size:10.5px;color:#334155;line-height:1.5;">
             <strong style="color:#0f172a;display:block;">تحقق من الفاتورة وقيّم الخدمة (مرة واحدة)</strong>
-            <span style="font-family:monospace;color:#92400e;font-weight:800;font-size:11px;">${escapeHtml(vCode)}</span><br>
+            <span style="font-family:monospace;color:#92400e;font-weight:800;font-size:11px;">${escapeHtml(vCode)}${(tenantDb?.verifySnapshots?.[vCode]?.shortCode) ? ' • ' + escapeHtml(tenantDb.verifySnapshots[vCode].shortCode) : ''}</span><br>
             <span style="color:#64748b;">الأسعار مُثبّتة بسعر يوم الشراء</span>
           </div>
         </div>
@@ -10109,6 +10111,35 @@ function copyInvoiceVerifyUrl(url) {
 }
 window.copyInvoiceVerifyUrl = copyInvoiceVerifyUrl;
 
+function openManualVerifyLookup() {
+  const modal = document.getElementById('manual-verify-lookup-modal');
+  const inp = document.getElementById('manual-verify-code-input');
+  const err = document.getElementById('manual-verify-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  if (inp) inp.value = '';
+  if (modal) modal.classList.remove('hidden');
+  setTimeout(() => { try { inp?.focus(); } catch (_) {} }, 120);
+}
+window.openManualVerifyLookup = openManualVerifyLookup;
+
+async function submitManualVerifyLookup() {
+  const inp = document.getElementById('manual-verify-code-input');
+  const err = document.getElementById('manual-verify-error');
+  const vCode = String(inp?.value || '').trim().toUpperCase();
+  if (!vCode || vCode.length < 4) {
+    if (err) {
+      err.textContent = 'اكتب رمز الفاتورة بشكل صحيح (مثال: ARM-FX9I063)';
+      err.classList.remove('hidden');
+    }
+    return;
+  }
+  if (err) err.classList.add('hidden');
+  document.getElementById('manual-verify-lookup-modal')?.classList.add('hidden');
+  await openInvoiceVerifyModal(vCode, '');
+}
+window.submitManualVerifyLookup = submitManualVerifyLookup;
+
+
 
 function checkUrlVerifyToken() {
   try {
@@ -10138,6 +10169,21 @@ async function openInvoiceVerifyModal(vCode, tCode) {
       const remote = await CORE.pullTenantFromSupabase(tCode);
       if (remote && remote.verifySnapshots && remote.verifySnapshots[vCode]) {
         snap = remote.verifySnapshots[vCode];
+      }
+    } catch (_) {}
+  }
+  if (!snap && !tCode && typeof CORE?.pullSubscribersFromSupabase === 'function' && typeof CORE?.pullTenantFromSupabase === 'function' && CORE.isSupabaseReady && CORE.isSupabaseReady()) {
+    try {
+      const subs = await CORE.pullSubscribersFromSupabase();
+      const codes = Array.isArray(subs) ? subs.map((s) => String(s?.code || s?.tenant_code || s?.id || '').trim().toUpperCase()).filter(Boolean) : [];
+      for (let i = 0; i < codes.length; i++) {
+        try {
+          const remote = await CORE.pullTenantFromSupabase(codes[i]);
+          if (remote && remote.verifySnapshots && remote.verifySnapshots[vCode]) {
+            snap = remote.verifySnapshots[vCode];
+            break;
+          }
+        } catch (_) {}
       }
     } catch (_) {}
   }
