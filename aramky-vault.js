@@ -259,10 +259,12 @@
     if (btn) btn.disabled = true;
     if (statusEl) { statusEl.className = 'text-xs font-bold text-amber-300 text-center'; statusEl.textContent = 'جاري إرسال رمز التحقق...'; }
     try {
-      const res = await fetch(`${sb.url}/auth/v1/otp`, {
+      const origin = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://cold-ejtj.onrender.com';
+      const redirectTo = `${origin}/?vault=1`;
+      const res = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'apikey': sb.key },
-        body: JSON.stringify({ email, create_user: true })
+        body: JSON.stringify({ email, create_user: true, data: {} })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -296,14 +298,23 @@
     if (btn) btn.disabled = true;
     if (statusEl) { statusEl.className = 'text-xs font-bold text-amber-300 text-center'; statusEl.textContent = 'جاري التحقق من الرمز...'; }
     try {
-      const res = await fetch(`${sb.url}/auth/v1/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': sb.key },
-        body: JSON.stringify({ type: 'email', email, token })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.access_token) {
-        throw new Error(data?.error_description || data?.msg || 'الرمز غير صحيح أو منتهي الصلاحية');
+      let data = null;
+      let lastErr = '';
+      for (const otpType of ['email', 'signup', 'magiclink']) {
+        const res = await fetch(`${sb.url}/auth/v1/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': sb.key },
+          body: JSON.stringify({ type: otpType, email, token })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (res.ok && payload?.access_token) {
+          data = payload;
+          break;
+        }
+        lastErr = payload?.error_description || payload?.msg || lastErr;
+      }
+      if (!data || !data.access_token) {
+        throw new Error(lastErr || 'الرمز غير صحيح أو منتهي الصلاحية — استخدم آخر رمز وصلك');
       }
       saveSession({
         email,
@@ -1042,8 +1053,67 @@
     shareStoryCard
   };
 
+  async function handleMagicLinkHash() {
+    try {
+      const hash = String(window.location.hash || '').replace(/^#/, '');
+      if (!hash || !hash.includes('access_token=')) return false;
+      const hp = new URLSearchParams(hash);
+      const accessToken = hp.get('access_token');
+      if (!accessToken) return false;
+      const expiresIn = Number(hp.get('expires_in')) || 3600;
+      const sb = getSbConfig();
+      let email = '';
+      let userId = '';
+      if (sb.ready) {
+        try {
+          const res = await fetch(`${sb.url}/auth/v1/user`, {
+            headers: { 'apikey': sb.key, 'Authorization': `Bearer ${accessToken}` }
+          });
+          if (res.ok) {
+            const u = await res.json();
+            email = String(u?.email || '').trim().toLowerCase();
+            userId = String(u?.id || email);
+          }
+        } catch (_) {}
+      }
+      if (!email) {
+        try {
+          const parts = accessToken.split('.');
+          if (parts.length >= 2) {
+            const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+            email = String(payload?.email || '').trim().toLowerCase();
+            userId = String(payload?.sub || email);
+          }
+        } catch (_) {}
+      }
+      if (email) {
+        saveSession({
+          email,
+          userId: userId || email,
+          accessToken,
+          expiresAt: Date.now() + expiresIn * 1000
+        });
+        vaultState.profile = loadLocalVault(email);
+        // Clean hash from URL bar cleanly
+        try {
+          const cleanUrl = window.location.pathname + '?vault=1';
+          window.history.replaceState({}, document.title, cleanUrl);
+        } catch (_) {}
+        await openVault('');
+        notify('تم تسجيل دخولك إلى خزنة أرامكي بنجاح!', 'success');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     try {
+      const hash = String(window.location.hash || '');
+      if (hash.includes('access_token=')) {
+        setTimeout(() => handleMagicLinkHash(), 200);
+        return;
+      }
       const params = new URLSearchParams(window.location.search || '');
       const share = params.get('vault_share');
       if (share) {
