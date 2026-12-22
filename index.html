@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=173">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=173">
-<link rel="apple-touch-icon" href="/icon.png?v=173">
+<link rel="icon" href="/favicon.ico?v=174">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=174">
+<link rel="apple-touch-icon" href="/icon.png?v=174">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4125,6 +4125,52 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
 }
 </style>
 
+
+<style id="aramky-v174-css">
+.aramky-qzero-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.aramky-qzero-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.aramky-qzero-btn {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: monospace;
+  background: rgba(201, 168, 76, 0.14);
+  color: #D4AF37;
+  border: 1px solid rgba(201, 168, 76, 0.38);
+  cursor: pointer;
+}
+.aramky-qzero-btn:hover {
+  background: #C9A84C;
+  color: #0B0B0D;
+}
+.aramky-money-preview {
+  font-size: 10px;
+  font-weight: 700;
+  color: #C9A84C;
+  direction: ltr;
+}
+body.aramky-day-mode .aramky-qzero-btn {
+  background: #FAF3E0;
+  color: #7D5E14;
+  border-color: rgba(125, 94, 20, 0.35);
+}
+body.aramky-day-mode .aramky-money-preview {
+  color: #7D5E14;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -4136,8 +4182,8 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=173"
-        data-next-src="/icon.png?v=173"
+        src="/splash-aramky.png?v=174"
+        data-next-src="/icon.png?v=174"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4294,13 +4340,13 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=173" onerror="this.src='/icon.png?v=173'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=174" onerror="this.src='/icon.png?v=174'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=173" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=174" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -6311,6 +6357,7 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <button type="button" onclick="openPriceModal()" class="gold-gradient text-darkbg font-black px-3.5 py-2 rounded-xl cursor-pointer shadow"><i class="fa-solid fa-coins"></i> الأسعار اليومية</button>
           <button type="button" onclick="openReturnModal()" class="bg-darkbg border border-gold/40 text-gold font-bold px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-rotate-left"></i> إرجاع فاتورة</button>
+          <button type="button" onclick="openDailySummaryModal()" class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-brands fa-whatsapp"></i> إرسال ملخص اليوم</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 bg-darkbg border border-gold/35 p-3 rounded-2xl text-xs">
@@ -6776,6 +6823,9 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
         <input type="number" id="calc-seller-quote" oninput="calcSmartGold()" placeholder="أدخل السعر الذي طلبه البائع للمقارنة..." class="w-full bg-darkbg border border-slate-700 focus:border-gold p-2.5 rounded-xl text-white font-bold outline-none text-xs">
         <div id="calc-quote-diff" class="text-[11px] font-bold text-slate-400 hidden"></div>
       </div>
+      <div class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
+        <i class="fa-solid fa-circle-info text-gold"></i> الحاسبة مخصّصة للذهب الصافي حسب الوزن؛ أما الألماس والساعات والسبح فتُسعّر حسب الشهادة والمواصفات.
+      </div>
     </div>
     <button type="button" onclick="toggleCalcModal()" class="w-full bg-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold">إغلاق</button>
   </div>
@@ -7073,11 +7123,11 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=173"></script>
-<script src="/aramky-i18n.js?v=173"></script>
+<script src="/aramky-core.js?v=174"></script>
+<script src="/aramky-i18n.js?v=174"></script>
 <script src="/aramky-studio.js?v=136"
 ></script>
-<script src="/app.js?v=173"></script>
+<script src="/app.js?v=174"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7240,7 +7290,7 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=173" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=174" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -7510,6 +7560,37 @@ body.aramky-day-mode #pos-mark-barcode-bar span.text-gold {
     <div style="display:flex;gap:8px;">
       <button type="button" onclick="confirmAramkyGeoRequest()" style="flex:1;background:#C9A84C;color:#0B0B0D;border:none;border-radius:14px;padding:11px 12px;font-size:12px;font-weight:800;cursor:pointer;">السماح</button>
       <button type="button" onclick="closeAramkyGeoPreprompt()" style="flex:1;background:#0B0B0D;color:#F5F3EE;border:1px solid rgba(201,168,76,0.28);border-radius:14px;padding:11px 12px;font-size:12px;font-weight:700;cursor:pointer;">لاحقاً</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="aramky-verify-modal" style="z-index:10180;" class="fixed inset-0 modal-overlay hidden flex items-center justify-center p-4">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-md w-full space-y-4 border-2 border-gold/60 shadow-2xl max-h-[90vh] overflow-y-auto text-xs">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full gold-gradient flex items-center justify-center text-darkbg text-sm shadow"><i class="fa-solid fa-shield-check"></i></span>
+        <div>
+          <h3 class="text-sm font-black text-gold">التحقق من الفاتورة والتقييم</h3>
+          <p id="verify-modal-code" class="text-[10px] text-slate-400 font-mono">--</p>
+        </div>
+      </div>
+      <button type="button" onclick="document.getElementById('aramky-verify-modal')?.classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
+    </div>
+    <div id="verify-modal-body" class="space-y-3"></div>
+  </div>
+</div>
+
+<div id="daily-summary-modal" style="z-index:10170;" class="fixed inset-0 modal-overlay hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="luxury-modal-card p-5 rounded-3xl max-w-md w-full space-y-3 border-2 border-emerald-400/50 shadow-2xl text-xs">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <h3 class="text-sm font-black text-emerald-300"><i class="fa-brands fa-whatsapp"></i> ملخص الجرد اليومي المختصر</h3>
+      <button type="button" onclick="document.getElementById('daily-summary-modal')?.classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
+    </div>
+    <textarea id="daily-summary-textarea" readonly rows="8" class="w-full bg-darkbg border border-gold/30 rounded-2xl p-3 text-slate-100 leading-relaxed outline-none"></textarea>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="copyDailySummaryText()" class="bg-gold text-darkbg font-black py-2.5 rounded-xl cursor-pointer"><i class="fa-regular fa-copy"></i> نسخ الملخص</button>
+      <a id="daily-summary-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 text-slate-950 font-black py-2.5 rounded-xl text-center flex items-center justify-center gap-1.5"><i class="fa-brands fa-whatsapp text-sm"></i> إرسال واتساب</a>
     </div>
   </div>
 </div>
