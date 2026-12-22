@@ -9891,11 +9891,16 @@ window.syncPublicMarketplaceThemeIcon = syncPublicMarketplaceThemeIcon;
 // =========================================================
 var ARAMKY_MONEY_INPUT_IDS = [
   'exp-amount', 'studio-exp-amount', 'trd-fee-discount', 'pos-discount-val',
-  'pay-usd', 'scrap-mithqal-price', 'scrap-eval-price', 'scrap-pay-usd',
-  's3d-making', 'inv-making', 'inv-fixed-price', 'debt-amount',
-  'mithqal-audit-custom-price', 'price-usd', 'new-price-karat-mq',
+  'pay-usd', 'pay-iqd', 'pos-paid-iqd', 'pos-cash-iqd', 'pos-manual-price',
+  'scrap-mithqal-price', 'scrap-eval-price', 'scrap-pay-usd', 'scrap-pay-iqd',
+  's3d-making', 'inv-making', 'inv-fixed-price', 'inv-diamond-value-iqd',
+  'imp-fee-transfer', 'imp-fee-shipping', 'imp-fee-customs',
+  'debt-amount', 'mithqal-audit-custom-price',
+  'price-usd', 'price-m24', 'price-m22', 'price-m21', 'price-m18', 'price-m14', 'price-m9',
+  'new-price-karat-mq',
   'calc-making-rate', 'calc-mithqal-price', 'calc-usd-rate',
-  'edit-inv-making', 'edit-inv-base-usd', 'dcm-action-amount', 'test-mq-price'
+  'edit-inv-making', 'edit-inv-dia-val', 'edit-inv-fixed-iqd', 'edit-inv-base-usd',
+  'dcm-action-amount', 'test-mq-price'
 ];
 
 function formatMoneyPreviewText(rawVal) {
@@ -9945,8 +9950,16 @@ function attachAramkyMoneyHelpers() {
 }
 window.attachAramkyMoneyHelpers = attachAramkyMoneyHelpers;
 document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(attachAramkyMoneyHelpers, 350);
+  setTimeout(attachAramkyMoneyHelpers, 250);
   setTimeout(checkUrlVerifyToken, 650);
+  try {
+    let _qzTimer = null;
+    const _qzObs = new MutationObserver(() => {
+      if (_qzTimer) clearTimeout(_qzTimer);
+      _qzTimer = setTimeout(attachAramkyMoneyHelpers, 180);
+    });
+    _qzObs.observe(document.body, { childList: true, subtree: true });
+  } catch (_) {}
 });
 
 // =========================================================
@@ -10157,8 +10170,7 @@ function buildDailySummaryText() {
   if (expIqd > 0) lines.push(`• المصروفات: ${Math.round(expIqd).toLocaleString('en-US')} د.ع`);
   if (debtIqd > 0) lines.push(`• حركة الديون: ${Math.round(debtIqd).toLocaleString('en-US')} د.ع`);
   if (lines.length === 1) lines.push('• لا توجد حركات مسجّلة اليوم حتى الآن.');
-  const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://cold-ejtj.onrender.com';
-  lines.push(`التقرير التفصيلي: ${origin}/?tab=logs&t=${encodeURIComponent(currentTenant || '')}`);
+
   return lines.join('\n');
 }
 
