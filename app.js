@@ -10156,7 +10156,9 @@ async function openInvoiceVerifyModal(vCode, tCode) {
     ratingHtml = '<div class="bg-rose-500/15 border border-rose-400/40 text-rose-200 p-3 rounded-2xl text-center font-bold">هذه الفاتورة ملغاة/مرتجعة — تم إلغاء التقييم تلقائياً.</div>';
   } else if (snap.ratingUsed) {
     const r = snap.rating || {};
-    ratingHtml = `<div class="bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 p-3 rounded-2xl text-center font-bold">شكراً لك — تم تسجيل تقييمك (${r.stars || 5} نجوم) وقُفل هذا الرمز بنجاح. ${r.status === 'pending_review' ? '<br><span class="text-amber-300 text-[10px]">بانتظار مراجعة الإدارة قبل النشر</span>' : ''}</div>`;
+    ratingHtml = `<div class="bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 p-3 rounded-2xl text-center font-bold">شكراً لك — تم تسجيل تقييمك (${r.stars || 5} نجوم) ونُشر مباشرة وقُفل هذا الرمز بنجاح.</div>`;
+  } else if (typeof isAuthenticatedUser !== 'undefined' && isAuthenticatedUser) {
+    ratingHtml = '<div class="bg-amber-500/15 border border-gold/40 text-amber-200 p-3 rounded-2xl text-center font-bold">معاينة الفاتورة فقط — نموذج التقييم مخصّص للزبون عند مسح الـ QR من موبايله الشخصي.</div>';
   } else {
     ratingHtml = `
       <div class="bg-darkbg/90 border border-gold/30 rounded-2xl p-3.5 space-y-3">
@@ -10205,18 +10207,22 @@ function submitInvoiceVerifyRating(vCode) {
     showToast('تعذّر حفظ التقييم محلياً', 'error');
     return;
   }
+  if (typeof isAuthenticatedUser !== 'undefined' && isAuthenticatedUser) {
+    showToast('التقييم متاح للزبون فقط عند مسح الفاتورة من موبايله', 'warning');
+    return;
+  }
   const snap = tenantDb.verifySnapshots[vCode];
   if (snap.ratingUsed || snap.cancelled) return;
   snap.ratingUsed = true;
   snap.rating = {
     stars,
     reasons,
-    status: stars <= 2 ? 'pending_review' : 'published',
+    status: 'published',
     submittedAt: new Date().toISOString()
   };
   saveTenantDb(true);
   openInvoiceVerifyModal(vCode, snap.tenantCode || '');
-  showToast(stars <= 2 ? 'تم استلام تقييمك وبانتظار مراجعة الإدارة' : 'شكراً لك! تم تسجيل تقييمك بنجاح', 'success');
+  showToast('شكراً لك! تم تسجيل ونشر تقييمك بنجاح', 'success');
 }
 window.submitInvoiceVerifyRating = submitInvoiceVerifyRating;
 
