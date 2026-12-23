@@ -1,14 +1,14 @@
-const CACHE_NAME = "aramky-gold-os-v188";
+const CACHE_NAME = "aramky-gold-os-v190";
 const ASSETS = [
   "./",
   "/index.html",
   "/admin.html",
   "/app.js",
-  "/app.js?v=188",
-  "/aramky-core.js?v=188",
+  "/app.js?v=190",
+  "/aramky-core.js?v=190",
   "/manifest.json",
   "/aramky-i18n.js",
-  "/aramky-i18n.js?v=188",
+  "/aramky-i18n.js?v=190",
   "/aramky-core.js",
   "/aramky-studio.js",
   "/splash-aramky.png",

@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=188">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=188">
-<link rel="apple-touch-icon" href="/icon.png?v=188">
+<link rel="icon" href="/favicon.ico?v=190">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=190">
+<link rel="apple-touch-icon" href="/icon.png?v=190">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4282,8 +4282,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=188"
-        data-next-src="/icon.png?v=188"
+        src="/splash-aramky.png?v=190"
+        data-next-src="/icon.png?v=190"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4440,13 +4440,13 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=188" onerror="this.src='/icon.png?v=188'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=190" onerror="this.src='/icon.png?v=190'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=188" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=190" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -5380,25 +5380,9 @@ html.day-mode #daily-summary-modal .dsm-textarea {
               <button type="button" id="btn-pos-sub-diamond" onclick="setPosBarcodePrefix('DIA','diamond')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-sky-300 border border-sky-400/40 cursor-pointer">💎 ألماس حر (DIA)</button>
               <button type="button" id="btn-pos-sub-luxury" onclick="setPosBarcodePrefix('JWL','luxury_jewelry')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-gold border border-gold/40 cursor-pointer">✨ مجوهرات فاخرة (JWL)</button>
               <button type="button" onclick="setPosBarcodePrefix('GD21','')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-amber-300 border border-amber-400/40 cursor-pointer">👑 ذهب+ألماس (GD21)</button>
-              <select onchange="if(this.value)setPosBarcodePrefix(this.value,'')" class="bg-darkbg border border-gold/40 text-gold text-[11px] font-bold rounded-xl px-2 py-1.5 outline-none cursor-pointer">
-                <option value="">عيارات الذهب/الفضة</option>
-                <option value="QRK24">ذهب 24K (QRK24)</option>
-                <option value="QRK22">ذهب 22K (QRK22)</option>
-                <option value="QRK21">ذهب 21K (QRK21)</option>
-                <option value="QRK20">ذهب 20K (QRK20)</option>
-                <option value="QRK18">ذهب 18K (QRK18)</option>
-                <option value="QRK16">ذهب 16K (QRK16)</option>
-                <option value="QRK14">ذهب 14K (QRK14)</option>
-                <option value="QRK12">ذهب 12K (QRK12)</option>
-                <option value="QRK10">ذهب 10K (QRK10)</option>
-                <option value="QRK9">ذهب 9K (QRK9)</option>
-                <option value="QRK8">ذهب 8K (QRK8)</option>
-                <option value="SLV999">فضة 999 (SLV999)</option>
-                <option value="SLV950">فضة 950 (SLV950)</option>
-                <option value="SLV925">فضة 925 (SLV925)</option>
-                <option value="SLV900">فضة 900 (SLV900)</option>
-                <option value="SLV800">فضة 800 (SLV800)</option>
-              </select>
+              <button type="button" id="btn-pos-luxury-prefix-picker" onclick="openPosLuxuryPrefixModal()" class="px-3 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-l from-gold/25 to-darkbg border border-gold/55 text-gold cursor-pointer shadow flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i><span>اختيار العيار / القسم للباركود</span>
+              </button>
             </div>
             <div class="flex items-stretch bg-darkbg border border-gold/40 focus-within:border-gold rounded-xl overflow-hidden" dir="ltr">
               <span id="pos-barcode-prefix-badge" class="px-3 flex items-center justify-center bg-gold/15 border-r border-gold/35 font-mono text-xs font-black text-gold shrink-0">QRK21-</span>
@@ -7275,11 +7259,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=188"></script>
-<script src="/aramky-i18n.js?v=188"></script>
-<script src="/aramky-studio.js?v=188"
+<script src="/aramky-core.js?v=190"></script>
+<script src="/aramky-i18n.js?v=190"></script>
+<script src="/aramky-studio.js?v=190"
 ></script>
-<script src="/app.js?v=188"></script>
+<script src="/app.js?v=190"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7448,7 +7432,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=188" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=190" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -7860,7 +7844,18 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=188"></script>
+<script src="aramky-vault.js?v=190"></script>
+
+<div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
+      <h3 class="text-sm font-black text-gold"><i class="fa-solid fa-barcode"></i> اختر العيار / القسم للباركود</h3>
+      <button type="button" onclick="document.getElementById('pos-luxury-prefix-modal')?.classList.add('hidden')" class="w-8 h-8 rounded-full bg-darkbg border border-gold/30 text-gold cursor-pointer flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="pos-luxury-prefix-body" class="space-y-4 max-h-[65vh] overflow-y-auto"></div>
+  </div>
+</div>
+
 </body>
 </html>
 

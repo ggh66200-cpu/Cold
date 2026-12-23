@@ -1348,8 +1348,15 @@ function getAvailableItemUnits(item) {
 }
 
 function addToCart(invIndex, unitBarcode = '', chosenWeight = 0) {
-  const item = tenantDb.inventory[invIndex];
-  if (!item) return;
+  if (invIndex === '' || invIndex === null || invIndex === undefined || Number.isNaN(Number(invIndex)) || Number(invIndex) < 0) {
+    showToast('اختر قطعة من القائمة أولاً قبل الإضافة', 'warning');
+    return;
+  }
+  const item = tenantDb.inventory[Number(invIndex)];
+  if (!item) {
+    showToast('اختر قطعة من القائمة أولاً قبل الإضافة', 'warning');
+    return;
+  }
   const maxQty = Math.max(0, Number(item.qty) || 0);
   if (maxQty <= 0) {
     showToast('القطعة غير متوفرة في المخزن', 'warning');
@@ -2457,6 +2464,37 @@ function setPosBarcodePrefix(pfx, subBtn) {
   }
 }
 window.setPosBarcodePrefix = setPosBarcodePrefix;
+
+function openPosLuxuryPrefixModal() {
+  const modal = document.getElementById('pos-luxury-prefix-modal');
+  const body = document.getElementById('pos-luxury-prefix-body');
+  if (!modal || !body) return;
+  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || tenantDb?.meta?.activeMode || 'mark').toLowerCase();
+  const isGoldOnly = ['mark', 'trader'].includes(plan);
+  const isJewelryOnly = ['jewelry', 'pro'].includes(plan);
+  const pick = (code, label, cls) => `<button type="button" onclick="setPosBarcodePrefix('${code}','');document.getElementById('pos-luxury-prefix-modal')?.classList.add('hidden');" class="px-3 py-2.5 rounded-xl text-xs font-black border cursor-pointer transition text-center ${cls}">${label}</button>`;
+
+  let out = '';
+  if (!isJewelryOnly) {
+    const karats = ['24','22','21','20','18','16','14','12','10','9','8'];
+    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">🥇 عيارات الذهب الصافي (متغير)</div><div class="grid grid-cols-3 gap-2">${karats.map(k => pick('QRK'+k, `${k}K • QRK${k}`, 'bg-darkbg border-gold/40 text-gold hover:bg-gold hover:text-darkbg')).join('')}</div></div>`;
+  }
+  if (!isGoldOnly) {
+    out += `<div class="space-y-2"><div class="text-xs font-black text-sky-300">💎 الألماس والمجوهرات والساعات والسبح (ثابت)</div><div class="grid grid-cols-2 gap-2">
+      ${pick('GD21', '👑 ذهب+ألماس 21K (GD21)', 'bg-darkbg border-amber-400/50 text-amber-200 hover:bg-amber-400 hover:text-darkbg')}
+      ${pick('DIA', '💎 ألماس حر (DIA)', 'bg-darkbg border-sky-400/50 text-sky-300 hover:bg-sky-500 hover:text-white')}
+      ${pick('JWL', '✨ مجوهرات فاخرة (JWL)', 'bg-darkbg border-gold/50 text-gold hover:bg-gold hover:text-darkbg')}
+      ${pick('RSR', '📿 سبح وأحجار (RSR)', 'bg-darkbg border-amber-500/50 text-amber-300 hover:bg-amber-500 hover:text-darkbg')}
+      ${pick('WTC', '⌚ ساعات فاخرة (WTC)', 'bg-darkbg border-emerald-400/50 text-emerald-300 hover:bg-emerald-500 hover:text-darkbg')}
+    </div></div>`;
+    const purities = ['999','950','925','900','800'];
+    out += `<div class="space-y-2"><div class="text-xs font-black text-slate-200">🥈 عيارات الفضة (متغير)</div><div class="grid grid-cols-3 gap-2">${purities.map(p => pick('SLV'+p, `${p} • SLV${p}`, 'bg-darkbg border-slate-400/45 text-slate-200 hover:bg-slate-200 hover:text-slate-950')).join('')}</div></div>`;
+  }
+  body.innerHTML = out;
+  modal.classList.remove('hidden');
+}
+window.openPosLuxuryPrefixModal = openPosLuxuryPrefixModal;
+
 
 function fillSuggestedManualBarcode() {
   const inp = document.getElementById('inv-manual-barcode');
