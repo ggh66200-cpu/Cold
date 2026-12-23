@@ -7668,7 +7668,7 @@ function matchesPosDepartmentCategory(item, dept) {
 
 function setPosCategoryMode(mode) {
   const isJewelryPlan = tenantDb?.meta?.activeMode === 'jewelry';
-  let m = ['jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(mode) ? mode : 'gold';
+  let m = ['gold_diamond', 'jewelry', 'silver', 'rosary_gem', 'luxury_watch'].includes(mode) ? mode : 'gold';
   if (isJewelryPlan && m === 'gold') m = 'jewelry';
   const inp = document.getElementById('pos-category-mode');
   if (inp) inp.value = m;
@@ -7684,7 +7684,16 @@ function setPosCategoryMode(mode) {
     const el = document.getElementById(id);
     if (el) el.className = k === m ? actCls : inactCls;
   });
+  if (typeof setPosBarcodePrefix === 'function') {
+    if (m === 'gold_diamond') setPosBarcodePrefix('GD21', '');
+    else if (m === 'jewelry') setPosBarcodePrefix('DIA', 'diamond');
+    else if (m === 'silver') setPosBarcodePrefix('SLV925', '');
+    else if (m === 'rosary_gem') setPosBarcodePrefix('RSR', '');
+    else if (m === 'luxury_watch') setPosBarcodePrefix('WTC', '');
+    else setPosBarcodePrefix('QRK21', '');
+  }
   const placeholders = {
+    gold_diamond: 'اكتب رقم باركود ذهب + ألماس (مثل 001)...',
     gold: 'اكتب باركود قطعة الذهب يدوياً...',
     jewelry: 'اكتب باركود قطعة الألماس أو المجوهرات...',
     silver: 'اكتب باركود قطعة الفضة 925 يدوياً...',
