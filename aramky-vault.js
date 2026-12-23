@@ -1164,19 +1164,49 @@
 })(window);
 
 
-// Password login & set/reset helpers (session persists in localStorage for app/PWA use)
+// Password login & set/reset helpers using real Supabase REST API (session persisted in localStorage)
 window.aramkyVaultPasswordSignIn = async function(email, password) {
-  const client = window.supabaseClient || window._supabase;
-  if (!client || !client.auth) throw new Error('خدمة تسجيل الدخول غير متوفرة حالياً');
-  const { data, error } = await client.auth.signInWithPassword({ email: String(email || '').trim(), password: String(password || '') });
-  if (error) throw error;
+  const cfg = (typeof getSbConfig === 'function' ? getSbConfig() : (window.ARAMKY_CORE?.getSupabaseConfig?.() || {}));
+  const url = String(cfg?.supabaseUrl || cfg?.url || '').trim().replace(/\/+$/, '');
+  const key = String(cfg?.supabaseAnonKey || cfg?.anonKey || cfg?.key || '').trim();
+  if (!url || !key) throw new Error('إعدادات الاتصال بالسيرفر غير مكتملة');
+  const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': key },
+    body: JSON.stringify({ email: String(email || '').trim(), password: String(password || '') })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.access_token) {
+    throw new Error(data?.error_description || data?.msg || 'البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  }
+  try {
+    localStorage.setItem('aramky_vault_session_v1', JSON.stringify({
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || '',
+      user: data.user || { email: String(email || '').trim() },
+      expiresAt: Date.now() + ((data.expires_in || 3600) * 1000)
+    }));
+  } catch (e) {}
   return data;
 };
 window.aramkyVaultSetPassword = async function(newPassword) {
-  const client = window.supabaseClient || window._supabase;
-  if (!client || !client.auth) throw new Error('خدمة تحديث كلمة المرور غير متوفرة حالياً');
-  if (String(newPassword || '').length < 6) throw new Error('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
-  const { data, error } = await client.auth.updateUser({ password: String(newPassword) });
-  if (error) throw error;
+  const pw = String(newPassword || '');
+  if (pw.length < 6) throw new Error('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
+  const cfg = (typeof getSbConfig === 'function' ? getSbConfig() : (window.ARAMKY_CORE?.getSupabaseConfig?.() || {}));
+  const url = String(cfg?.supabaseUrl || cfg?.url || '').trim().replace(/\/+$/, '');
+  const key = String(cfg?.supabaseAnonKey || cfg?.anonKey || cfg?.key || '').trim();
+  let token = '';
+  try {
+    const s = JSON.parse(localStorage.getItem('aramky_vault_session_v1') || '{}');
+    token = s.accessToken || '';
+  } catch (e) {}
+  if (!url || !key || !token) throw new Error('يرجى تسجيل الدخول بكود التحقق أولاً لتغيير كلمة المرور');
+  const res = await fetch(`${url}/auth/v1/user`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ password: pw })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.msg || data?.error_description || 'تعذّر تحديث كلمة المرور');
   return data;
 };
