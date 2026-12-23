@@ -2501,6 +2501,18 @@ function syncPosBarcodePlanVisibility() {
   const isGoldOnly = ['mark', 'trader'].includes(plan);
   const el = document.getElementById('pos-non-gold-quick-btns');
   if (el) el.classList.toggle('hidden', isGoldOnly);
+
+  // Scrap plan isolation: hide non-gold scrap buttons on mark/trader (gold-only plans)
+  ['btn-scrap-cat-jewelry', 'btn-scrap-cat-rosary', 'btn-scrap-cat-watch'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('hidden', isGoldOnly);
+  });
+  if (isGoldOnly) {
+    const sMode = document.getElementById('scrap-category-mode');
+    if (sMode && sMode.value !== 'gold' && typeof setScrapCategoryMode === 'function') {
+      setScrapCategoryMode('gold');
+    }
+  }
 }
 window.syncPosBarcodePlanVisibility = syncPosBarcodePlanVisibility;
 
