@@ -2513,6 +2513,8 @@ function syncPosBarcodePlanVisibility() {
       setScrapCategoryMode('gold');
     }
   }
+  const impBtn = document.getElementById('ptab-add-item');
+  if (impBtn) impBtn.classList.toggle('hidden', plan === 'mark');
 }
 window.syncPosBarcodePlanVisibility = syncPosBarcodePlanVisibility;
 
