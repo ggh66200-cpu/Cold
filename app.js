@@ -1302,6 +1302,7 @@ function updateMixedUsd100Preview() {
       warnEl.classList.add('hidden');
     }
   }
+  if (typeof syncPosBarcodePlanVisibility === 'function') syncPosBarcodePlanVisibility();
   if (typeof updateLivePosInvoicePreview === 'function') updateLivePosInvoicePreview();
 }
 
@@ -2494,6 +2495,15 @@ function openPosLuxuryPrefixModal() {
   modal.classList.remove('hidden');
 }
 window.openPosLuxuryPrefixModal = openPosLuxuryPrefixModal;
+
+function syncPosBarcodePlanVisibility() {
+  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || tenantDb?.meta?.activeMode || 'mark').toLowerCase();
+  const isGoldOnly = ['mark', 'trader'].includes(plan);
+  const el = document.getElementById('pos-non-gold-quick-btns');
+  if (el) el.classList.toggle('hidden', isGoldOnly);
+}
+window.syncPosBarcodePlanVisibility = syncPosBarcodePlanVisibility;
+
 
 
 function fillSuggestedManualBarcode() {
