@@ -15,7 +15,7 @@
       title: 'خزنة أرامكي',
       subtitle: 'مقتنياتك الموثّقة بالفواتير الرسمية',
       loginTitle: 'دخول خزنة الزبون',
-      loginSub: 'اكتب بريدك الإلكتروني ليصلك رمز تحقق من 6 أرقام بدون كلمة سر',
+      loginSub: 'ادخل ببريدك وكلمة المرور فوراً — أو اطلب رمز تحقق (6 أرقام) لأول مرة أو عند نسيان كلمة المرور',
       emailPlaceholder: 'example@email.com',
       sendOtp: 'إرسال رمز التحقق (6 أرقام)',
       otpPlaceholder: 'أدخل الرمز المكون من 6 أرقام',
@@ -835,7 +835,9 @@
             <div id="vault-step-email" class="space-y-2.5">
               <label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
               <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
-              <button type="button" id="vault-send-otp-btn" onclick="ARAMKY_VAULT.sendEmailOtp()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('sendOtp'))}</button>
+              <input type="password" id="vault-login-password" placeholder="كلمة المرور (للدخول السريع)" dir="ltr" onkeydown="if(event.key==='Enter')window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full bg-darkbg border border-gold/35 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
+              <button type="button" id="vault-pw-login-btn" onclick="window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">دخول بكلمة المرور</button>
+              <button type="button" id="vault-send-otp-btn" onclick="ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-emerald-400/50 text-emerald-300 font-bold py-2.5 rounded-2xl text-xs cursor-pointer">أول مرة أو نسيت كلمة المرور؟ إرسال كود (6 أرقام)</button>
             </div>
             <div id="vault-step-otp" class="${vaultState.pendingEmail ? '' : 'hidden'} space-y-2.5 pt-3 border-t border-gold/25">
               <label class="block text-[11px] font-black text-emerald-300">2. رمز التحقق (6 أرقام)</label>
@@ -1160,3 +1162,21 @@
     } catch (_) {}
   });
 })(window);
+
+
+// Password login & set/reset helpers (session persists in localStorage for app/PWA use)
+window.aramkyVaultPasswordSignIn = async function(email, password) {
+  const client = window.supabaseClient || window._supabase;
+  if (!client || !client.auth) throw new Error('خدمة تسجيل الدخول غير متوفرة حالياً');
+  const { data, error } = await client.auth.signInWithPassword({ email: String(email || '').trim(), password: String(password || '') });
+  if (error) throw error;
+  return data;
+};
+window.aramkyVaultSetPassword = async function(newPassword) {
+  const client = window.supabaseClient || window._supabase;
+  if (!client || !client.auth) throw new Error('خدمة تحديث كلمة المرور غير متوفرة حالياً');
+  if (String(newPassword || '').length < 6) throw new Error('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
+  const { data, error } = await client.auth.updateUser({ password: String(newPassword) });
+  if (error) throw error;
+  return data;
+};
