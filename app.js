@@ -2496,8 +2496,15 @@ function openPosLuxuryPrefixModal() {
 }
 window.openPosLuxuryPrefixModal = openPosLuxuryPrefixModal;
 
-function syncPosBarcodePlanVisibility() {
-  const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || tenantDb?.meta?.activeMode || 'mark').toLowerCase();
+function syncPosBarcodePlanVisibility(overrideMode) {
+  const _eff = overrideMode
+    || (typeof getEffectivePlanMode === 'function' ? getEffectivePlanMode() : '')
+    || document.getElementById('unified-plan-select')?.value
+    || tenantDb?.meta?.activeMode
+    || tenantDb?.active_plan
+    || tenantDb?.meta?.plan
+    || 'mark';
+  const plan = String(_eff).trim().toLowerCase();
   const isGoldOnly = ['mark', 'trader'].includes(plan);
   const el = document.getElementById('pos-non-gold-quick-btns');
   if (el) el.classList.toggle('hidden', isGoldOnly);
@@ -2515,6 +2522,21 @@ function syncPosBarcodePlanVisibility() {
   }
   const impBtn = document.getElementById('ptab-add-item');
   if (impBtn) impBtn.classList.toggle('hidden', plan === 'mark');
+
+  // Inventory quick category isolation for gold-only plans (mark / trader)
+  ['btn-inv-quick-gold-diamond', 'btn-inv-quick-jewelry', 'btn-inv-quick-silver', 'btn-inv-quick-rosary', 'btn-inv-quick-watch'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('hidden', isGoldOnly);
+  });
+  const invPickBtn = document.getElementById('inv-category-picker-btn');
+  if (invPickBtn && isGoldOnly) {
+    invPickBtn.classList.add('hidden');
+    if (typeof setInvQuickCategory === 'function' && window.__invQuickSpecialty && window.__invQuickSpecialty !== 'gold') {
+      setInvQuickCategory('gold');
+    }
+  } else if (invPickBtn) {
+    invPickBtn.classList.remove('hidden');
+  }
 }
 window.syncPosBarcodePlanVisibility = syncPosBarcodePlanVisibility;
 
@@ -5658,8 +5680,8 @@ function renderAll() {
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
     jewelry: '💎 باقة المجوهرات (عيار 21 لذهب+ألماس)',
-    quality: '💎 باقة كوالتي للمجوهرات',
-    trader_elite: '👑 تاجر نخبة (تاجر + صايغ + كوالتي)',
+    quality: '✨ باقة كواليتي للذهب والمجوهرات',
+    trader_elite: '👑 تاجر نخبة (Mark + المجوهرات + التاجر)',
     pro: 'ARAMKY PRO',
     studio: 'وضع Studio 3D'
   };
@@ -5671,6 +5693,7 @@ function renderAll() {
   const _sfModeBadgeEl = document.getElementById('sf-view-mode-badge');
   if (_sfModeBadgeEl) _sfModeBadgeEl.textContent = rawMode.toUpperCase();
   if (typeof syncPrimaryJewelerTabs === 'function') syncPrimaryJewelerTabs(activeMainTab, rawMode);
+  if (typeof syncPosBarcodePlanVisibility === 'function') syncPosBarcodePlanVisibility(rawMode);
   const uSel = document.getElementById('unified-plan-select');
   if (uSel) {
     const canSw = Boolean(tenantDb?.can_switch || tenantDb?.meta?.canSwitch) || (typeof isCurrentUserAdminPrivileged === 'function' && isCurrentUserAdminPrivileged());
