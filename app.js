@@ -1475,7 +1475,21 @@ function selectMarkBarcodeItem(idx) {
 function lookupMarkBarcodeAndAdd() {
   const manualInp = document.getElementById('mark-manual-barcode-input');
   const idxInp = document.getElementById('mark-inventory-selected-idx');
-  const rawCode = String(manualInp?.value || '').trim().toUpperCase();
+  let rawCode = String(manualInp?.value || '').trim().toUpperCase();
+  if (rawCode && /^\d+$/.test(rawCode)) {
+    const pfx = String(window.__posActiveBarcodePrefix || 'QRK21').trim().toUpperCase();
+    const padded = rawCode.padStart(3, '0');
+    const candidates = [`${pfx}-${padded}`, `${pfx}${padded}`, `${pfx}-${rawCode}`, `${pfx}${rawCode}`, rawCode];
+    let hit = { foundIdx: -1, matchedUnitCode: '' };
+    if (typeof findInventoryByBarcodeFlexible === 'function') {
+      for (const c of candidates) {
+        const res = findInventoryByBarcodeFlexible(c);
+        if (res && res.foundIdx >= 0) { hit = res; break; }
+      }
+    }
+    if (hit.foundIdx >= 0) rawCode = candidates[0] && ((tenantDb.inventory[hit.foundIdx]?.barcode_id) || rawCode);
+    else rawCode = `${pfx}-${padded}`;
+  }
 
   if (rawCode) {
     const { foundIdx, matchedUnitCode } = typeof findInventoryByBarcodeFlexible === 'function'
@@ -2411,16 +2425,38 @@ function setInventoryCondition(cond) {
   if (bUsed) bUsed.className = c === 'used' ? 'bg-gold text-darkbg font-black px-4 py-2 rounded-xl text-xs shadow' : 'bg-cardbg text-amber-300 border border-amber-500/40 font-black px-4 py-2 rounded-xl text-xs';
 }
 
-function getKaratBarcodePrefix() {
-  const cat = document.getElementById('inv-category')?.value || 'gold';
-  if (cat === 'diamond' || cat === 'gold_diamond') return 'DIA';
+function getKaratBarcodePrefix(explicitCat, explicitKarat) {
+  const cat = explicitCat || document.getElementById('inv-category')?.value || 'gold';
+  if (cat === 'gold_diamond') return 'GD21';
+  if (cat === 'diamond') return 'DIA';
   if (cat === 'luxury_jewelry') return 'JWL';
   if (cat === 'rosary_gem') return 'RSR';
   if (cat === 'luxury_watch') return 'WTC';
-  if (cat === 'silver') return 'SLV';
-  const k = String(document.getElementById('inv-karat')?.value || '21').replace(/[^0-9]/g, '') || '21';
+  if (cat === 'silver') {
+    const sp = String(explicitKarat || document.getElementById('inv-silver-purity')?.value || document.getElementById('inv-karat')?.value || '925').replace(/[^0-9]/g, '') || '925';
+    return `SLV${sp}`;
+  }
+  const k = String(explicitKarat || document.getElementById('inv-karat')?.value || '21').replace(/[^0-9]/g, '') || '21';
   return `QRK${k}`;
 }
+
+function setPosBarcodePrefix(pfx, subBtn) {
+  const clean = String(pfx || 'QRK21').trim().toUpperCase();
+  window.__posActiveBarcodePrefix = clean;
+  const badge = document.getElementById('pos-barcode-prefix-badge');
+  if (badge) badge.textContent = `${clean}-`;
+  if (subBtn === 'diamond' || subBtn === 'luxury_jewelry') {
+    const bd = document.getElementById('btn-pos-sub-diamond');
+    const bj = document.getElementById('btn-pos-sub-luxury');
+    if (bd) bd.className = subBtn === 'diamond'
+      ? 'px-3 py-1 rounded-lg text-[11px] font-black bg-sky-500 text-white cursor-pointer shadow'
+      : 'px-3 py-1 rounded-lg text-[11px] font-bold bg-darkbg text-sky-300 border border-sky-400/40 cursor-pointer';
+    if (bj) bj.className = subBtn === 'luxury_jewelry'
+      ? 'px-3 py-1 rounded-lg text-[11px] font-black bg-gold text-darkbg cursor-pointer shadow'
+      : 'px-3 py-1 rounded-lg text-[11px] font-bold bg-darkbg text-gold border border-gold/40 cursor-pointer';
+  }
+}
+window.setPosBarcodePrefix = setPosBarcodePrefix;
 
 function fillSuggestedManualBarcode() {
   const inp = document.getElementById('inv-manual-barcode');
@@ -2598,8 +2634,7 @@ function toggleInvDiamondFields() {
       : 'flex-1 min-w-[130px] px-3 py-2 rounded-xl text-xs font-bold border border-gold/40 bg-darkbg text-gold cursor-pointer transition flex items-center justify-center gap-1.5';
   }
 
-  const isJewPlanOnly = ['jewelry', 'quality'].includes(tenantDb?.meta?.activeMode);
-  if (isJewPlanOnly && cat === 'gold_diamond') {
+  if (cat === 'gold_diamond') {
     if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
     if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
   }
