@@ -846,6 +846,7 @@
               <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-emerald-500 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('verifyOtp'))}</button>
             </div>
             <div id="vault-login-status" class="text-xs font-bold text-center min-h-[18px]"></div>
+            <button type="button" onclick="window.aramkyVaultOpenChangePassword&&window.aramkyVaultOpenChangePassword()" class="w-full text-[11px] font-bold text-amber-300/90 hover:text-amber-200 py-1.5 cursor-pointer">🔑 تعيين / تغيير كلمة المرور</button>
             <button type="button" onclick="window.aramkyVaultRequestDeleteAccount&&window.aramkyVaultRequestDeleteAccount()" class="w-full text-[11px] font-bold text-rose-400/90 hover:text-rose-300 py-1.5 cursor-pointer">طلب حذف الحساب والبيانات</button>
           </div>
         </div>`;
@@ -1224,4 +1225,21 @@ window.aramkyVaultRequestDeleteAccount = async function() {
   alert('تم تسجيل خروجك وإرسال طلب حذف الحساب. لحذف نهائي فوري للبيانات من السيرفر تواصل عبر الدعم الفني داخل التطبيق.');
   if (window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.init === 'function') window.ARAMKY_VAULT.init();
   else location.reload();
+};
+
+
+// Set or change Vault password from inside Vault settings (uses real Supabase REST API)
+window.aramkyVaultOpenChangePassword = async function() {
+  const newPw = prompt('اكتب كلمة المرور الجديدة لخزنة أرامكي (6 أحرف أو أرقام على الأقل):');
+  if (!newPw) return;
+  if (String(newPw).length < 6) {
+    alert('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
+    return;
+  }
+  try {
+    await window.aramkyVaultSetPassword(newPw);
+    alert('تم حفظ كلمة المرور الجديدة بنجاح! تگدر تدخل بيها مباشرة بالمرات الجاية.');
+  } catch (err) {
+    alert(err?.message || 'تعذّر تحديث كلمة المرور — تأكد من تسجيل الدخول بكود التحقق أولاً');
+  }
 };
