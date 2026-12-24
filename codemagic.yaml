@@ -15,9 +15,9 @@ workflows:
       - name: Add iOS platform & fix deployment target
         script: |
           if [ ! -d "ios" ]; then
-            npx cap add ios
+            npx cap add ios || true
           fi
-          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '14.0'/g" ios/App/Podfile
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile
           npx cap sync ios
       - name: Build unsigned iOS archive
         script: |
