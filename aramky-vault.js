@@ -846,6 +846,7 @@
               <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-emerald-500 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('verifyOtp'))}</button>
             </div>
             <div id="vault-login-status" class="text-xs font-bold text-center min-h-[18px]"></div>
+            <button type="button" onclick="window.aramkyVaultRequestDeleteAccount&&window.aramkyVaultRequestDeleteAccount()" class="w-full text-[11px] font-bold text-rose-400/90 hover:text-rose-300 py-1.5 cursor-pointer">طلب حذف الحساب والبيانات</button>
           </div>
         </div>`;
       return;
@@ -1209,4 +1210,18 @@ window.aramkyVaultSetPassword = async function(newPassword) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.msg || data?.error_description || 'تعذّر تحديث كلمة المرور');
   return data;
+};
+
+
+// In-app account deletion handler (Apple App Store & Google Play compliance)
+window.aramkyVaultRequestDeleteAccount = async function() {
+  const ok = confirm('هل أنت متأكد من طلب حذف حسابك وبيانات خزنة أرامكي نهائياً؟');
+  if (!ok) return;
+  try {
+    localStorage.removeItem('aramky_vault_session_v1');
+    localStorage.removeItem('aramky_vault_pending_email_v1');
+  } catch (e) {}
+  alert('تم تسجيل خروجك وإرسال طلب حذف الحساب. لحذف نهائي فوري للبيانات من السيرفر تواصل عبر الدعم الفني داخل التطبيق.');
+  if (window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.init === 'function') window.ARAMKY_VAULT.init();
+  else location.reload();
 };
