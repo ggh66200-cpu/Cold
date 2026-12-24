@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=208">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=208">
-<link rel="apple-touch-icon" href="/icon.png?v=208">
+<link rel="icon" href="/favicon.ico?v=209">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=209">
+<link rel="apple-touch-icon" href="/icon.png?v=209">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4331,8 +4331,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=208"
-        data-next-src="/icon.png?v=208"
+        src="/splash-aramky.png?v=209"
+        data-next-src="/icon.png?v=209"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4489,13 +4489,13 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=208" onerror="this.src='/icon.png?v=208'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=209" onerror="this.src='/icon.png?v=209'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=208" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=209" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -7343,11 +7343,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=208"></script>
-<script src="/aramky-i18n.js?v=208"></script>
-<script src="/aramky-studio.js?v=208"
+<script src="/aramky-core.js?v=209"></script>
+<script src="/aramky-i18n.js?v=209"></script>
+<script src="/aramky-studio.js?v=209"
 ></script>
-<script src="/app.js?v=208"></script>
+<script src="/app.js?v=209"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7472,19 +7472,52 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     
     <!-- Fixed Luxury Bottom Navigation Bar (v205) -->
     <div id="aramky-mkt-bottom-nav" style="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:rgba(10,10,12,0.97);backdrop-filter:blur(12px);border-top:1px solid rgba(212,175,55,0.32);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-      <button type="button" onclick="document.getElementById('calc-modal')?.classList.add('hidden');document.getElementById('aramky-vault-modal')?.classList.add('hidden');document.getElementById('manual-verify-modal')?.classList.add('hidden');const m=document.getElementById('public-marketplace-modal'); if(m) m.scrollTo({top:0,behavior:'smooth'});" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#D4AF37;font-weight:800;font-size:10px;background:none;border:none;cursor:pointer;">
+      <button type="button" id="mkt-nav-mkt" onclick="window.aramkyMktSwitchTab('mkt')" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#D4AF37;font-weight:800;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-store" style="font-size:16px;"></i><span>المعرض</span>
       </button>
-      <button type="button" onclick="document.getElementById('aramky-vault-modal')?.classList.add('hidden');document.getElementById('manual-verify-modal')?.classList.add('hidden');if(typeof toggleCalcModal==='function'){toggleCalcModal();}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
+      <button type="button" id="mkt-nav-calc" onclick="window.aramkyMktSwitchTab('calc')" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-calculator" style="font-size:16px;"></i><span>حاسبة أرامكي</span>
       </button>
-      <button type="button" onclick="document.getElementById('calc-modal')?.classList.add('hidden');document.getElementById('aramky-vault-modal')?.classList.add('hidden');if(typeof openManualVerifyLookup==='function'){openManualVerifyLookup();}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
+      <button type="button" id="mkt-nav-qr" onclick="window.aramkyMktSwitchTab('qr')" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-qrcode" style="font-size:16px;"></i><span>تحقق QR</span>
       </button>
-      <button type="button" onclick="document.getElementById('calc-modal')?.classList.add('hidden');document.getElementById('manual-verify-modal')?.classList.add('hidden');document.getElementById('aramky-vault-modal')?.classList.remove('hidden');if(window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.openVault==='function'){window.ARAMKY_VAULT.openVault('');}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
+      <button type="button" id="mkt-nav-vault" onclick="window.aramkyMktSwitchTab('vault')" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-vault" style="font-size:16px;"></i><span>خزنتي</span>
       </button>
     </div>
+    <script id="aramky-v209-tab-switcher">
+      window.aramkyMktSwitchTab = function(tab) {
+        var ids = {mkt:'mkt-nav-mkt', calc:'mkt-nav-calc', qr:'mkt-nav-qr', vault:'mkt-nav-vault'};
+        Object.keys(ids).forEach(function(k) {
+          var b = document.getElementById(ids[k]);
+          if (b) { b.style.color = (k === tab) ? '#D4AF37' : '#B8B4AA'; b.style.fontWeight = (k === tab) ? '800' : '700'; }
+        });
+        var calc = document.getElementById('calc-modal');
+        var vault = document.getElementById('aramky-vault-modal');
+        var qr = document.getElementById('manual-verify-modal');
+        if (tab === 'mkt') {
+          if (calc) calc.classList.add('hidden');
+          if (vault) vault.classList.add('hidden');
+          if (qr) qr.classList.add('hidden');
+          var m = document.getElementById('public-marketplace-modal');
+          if (m) m.scrollTo({top:0, behavior:'smooth'});
+        } else if (tab === 'calc') {
+          if (vault) vault.classList.add('hidden');
+          if (qr) qr.classList.add('hidden');
+          if (calc) calc.classList.remove('hidden');
+          else if (typeof toggleCalcModal === 'function') toggleCalcModal();
+        } else if (tab === 'qr') {
+          if (calc) calc.classList.add('hidden');
+          if (vault) vault.classList.add('hidden');
+          if (typeof openManualVerifyLookup === 'function') openManualVerifyLookup();
+        } else if (tab === 'vault') {
+          if (calc) calc.classList.add('hidden');
+          if (qr) qr.classList.add('hidden');
+          if (vault) vault.classList.remove('hidden');
+          if (window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.openVault === 'function') window.ARAMKY_VAULT.openVault('');
+        }
+      };
+    </script>
     <div id="pub-mkt-filter-sheet" onclick="if(event.target===this) closePublicMarketplaceFilterSheet()" class="fixed inset-0 z-[380] bg-black/75 backdrop-blur-sm hidden flex items-end justify-center">
       <div class="pm-sheet-card">
         <div class="flex items-center justify-between pb-2 border-b border-[rgba(201,168,76,0.16)]">
@@ -7577,7 +7610,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=208" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=209" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -7989,7 +8022,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=208"></script>
+<script src="aramky-vault.js?v=209"></script>
 
 <div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">
