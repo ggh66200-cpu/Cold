@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=205">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=205">
-<link rel="apple-touch-icon" href="/icon.png?v=205">
+<link rel="icon" href="/favicon.ico?v=206">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=206">
+<link rel="apple-touch-icon" href="/icon.png?v=206">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4331,8 +4331,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=205"
-        data-next-src="/icon.png?v=205"
+        src="/splash-aramky.png?v=206"
+        data-next-src="/icon.png?v=206"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4489,13 +4489,13 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=205" onerror="this.src='/icon.png?v=205'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=206" onerror="this.src='/icon.png?v=206'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=205" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=206" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -6993,7 +6993,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<div id="calc-modal" style="z-index:10080;" class="fixed inset-0 modal-overlay z-[10080] flex items-center justify-center hidden p-4">
+<div id="calc-modal" style="z-index:10080;padding-bottom:84px;" class="fixed inset-0 modal-overlay z-[10080] flex items-center justify-center hidden p-4">
   <div class="system-card p-6 rounded-3xl border border-gold/50 w-full max-w-lg space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-slate-800 pb-2">
       <h3 class="font-bold text-gold text-lg"><i class="fa-solid fa-calculator"></i> حاسبة ARAMKY</h3>
@@ -7343,11 +7343,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=205"></script>
-<script src="/aramky-i18n.js?v=205"></script>
-<script src="/aramky-studio.js?v=205"
+<script src="/aramky-core.js?v=206"></script>
+<script src="/aramky-i18n.js?v=206"></script>
+<script src="/aramky-studio.js?v=206"
 ></script>
-<script src="/app.js?v=205"></script>
+<script src="/app.js?v=206"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7397,16 +7397,57 @@ html.day-mode #daily-summary-modal .dsm-textarea {
       <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="pub-cat-tab">فضة</button>
       <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="pub-cat-tab">سبح وأحجار</button>
     </div>
-    <div id="pub-karat-quick-strip" style="display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
-      <button type="button" onclick="const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(212,175,55,0.45);background:rgba(212,175,55,0.16);color:#F3DF9A;cursor:pointer;">الكل</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('gold');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='24';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(212,175,55,0.3);background:rgba(20,20,24,0.9);color:#D4AF37;cursor:pointer;">ذهب 24K</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('gold');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='22';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(212,175,55,0.3);background:rgba(20,20,24,0.9);color:#D4AF37;cursor:pointer;">ذهب 22K</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('gold');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='21';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(212,175,55,0.3);background:rgba(20,20,24,0.9);color:#D4AF37;cursor:pointer;">ذهب 21K</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('gold');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='18';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(212,175,55,0.3);background:rgba(20,20,24,0.9);color:#D4AF37;cursor:pointer;">ذهب 18K</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('silver');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='999';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(192,192,192,0.35);background:rgba(20,20,24,0.9);color:#E5E7EB;cursor:pointer;">فضة 999</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('silver');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='925';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(192,192,192,0.35);background:rgba(20,20,24,0.9);color:#E5E7EB;cursor:pointer;">فضة 925</button>
-      <button type="button" onclick="setPublicMarketplaceCategory('silver');const i=document.getElementById('pub-mkt-search-item'); if(i){i.value='800';renderPublicMarketplace();}" class="pub-karat-chip" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid rgba(192,192,192,0.35);background:rgba(20,20,24,0.9);color:#E5E7EB;cursor:pointer;">فضة 800</button>
-    </div>
+    <div id="pub-karat-quick-strip" style="display:none;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
+    <script id="aramky-v206-karat-script">
+      window.syncPubKaratStrip = function(cat) {
+        var strip = document.getElementById('pub-karat-quick-strip');
+        if (!strip) return;
+        var chips = [];
+        if (cat === 'gold') {
+          chips = [
+            {lbl:'الكل', val:'', isSilver:false},
+            {lbl:'24K', val:'24', isSilver:false},
+            {lbl:'22K', val:'22', isSilver:false},
+            {lbl:'21K', val:'21', isSilver:false},
+            {lbl:'20K', val:'20', isSilver:false},
+            {lbl:'18K', val:'18', isSilver:false},
+            {lbl:'17K', val:'17', isSilver:false},
+            {lbl:'16K', val:'16', isSilver:false},
+            {lbl:'14K', val:'14', isSilver:false},
+            {lbl:'12K', val:'12', isSilver:false},
+            {lbl:'10K', val:'10', isSilver:false},
+            {lbl:'8K', val:'8', isSilver:false}
+          ];
+        } else if (cat === 'silver') {
+          chips = [
+            {lbl:'الكل', val:'', isSilver:true},
+            {lbl:'999', val:'999', isSilver:true},
+            {lbl:'950', val:'950', isSilver:true},
+            {lbl:'925', val:'925', isSilver:true},
+            {lbl:'900', val:'900', isSilver:true},
+            {lbl:'800', val:'800', isSilver:true}
+          ];
+        } else if (cat === 'diamond' || cat === 'gold_diamond') {
+          chips = [
+            {lbl:'الكل', val:'', isSilver:false},
+            {lbl:'21K', val:'21', isSilver:false},
+            {lbl:'GD21', val:'GD21', isSilver:false}
+          ];
+        }
+        if (!chips.length) {
+          strip.style.display = 'none';
+          strip.innerHTML = '';
+          return;
+        }
+        strip.style.display = 'flex';
+        strip.innerHTML = chips.map(function(c, i) {
+          var border = c.isSilver ? 'rgba(192,192,192,0.38)' : 'rgba(212,175,55,0.38)';
+          var color = c.isSilver ? '#E5E7EB' : '#D4AF37';
+          var bg = i === 0 ? (c.isSilver ? 'rgba(192,192,192,0.18)' : 'rgba(212,175,55,0.18)') : 'rgba(20,20,24,0.92)';
+          return '<button type="button" onclick="var inp=document.getElementById('pub-mkt-search-item');if(inp){inp.value='' + c.val + '';if(typeof renderPublicMarketplace==='function')renderPublicMarketplace();}" style="padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid ' + border + ';background:' + bg + ';color:' + color + ';cursor:pointer;">' + c.lbl + '</button>';
+        }).join('');
+      };
+    </script>
 
     <!-- Horizontal Swipeable Stores Carousel (Logo + Short Name + Count Only; 0-item hidden) -->
     <div class="space-y-2">
@@ -7440,7 +7481,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
       <button type="button" onclick="const c=document.getElementById('calc-modal'); if(c) c.classList.add('hidden'); if(typeof openManualVerifyLookup==='function'){openManualVerifyLookup();}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-qrcode" style="font-size:16px;"></i><span>تحقق QR</span>
       </button>
-      <button type="button" onclick="const c=document.getElementById('calc-modal'); if(c) c.classList.add('hidden'); if(window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.openVault==='function'){window.ARAMKY_VAULT.openVault('');}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
+      <button type="button" onclick="const c=document.getElementById('calc-modal'); if(c) c.classList.add('hidden'); if(window.ARAMKY_VAULT && typeof window.ARAMKY_VAULT.openVault==='function'){document.getElementById('aramky-vault-modal')?.classList.remove('hidden');window.ARAMKY_VAULT.openVault('');}" style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#B8B4AA;font-weight:700;font-size:10px;background:none;border:none;cursor:pointer;">
         <i class="fa-solid fa-vault" style="font-size:16px;"></i><span>خزنتي</span>
       </button>
     </div>
@@ -7536,7 +7577,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=205" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=206" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -7948,7 +7989,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=205"></script>
+<script src="aramky-vault.js?v=206"></script>
 
 <div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">

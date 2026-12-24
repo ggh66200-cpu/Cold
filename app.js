@@ -8134,7 +8134,7 @@ function setPublicMarketplaceKarat(k) {
 window.setPublicMarketplaceKarat = setPublicMarketplaceKarat;
 
 function setPublicMarketplaceCategory(cat) {
-  window.__pubSelectedCategory = cat || 'all';
+  window.__pubSelectedCategory = cat || 'all'; if (typeof window.syncPubKaratStrip === 'function') window.syncPubKaratStrip(window.__pubSelectedCategory);
   if (window.__pubSelectedCategory !== 'gold' && window.__pubSelectedCategory !== 'silver') {
     window.__pubSelectedKarat = 'all';
   }
