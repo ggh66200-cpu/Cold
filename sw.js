@@ -1,4 +1,4 @@
-const CACHE_NAME = "aramky-gold-os-v233";
+const CACHE_NAME = "aramky-gold-os-v234";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=232">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=232">
-<link rel="apple-touch-icon" href="/icon.png?v=232">
+<link rel="icon" href="/favicon.ico?v=234">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=234">
+<link rel="apple-touch-icon" href="/icon.png?v=234">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4465,7 +4465,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 </style>
 <style id="aramky-v232-menu-fix">
   #header-menu-btn { position: relative !important; z-index: 9999 !important; pointer-events: auto !important; cursor: pointer !important; }
-  #aramky-header-menu, #aramky-header-menu-backdrop { z-index: 99990 !important; }
+  #aramky-header-menu-drawer, #aramky-header-menu-backdrop { z-index: 999990 !important; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
@@ -4478,8 +4478,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=232"
-        data-next-src="/icon.png?v=232"
+        src="/splash-aramky.png?v=234"
+        data-next-src="/icon.png?v=234"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4636,13 +4636,13 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=232" onerror="this.src='/icon.png?v=232'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=234" onerror="this.src='/icon.png?v=234'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=232" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=234" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -5017,7 +5017,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <button type="button" id="header-customer-mode-btn" onclick="openPublicMarketplace()" class="flex items-center gap-1.5 cursor-pointer shadow">
       <i class="fa-solid fa-store"></i> <span>وضع الزبون</span>
     </button>
-    <button type="button" id="header-menu-btn" onclick="if(typeof toggleAramkyHeaderMenu==='function'){toggleAramkyHeaderMenu();}else{var m=document.getElementById('aramky-header-menu');if(m)m.classList.toggle('hidden');}" aria-label="القائمة">
+    <button type="button" id="header-menu-btn" onclick="if(typeof toggleAramkyHeaderMenu==='function'){toggleAramkyHeaderMenu();}else{var dr=document.getElementById('aramky-header-menu-drawer'),bd=document.getElementById('aramky-header-menu-backdrop');if(dr&&bd){var o=dr.classList.toggle('open');bd.classList.toggle('open',o);}}" aria-label="القائمة">
       <i class="fa-solid fa-bars text-base"></i>
     </button>
   </div>
@@ -7528,11 +7528,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=232"></script>
-<script src="/aramky-i18n.js?v=232"></script>
-<script src="/aramky-studio.js?v=232"
+<script src="/aramky-core.js?v=234"></script>
+<script src="/aramky-i18n.js?v=234"></script>
+<script src="/aramky-studio.js?v=234"
 ></script>
-<script src="/app.js?v=232"></script>
+<script src="/app.js?v=234"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7788,7 +7788,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=232" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=234" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -8206,7 +8206,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=232"></script>
+<script src="aramky-vault.js?v=234"></script>
 
 <div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">
