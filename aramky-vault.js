@@ -833,7 +833,7 @@
           </div>
           <div class="bg-cardbg border border-gold/35 rounded-3xl p-5 space-y-4 shadow-2xl">
             <div id="vault-step-email" class="space-y-2.5">
-              <label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
+              <div id="vault-native-2tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#0A0A0C;border:1px solid rgba(212,175,55,0.32);margin-bottom:14px;"><button type="button" id="vtab-reg" onclick="window.aramkyVaultTab(\'reg\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#D4AF37,#B38728);color:#0A0A0C;">خزنة مسجّلة</button><button type="button" id="vtab-new" onclick="window.aramkyVaultTab(\'new\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:transparent;color:#B8B4AA;">خزنة جديدة</button></div><label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
               <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
               <input type="password" id="vault-login-password" placeholder="كلمة المرور (للدخول السريع)" dir="ltr" onkeydown="if(event.key==='Enter')window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full bg-darkbg border border-gold/35 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
               <button type="button" id="vault-pw-login-btn" onclick="window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">دخول بكلمة المرور</button>
@@ -1243,3 +1243,25 @@ window.aramkyVaultOpenChangePassword = async function() {
     alert(err?.message || 'تعذّر تحديث كلمة المرور — تأكد من تسجيل الدخول بكود التحقق أولاً');
   }
 };
+
+
+  window.aramkyVaultTab = function(mode) {
+    var bReg = document.getElementById('vtab-reg');
+    var bNew = document.getElementById('vtab-new');
+    var isReg = mode === 'reg';
+    if (bReg) { bReg.style.background = isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent'; bReg.style.color = isReg ? '#0A0A0C' : '#B8B4AA'; }
+    if (bNew) { bNew.style.background = !isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent'; bNew.style.color = !isReg ? '#0A0A0C' : '#B8B4AA'; }
+    var modal = document.getElementById('aramky-vault-modal');
+    if (!modal) return;
+    var pw = modal.querySelector('input[type="password"]');
+    var btns = Array.prototype.slice.call(modal.querySelectorAll('button'));
+    var loginBtn = btns.find(function(b){ return (b.innerText||'').indexOf('دخول بكلمة المرور') !== -1; });
+    var otpBtn = btns.find(function(b){ return (b.innerText||'').indexOf('إرسال كود') !== -1; });
+    if (pw) pw.style.display = isReg ? '' : 'none';
+    if (loginBtn) loginBtn.style.display = isReg ? '' : 'none';
+    if (otpBtn) {
+      otpBtn.style.background = !isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent';
+      otpBtn.style.color = !isReg ? '#0A0A0C' : '#D4AF37';
+      otpBtn.style.borderColor = 'rgba(212,175,55,0.45)';
+    }
+  };
