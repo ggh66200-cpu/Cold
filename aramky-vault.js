@@ -1017,7 +1017,7 @@
     loadSession();
     vaultState.sharedViewProfile = null;
     setVaultMobileViewport(true);
-    document.getElementById('aramky-vault-modal')?.classList.remove('hidden');
+    document.getElementById('aramky-vault-modal')?.classList.remove('hidden'); try { if (typeof renderVault === 'function') renderVault(); else if (typeof render === 'function') render(); } catch (_) {}
     if (sharedId) {
       const pub = await pullPublicSharedVault(sharedId);
       if (pub) {
