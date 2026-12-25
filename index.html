@@ -12,9 +12,9 @@ try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/favicon.ico?v=212">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=212">
-<link rel="apple-touch-icon" href="/icon.png?v=212">
+<link rel="icon" href="/favicon.ico?v=213">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=213">
+<link rel="apple-touch-icon" href="/icon.png?v=213">
 <script>
 window.__aramkyInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -4328,6 +4328,14 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   #aramky-mkt-bottom-nav { z-index: 99999 !important; height: 64px !important; }
   #aramky-mkt-bottom-nav button { position: relative !important; z-index: 2 !important; }
 </style>
+<style id="aramky-v213-fixes">
+  /* Keep piece-details close X button clear of سعر الغرام and tidy weight pills */
+  #public-item-detail-modal .modal-content,
+  #pub-item-detail-modal > div { padding-top: 48px !important; }
+  .pm-weight-pills-grid,
+  #pub-detail-weights-list { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; }
+  #pub-detail-weights-list > * { display: flex !important; flex-direction: column !important; align-items: stretch !important; text-align: right !important; padding: 10px 12px !important; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -4339,8 +4347,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     <div class="aramky-splash-d2-wrap relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center mx-auto">
       <img
         id="aramky-splash-logo"
-        src="/splash-aramky.png?v=212"
-        data-next-src="/icon.png?v=212"
+        src="/splash-aramky.png?v=213"
+        data-next-src="/icon.png?v=213"
         onerror="handleSplashLogoFallback(this)"
         alt="ARAMKY"
         class="w-full h-full object-contain aramky-splash-img"
@@ -4497,13 +4505,13 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Hero Image: Diamond & Golden Balance Scale -->
     <div class="ap-hero-stage">
-      <img src="/diamond-hero.jpg?v=212" onerror="this.src='/icon.png?v=212'" alt="ARAMKY Diamond & Golden Scale">
+      <img src="/diamond-hero.jpg?v=213" onerror="this.src='/icon.png?v=213'" alt="ARAMKY Diamond & Golden Scale">
     </div>
 
     <!-- Centered Brand Identity -->
     <div class="ap-brand-center">
       <div class="ap-logo-ring">
-        <img src="/icon.png?v=212" onerror="handleBrandImageError(this)" alt="ARAMKY">
+        <img src="/icon.png?v=213" onerror="handleBrandImageError(this)" alt="ARAMKY">
       </div>
       <h1 id="i18n-login-title" class="ap-title">ARAMKY Gold OS</h1>
       <p id="i18n-login-desc" class="ap-branch">فرع نواة الذهب</p>
@@ -4989,7 +4997,19 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <section class="lg:col-span-3 space-y-5 min-w-0">
     <div id="jeweler-primary-tabs" class="w-full" role="tablist" aria-label="تبويبات الصائغ الرئيسية">
       <button type="button" id="ptab-vault" onclick="switchTab('dashboard')" class="aramky-ptab active" data-ptab="dashboard"><i class="fa-solid fa-vault"></i><span>الخزنة</span></button>
-      <button type="button" id="ptab-add-item" onclick="openIsolatedImportCalcView()" class="aramky-ptab" data-ptab="import-calc"><i class="fa-solid fa-calculator"></i><span>حاسبة الاستيراد</span></button>
+      <button type="button" id="ptab-add-item" onclick="openIsolatedImportCalcView()" class="aramky-ptab" data-ptab="import-calc">
+      <div id="imp-gold-origin-box" class="mt-2" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.28);background:rgba(20,20,24,0.85);">
+        <label for="imp-gold-origin" style="display:block;font-size:11px;font-weight:800;color:#D4AF37;margin-bottom:6px;">منشأ القطعة / الذهب (حاسبة الاستيراد)</label>
+        <select id="imp-gold-origin" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(212,175,55,0.35);background:#0A0A0C;color:#F5F3EE;font-size:12px;font-weight:700;">
+          <option value="عراقي">عراقي</option>
+          <option value="إيطالي">إيطالي</option>
+          <option value="تركي">تركي</option>
+          <option value="خليجي">خليجي</option>
+          <option value="بحريني">بحريني</option>
+          <option value="سويسري">سويسري</option>
+          <option value="أخرى">منشأ آخر...</option>
+        </select>
+      </div><i class="fa-solid fa-calculator"></i><span>حاسبة الاستيراد</span></button>
       <button type="button" id="ptab-logs-prices" onclick="switchTab('logs')" class="aramky-ptab" data-ptab="logs"><i class="fa-solid fa-file-invoice-dollar"></i><span>الفواتير والأسعار</span></button>
     </div>
     <div id="view-dashboard" class="space-y-6">
@@ -7351,11 +7371,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="/aramky-core.js?v=212"></script>
-<script src="/aramky-i18n.js?v=212"></script>
-<script src="/aramky-studio.js?v=212"
+<script src="/aramky-core.js?v=213"></script>
+<script src="/aramky-i18n.js?v=213"></script>
+<script src="/aramky-studio.js?v=213"
 ></script>
-<script src="/app.js?v=212"></script>
+<script src="/app.js?v=213"></script>
 
 <div id="public-marketplace-modal" style="z-index:290;" class="fixed inset-0 z-[290] overflow-y-auto hidden">
   <div class="pm-shell">
@@ -7618,7 +7638,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <div class="ap-pkg-sheet">
     <div class="ap-pkg-head">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img src="/icon.png?v=212" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
+        <img src="/icon.png?v=213" onerror="handleBrandImageError(this)" alt="ARAMKY" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,168,76,0.55);object-fit:cover;flex-shrink:0;">
         <div style="min-width:0;">
           <h2 id="i18n-pkg-modal-title" style="margin:0;font-size:1.02rem;font-weight:800;color:#D4AF37;">باقات ARAMKY Gold OS</h2>
           <p id="i18n-pkg-modal-sub" style="margin:0;font-size:0.72rem;color:#9E9B93;">اختر الباقة المناسبة لعملك</p>
@@ -8030,7 +8050,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=212"></script>
+<script src="aramky-vault.js?v=213"></script>
 
 <div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">
