@@ -826,7 +826,7 @@ input:focus, select:focus, textarea:focus {
 
   </div>
 
-  <script src="/aramky-core.js?v=216"></script>
+  <script src="/aramky-core.js?v=233"></script>
   <script src="/aramky-i18n.js"></script>
   <script>
     const CORE = window.ARAMKY_CORE;
@@ -1363,7 +1363,7 @@ input:focus, select:focus, textarea:focus {
       const isExpired = subscriber.expiresAt ? Date.now() > Date.parse(`${String(subscriber.expiresAt).slice(0, 10)}T23:59:59`) : false;
       const nextStatus = (subscriber.disabled || isExpired) ? 'متوقف' : 'نشط';
       const stamp = subscriber.updatedAt || new Date().toISOString();
-      const activePlan = CORE.normalizePlanType(subscriber.active_plan || subscriber.activePlan || 'mark');
+      const activePlan = CORE.normalizePlanType(subscriber.active_plan || subscriber.activePlan || subscriber.plan || 'mark');
       const canSwitch = Boolean(subscriber.can_switch !== undefined ? subscriber.can_switch : subscriber.canSwitch);
       const waNum = subscriber.whatsapp_number ? normalizeWhatsappDigits(subscriber.whatsapp_number) : '';
       const phoneNum = normalizePhoneDigits(subscriber.phone || '');
@@ -2130,7 +2130,7 @@ function renderSubscribersTable() {
       let appBtnsCount = 0;
       let appMissingIds = [];
       try {
-        const resp = await fetch('./index.html?v=216', { cache: 'no-store' });
+        const resp = await fetch('./index.html?v=233', { cache: 'no-store' });
         if (resp.ok) {
           const txt = await resp.text();
           const doc = new DOMParser().parseFromString(txt, 'text/html');
