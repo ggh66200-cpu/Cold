@@ -1261,7 +1261,7 @@ window.aramkyVaultOpenChangePassword = async function() {
     if (loginBtn) loginBtn.style.display = isReg ? '' : 'none';
     if (otpBtn) {
       otpBtn.style.background = !isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent';
-      otpBtn.style.color = !isReg ? '#0A0A0C' : '#D4AF37';
+      otpBtn.style.color = !isReg ? '#0A0A0C' : '#D4AF37'; otpBtn.style.fontWeight = '900';
       otpBtn.style.borderColor = 'rgba(212,175,55,0.45)';
     }
   };
