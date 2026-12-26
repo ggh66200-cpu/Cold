@@ -16,6 +16,8 @@
     statsByCode: {},
     loading: false,
     dropdownOpen: false,
+    period: 'all',
+    rawInvoices: [],
   };
   const I18N = {
     ar: {
@@ -321,10 +323,11 @@
     try {
       const { data, error } = await sb
         .from("invoices")
-        .select("store_code, total_weight_grams, total_making, grand_total, pay_iqd, pay_usd")
+        .select("store_code, total_weight_grams, total_making, grand_total, pay_iqd, pay_usd, created_at")
         .in("store_code", codes);
 
       if (error || !Array.isArray(data)) return;
+      state.rawInvoices = data;
       data.forEach((inv) => {
         const c = String(inv.store_code || "");
         if (!state.statsByCode[c]) {
@@ -519,6 +522,22 @@
           </div>
         </div>
 
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(15,30,54,.75);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:10px 12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${[
+              ['today','اليوم'],
+              ['yesterday','أمس'],
+              ['week','الأسبوع'],
+              ['month','الشهر'],
+              ['all','الكل'],
+            ].map(([k, lbl]) => `<button type="button" onclick="window.ENKI_CENTRAL.setPeriod('${k}')" style="border:1px solid ${state.period===k?'#D4AF37':'rgba(212,175,55,.28)'};background:${state.period===k?'linear-gradient(135deg,#E5C158,#C9A054)':'#0A1628'};color:${state.period===k?'#0A1628':'#CBD5E1'};border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">${lbl}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="window.ENKI_CENTRAL.shareWhatsApp()" style="background:rgba(16,185,129,.18);color:#34D399;border:1px solid rgba(16,185,129,.45);border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">إرسال تقرير واتساب</button>
+            <button type="button" onclick="window.ENKI_CENTRAL.printReport()" style="background:rgba(212,175,55,.15);color:#E5C158;border:1px solid rgba(212,175,55,.4);border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">طباعة الجرد</button>
+          </div>
+        </div>
+
         <div class="ec-kpi-grid">
           <div class="ec-kpi-card">
             <div class="ec-kpi-label">${t().kpiIqd}</div>
@@ -553,6 +572,24 @@
           </div>
         </div>
 
+        <div class="ec-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+          <div class="ec-kpi-card">
+            <div class="ec-kpi-label" style="color:#E5C158;">ملخص الديون والذمم (معزول)</div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#E2E8F0;">
+              <div style="display:flex;justify-content:space-between;"><span>دينار عراقي</span><strong style="color:#34D399;">${fmtNum(state.branches.reduce((a,b)=>a+((b.payload&&b.payload.debtIqd)||0),0))} د.ع</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>دولار أمريكي</span><strong style="color:#38BDF8;">$${fmtNum(state.branches.reduce((a,b)=>a+((b.payload&&b.payload.debtUsd)||0),0),2)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>وزن ذهب</span><strong style="color:#E5C158;">${fmtNum(state.branches.reduce((a,b)=>a+((b.payload&&b.payload.debtGoldWeight)||0),0),2)} غ</strong></div>
+            </div>
+          </div>
+          <div class="ec-kpi-card">
+            <div class="ec-kpi-label" style="color:#E5C158;">شراء الكسر مقابل المبيعات</div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#E2E8F0;">
+              <div style="display:flex;justify-content:space-between;"><span>إجمالي وزن الكسر المشترى</span><strong style="color:#FBBF24;">${fmtNum(state.branches.reduce((a,b)=>{const sc=(b.payload&&(b.payload.scrapPurchases||b.payload.scrap))||[];return a+(Array.isArray(sc)?sc.reduce((x,y)=>x+(Number(y.weight)||0),0):0);},0),2)} غ</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>إجمالي الوزن المباع</span><strong style="color:#E5C158;">${fmtNum(totalWeight,2)} غ</strong></div>
+            </div>
+          </div>
+        </div>
+
         <div style="font-size:15px;font-weight:900;color:#E5C158;margin-top:4px;">${t().branchCards}</div>
         <div class="ec-branch-grid">
           ${state.branches.map((b) => {
@@ -562,7 +599,7 @@
               <div class="ec-branch-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   <div style="font-size:16px;font-weight:900;color:#FFFFFF;">${esc(b.store_name || b.tenant_code)}</div>
-                  <span class="ec-badge">${esc(trType(b.store_type))}</span>
+                  <div style="display:flex;gap:6px;align-items:center;">${bs.qty > 0 && bs.qty <= 5 ? `<span class="ec-badge" style="background:rgba(245,158,11,.2);color:#FBBF24;border-color:rgba(245,158,11,.5);">تنبيه نقص</span>` : ``}<span class="ec-badge">${esc(trType(b.store_type))}</span></div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <span class="ec-badge">${esc(planLabel(b.active_plan))}</span>
@@ -680,6 +717,25 @@
       const d = document.getElementById(DASH_ID);
       if (d) { d.style.direction = I18N[lang].dir; if (d.classList.contains("open")) renderDashboard(); }
     },
+    setPeriod: function (p) {
+      state.period = p || 'all';
+      renderDashboard();
+    },
+    shareWhatsApp: function () {
+      let totalIqd = 0, totalUsd = 0, totalW = 0, totalM = 0;
+      const lines = [`تقرير إنكيمور سنترال (${state.period})`, ''];
+      state.branches.forEach((b) => {
+        const s = state.statsByCode[b.tenant_code] || { payIqd: 0, payUsd: 0, weight: 0, making: 0 };
+        totalIqd += s.payIqd; totalUsd += s.payUsd; totalW += s.weight; totalM += s.making;
+        lines.push(`• ${b.store_name || b.tenant_code}: ${fmtNum(s.payIqd)} د.ع | $${fmtNum(s.payUsd,2)} | ${fmtNum(s.weight,2)} غ`);
+      });
+      lines.push('', `الإجمالي الكاش (دينار): ${fmtNum(totalIqd)} د.ع`);
+      lines.push(`الإجمالي الكاش (دولار): $${fmtNum(totalUsd,2)}`);
+      lines.push(`إجمالي الوزن المباع: ${fmtNum(totalW,2)} غ`);
+      lines.push(`إجمالي المصنعية: ${fmtNum(totalM)} د.ع`);
+      window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+    },
+    printReport: function () { window.print(); },
     refresh: refresh,
   };
 
