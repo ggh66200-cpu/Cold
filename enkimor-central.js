@@ -20,83 +20,101 @@
   const I18N = {
     ar: {
       dir: "rtl",
-      brand: "انكي مور سنترال • ENKI MORE Central",
+      brand: "إنكيمور سنترال",
       branches: "الفروع",
       active: "نشط",
       noBranches: "لا توجد فروع مربوطة بعد",
       dashboardBtn: "لوحة الإدارة",
-      addBranchBtn: "+ إضافة أو ربط فرع جديد",
+      addBranchBtn: "+ ربط فرع جديد",
       refreshBtn: "تحديث البيانات",
       closeBtn: "إغلاق ✕",
       subTitle: (n) => `لوحة الإدارة المركزية والتبديل السريع بين الفروع (${n} فرع)`,
-      kpiIqd: "${t().kpiIqd}",
-      kpiUsd: "${t().kpiUsd}",
-      kpiWeight: "${t().kpiWeight}",
-      kpiInv: "${t().kpiInv}",
+      kpiIqd: "إجمالي الكاش (دينار عراقي)",
+      kpiUsd: "إجمالي الكاش (دولار أمريكي)",
+      kpiWeight: "إجمالي أوزان الذهب المباعة",
+      kpiMaking: "إجمالي المصنعية والأجور",
+      kpiInv: "عدد الفواتير المجمّعة",
+      kpiStock: "جرد المخزن الحي (المتوفر)",
+      karatBreakdown: "تفصيل العيارات في المخازن",
+      noStock: "لا توجد بيانات جرد حالياً",
+      pieces: "قطعة",
       branchCards: "بطاقات الفروع",
       cashIqd: "الكاش (دينار)",
       cashUsd: "الكاش (دولار)",
-      goldWeight: "أوزان الذهب",
+      goldWeight: "المباع (وزن)",
+      makingLbl: "المصنعية",
+      stockLbl: "المخزن المتوفر",
       enterStore: "دخول فوري للمحل",
-      joinTitle: "+ إضافة أو ربط فرع جديد",
-      joinLabel: "رمز الانضمام للفرع (join_code):",
-      joinPlaceholder: "مثال: ENKI-1042",
-      joinSubmit: "ربط الفرع بحسابي",
       switched: (c) => `تم التبديل الفوري إلى الفرع: ${c}`,
+      typeMap: { jewelry: "مجوهرات", gold: "الذهب", mark: "الذهب", trader: "جملة", trader_elite: "نخبة", diamond: "ألماس" },
     },
     ku: {
       dir: "rtl",
-      brand: "ئەنکی مۆر سێنتراڵ • ENKI MORE Central",
+      brand: "ئینکیمۆر سێنتراڵ",
       branches: "لقەکان",
       active: "چالاک",
       noBranches: "هیچ لقێک نەبەستراوەتەوە",
       dashboardBtn: "پانێڵی بەڕێوەبردن",
-      addBranchBtn: "+ زیادکردن یان بەستنەوەی لقی نوێ",
-      refreshBtn: "نوێکردنەوەی زانیاری",
+      addBranchBtn: "+ بەستنەوەی لقی نوێ",
+      refreshBtn: "نوێکردنەوە",
       closeBtn: "داخستن ✕",
       subTitle: (n) => `پانێڵی بەڕێوەبردنی ناوەندی و گۆڕینی خێرای لقەکان (${n} لق)`,
-      kpiIqd: "کۆی نەقدینە بە دینار (pay_iqd)",
-      kpiUsd: "کۆی نەقدینە بە دۆلار (pay_usd)",
-      kpiWeight: "کۆی کێشی زێڕی فرۆشراو (total_weight_grams)",
+      kpiIqd: "کۆی نەقدینە (دینار)",
+      kpiUsd: "کۆی نەقدینە (دۆلار)",
+      kpiWeight: "کۆی کێشی زێڕی فرۆشراو",
+      kpiMaking: "کۆی کارگەییکردن (مصنعية)",
       kpiInv: "ژمارەی پسوولەکان",
+      kpiStock: "ژماردنی کۆگای ئێستا",
+      karatBreakdown: "وردەکاری عەیارەکان لە کۆگا",
+      noStock: "زانیاری کۆگا نییە",
+      pieces: "پارچە",
       branchCards: "کارتی لقەکان",
       cashIqd: "نەقدینە (دینار)",
       cashUsd: "نەقدینە (دۆلار)",
-      goldWeight: "کێشی زێڕ",
-      enterStore: "چوونەژوورەوەی خێرا بۆ فرۆشگا",
-      joinTitle: "+ زیادکردن یان بەستنەوەی لقی نوێ",
-      joinLabel: "کۆدی پەیوەندیکردن بە لق (join_code):",
-      joinPlaceholder: "نموونە: ENKI-1042",
-      joinSubmit: "بەستنەوەی لق بە هەژمارەکەم",
+      goldWeight: "فرۆشراو (کێش)",
+      makingLbl: "کارگەیی",
+      stockLbl: "کۆگای بەردەست",
+      enterStore: "چوونەژوورەوەی خێرا",
       switched: (c) => `گۆڕینی خێرا بۆ لق: ${c}`,
+      typeMap: { jewelry: "زەڕەنگەری", gold: "زێڕ", mark: "زێڕ", trader: "کۆ", trader_elite: "نخبە", diamond: "ئەڵماس" },
     },
     en: {
       dir: "ltr",
-      brand: "ENKI MORE Central",
+      brand: "ENKIMOR Central",
       branches: "Branches",
       active: "Active",
       noBranches: "No linked branches yet",
       dashboardBtn: "Central Dashboard",
-      addBranchBtn: "+ Add or Link Branch",
-      refreshBtn: "Refresh Data",
+      addBranchBtn: "+ Link Branch",
+      refreshBtn: "Refresh",
       closeBtn: "Close ✕",
       subTitle: (n) => `Central management & instant branch switching (${n} branches)`,
-      kpiIqd: "Total Cash in IQD (pay_iqd)",
-      kpiUsd: "Total Cash in USD (pay_usd)",
-      kpiWeight: "Total Gold Weight Sold (total_weight_grams)",
+      kpiIqd: "Total Cash (IQD)",
+      kpiUsd: "Total Cash (USD)",
+      kpiWeight: "Total Gold Weight Sold",
+      kpiMaking: "Total Making Charges",
       kpiInv: "Total Invoices",
+      kpiStock: "Live Inventory Stock",
+      karatBreakdown: "Karat Breakdown Across Branches",
+      noStock: "No inventory stock data yet",
+      pieces: "pcs",
       branchCards: "Branch Cards",
       cashIqd: "Cash (IQD)",
       cashUsd: "Cash (USD)",
-      goldWeight: "Gold Weight",
-      enterStore: "Enter Store Now",
-      joinTitle: "+ Add or Link Branch",
-      joinLabel: "Branch Join Code (join_code):",
-      joinPlaceholder: "e.g. ENKI-1042",
-      joinSubmit: "Link Branch to My Account",
-      switched: (c) => `Switched instantly to branch: ${c}`,
+      goldWeight: "Sold Weight",
+      makingLbl: "Making",
+      stockLbl: "In Stock",
+      enterStore: "Enter Store",
+      switched: (c) => `Switched to branch: ${c}`,
+      typeMap: { jewelry: "Jewelry", gold: "Gold", mark: "Gold", trader: "Wholesale", trader_elite: "Elite", diamond: "Diamond" },
     },
   };
+
+  function trType(raw) {
+    const k = String(raw || "").trim().toLowerCase();
+    const map = t().typeMap || {};
+    return map[k] || raw || t().branches;
+  }
 
   function getLang() {
     try {
@@ -448,15 +466,43 @@
   function renderDashboard() {
     ensureModals();
     const el = document.getElementById(DASH_ID);
-    let totalIqd = 0, totalUsd = 0, totalWeight = 0, totalInvoices = 0;
+    el.style.direction = t().dir;
 
+    let totalIqd = 0, totalUsd = 0, totalWeight = 0, totalMaking = 0, totalInvoices = 0;
+    let totalStockQty = 0, totalStockWeight = 0;
+    const karatTotals = {};
+
+    const branchStock = {};
     state.branches.forEach((b) => {
-      const s = state.statsByCode[b.tenant_code] || { payIqd: 0, payUsd: 0, weight: 0, count: 0 };
+      const s = state.statsByCode[b.tenant_code] || { payIqd: 0, payUsd: 0, weight: 0, making: 0, count: 0 };
       totalIqd += s.payIqd;
       totalUsd += s.payUsd;
       totalWeight += s.weight;
+      totalMaking += s.making;
       totalInvoices += s.count;
+
+      let bQty = 0, bW = 0;
+      const inv = (b.payload && Array.isArray(b.payload.inventory)) ? b.payload.inventory : [];
+      inv.forEach((it) => {
+        if (!it) return;
+        const q = Math.max(0, Number(it.qty) || 0);
+        const w = Math.max(0, Number(it.weight) || 0);
+        bQty += q;
+        bW += w * (q || 1);
+        const k = String(it.karat || "").replace(/[^0-9]/g, "");
+        if (k && w > 0) {
+          karatTotals[k] = (karatTotals[k] || 0) + (w * (q || 1));
+        }
+      });
+      branchStock[b.tenant_code] = { qty: bQty, weight: bW };
+      totalStockQty += bQty;
+      totalStockWeight += bW;
     });
+
+    const karatPills = Object.keys(karatTotals)
+      .sort((a, b) => Number(b) - Number(a))
+      .map((k) => `<span class="ec-badge" style="padding:5px 11px;font-size:12px;">${k}K • ${fmtNum(karatTotals[k], 2)} غ</span>`)
+      .join("");
 
     el.innerHTML = `
       <div class="ec-container">
@@ -465,9 +511,10 @@
             <h2 class="ec-title">${t().brand}</h2>
             <div class="ec-sub">${t().subTitle(state.branches.length)}</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${langSwitcherHtml()}
             <button type="button" class="ec-act-btn" onclick="window.ENKI_CENTRAL.openAddModal()">${t().addBranchBtn}</button>
-            ${langSwitcherHtml()}<button type="button" class="ec-act-btn" onclick="window.ENKI_CENTRAL.refresh()">${t().refreshBtn}</button>
+            <button type="button" class="ec-act-btn" onclick="window.ENKI_CENTRAL.refresh()">${t().refreshBtn}</button>
             <button type="button" class="ec-close-btn" onclick="window.ENKI_CENTRAL.closeDashboard()">${t().closeBtn}</button>
           </div>
         </div>
@@ -486,20 +533,36 @@
             <div class="ec-kpi-value gold">${fmtNum(totalWeight, 2)} غ</div>
           </div>
           <div class="ec-kpi-card">
+            <div class="ec-kpi-label">${t().kpiMaking}</div>
+            <div class="ec-kpi-value gold">${fmtNum(totalMaking)} د.ع</div>
+          </div>
+          <div class="ec-kpi-card">
+            <div class="ec-kpi-label">${t().kpiStock}</div>
+            <div class="ec-kpi-value">${fmtNum(totalStockWeight, 2)} غ <span style="font-size:13px;color:#CBD5E1;">(${fmtNum(totalStockQty)} ${t().pieces})</span></div>
+          </div>
+          <div class="ec-kpi-card">
             <div class="ec-kpi-label">${t().kpiInv}</div>
             <div class="ec-kpi-value">${fmtNum(totalInvoices)}</div>
           </div>
         </div>
 
-        <div style="font-size:15px;font-weight:900;color:#D4AF37;margin-top:4px;">${t().branchCards}</div>
+        <div class="ec-kpi-card" style="gap:10px;">
+          <div class="ec-kpi-label" style="color:#E5C158;font-size:13px;">${t().karatBreakdown}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${karatPills || `<span style="font-size:12px;color:#CBD5E1;">${t().noStock}</span>`}
+          </div>
+        </div>
+
+        <div style="font-size:15px;font-weight:900;color:#E5C158;margin-top:4px;">${t().branchCards}</div>
         <div class="ec-branch-grid">
           ${state.branches.map((b) => {
-            const s = state.statsByCode[b.tenant_code] || { payIqd: 0, payUsd: 0, weight: 0, count: 0 };
+            const s = state.statsByCode[b.tenant_code] || { payIqd: 0, payUsd: 0, weight: 0, making: 0, count: 0 };
+            const bs = branchStock[b.tenant_code] || { qty: 0, weight: 0 };
             return `
               <div class="ec-branch-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   <div style="font-size:16px;font-weight:900;color:#FFFFFF;">${esc(b.store_name || b.tenant_code)}</div>
-                  <span class="ec-badge">${esc(b.store_type || "فرع")}</span>
+                  <span class="ec-badge">${esc(trType(b.store_type))}</span>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <span class="ec-badge">${esc(planLabel(b.active_plan))}</span>
@@ -507,7 +570,9 @@
                 </div>
                 <div class="ec-branch-row"><span>${t().cashIqd}</span><strong style="color:#34D399;">${fmtNum(s.payIqd)} د.ع</strong></div>
                 <div class="ec-branch-row"><span>${t().cashUsd}</span><strong style="color:#38BDF8;">$${fmtNum(s.payUsd, 2)}</strong></div>
-                <div class="ec-branch-row"><span>${t().goldWeight}</span><strong style="color:#D4AF37;">${fmtNum(s.weight, 2)} غ</strong></div>
+                <div class="ec-branch-row"><span>${t().goldWeight}</span><strong style="color:#E5C158;">${fmtNum(s.weight, 2)} غ</strong></div>
+                <div class="ec-branch-row"><span>${t().makingLbl}</span><strong style="color:#E5C158;">${fmtNum(s.making)} د.ع</strong></div>
+                <div class="ec-branch-row"><span>${t().stockLbl}</span><strong style="color:#F8FAFC;">${fmtNum(bs.weight, 2)} غ (${fmtNum(bs.qty)} ${t().pieces})</strong></div>
                 <button type="button" class="ec-enter-btn" onclick="window.ENKI_CENTRAL.switchBranch('${esc(b.tenant_code)}')">${t().enterStore}</button>
               </div>
             `;
