@@ -1,6 +1,6 @@
 /* =========================================================
- * ARAMKY Gold OS — Customer Vault Module (v180)
- * خزنة أرامكي الخاصة بالزبون (Email OTP + QR/Short Code + Smart Valuation + Story Card)
+ * ENKIMOR Gold OS — Customer Vault Module (v180)
+ * خزنة إنكيمور الخاصة بالزبون (Email OTP + QR/Short Code + Smart Valuation + Story Card)
  * Supports AR / KU / EN, Day & Night Mode, Supabase Auth OTP REST & RLS-ready storage
  * ========================================================= */
 (function (global) {
@@ -12,7 +12,7 @@
 
   const VAULT_I18N = {
     ar: {
-      title: 'خزنة أرامكي',
+      title: 'خزنة إنكيمور',
       subtitle: 'مقتنياتك الموثّقة بالفواتير الرسمية',
       loginTitle: 'دخول خزنة الزبون',
       loginSub: 'ادخل ببريدك وكلمة المرور فوراً — أو اطلب رمز تحقق (6 أرقام) لأول مرة أو عند نسيان كلمة المرور',
@@ -48,7 +48,7 @@
       storyDownload: 'حفظ البطاقة (PNG)',
       storyShare: 'مشاركة',
       rateNow: 'قيّم تجربتك (مرة واحدة)',
-      verifiedSeal: 'موثّق على ARAMKY',
+      verifiedSeal: 'موثّق على ENKIMOR',
       fixedNote: 'مقوّمة بقيمة الشراء الموثّقة',
       liveShopNote: 'محدّثة من آخر سعر للمحل',
       liveAvgNote: 'محدّثة من متوسط أسعار الصياغ'
@@ -90,13 +90,13 @@
       storyDownload: 'داگرتنی کارت (PNG)',
       storyShare: 'هاوبەشکردن',
       rateNow: 'هەڵسەنگاندنی ئەزموون (یەک جار)',
-      verifiedSeal: 'پشتڕاستکراوە لەسەر ARAMKY',
+      verifiedSeal: 'پشتڕاستکراوە لەسەر ENKIMOR',
       fixedNote: 'بە بەهای کڕینی دڵنیاکراو',
       liveShopNote: 'نوێکراوەتەوە بە نرخی دوکان',
       liveAvgNote: 'نوێکراوەتەوە بە ناوەندی بازاڕ'
     },
     en: {
-      title: 'ARAMKY Vault',
+      title: 'ENKIMOR Vault',
       subtitle: 'Your authenticated precious collection',
       loginTitle: 'Customer Vault Sign In',
       loginSub: 'Enter your email to receive a 6-digit verification code (no password needed)',
@@ -132,7 +132,7 @@
       storyDownload: 'Save Card (PNG)',
       storyShare: 'Share',
       rateNow: 'Rate Experience (Once)',
-      verifiedSeal: 'Verified on ARAMKY',
+      verifiedSeal: 'Verified on ENKIMOR',
       fixedNote: 'Valued at verified purchase price',
       liveShopNote: 'Live from original jeweler',
       liveAvgNote: 'Live market average'
@@ -335,7 +335,7 @@
       await pullVaultFromSupabase();
       await refreshSmartMarketRates();
       renderVaultScreen();
-      notify('أهلاً بك في خزنة أرامكي!', 'success');
+      notify('أهلاً بك في خزنة إنكيمور!', 'success');
     } catch (e) {
       if (statusEl) { statusEl.className = 'text-xs font-bold text-rose-400 text-center'; statusEl.textContent = e.message || 'فشل التحقق'; }
     } finally {
@@ -459,7 +459,7 @@
     if (c === 'silver' || n.includes('فضة') || n.includes('silver')) return 'silver';
     if (c === 'luxury_watch' || n.includes('ساعة') || n.includes('rolex') || n.includes('omega')) return 'watch';
     if (c === 'rosary_gem' || n.includes('سبحة') || n.includes('مسباح') || n.includes('حجر')) return 'rosary';
-    if (c === 'diamond' || c === 'luxury_jewelry' || c === 'gold_diamond' || n.includes('ألماس') || n.includes('الماس')) return 'diamond';
+    if (c === 'diamond' || c === 'luxury_jewelry' || c === 'gold_diamond' || n.includes('ألماس') || n.includes('ألماس')) return 'diamond';
     return 'gold';
   }
 
@@ -583,7 +583,7 @@
           shortCode: snap.shortCode || canonicalCode,
           invoiceId: snap.invoiceId || '',
           tenantCode: tenantCode || snap.tenantCode || '',
-          storeName: snap.storeName || 'ARAMKY',
+          storeName: snap.storeName || 'ENKIMOR',
           date: snap.createdAt || new Date().toISOString(),
           name: it.name || 'قطعة',
           category: matchedInv?.category || it.category || (it.karat ? 'gold' : 'diamond'),
@@ -712,9 +712,9 @@
 
     // Header
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#D4AF37';
+    ctx.fillStyle = '#C9A054';
     ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('ARAMKY VAULT', W / 2, 118);
+    ctx.fillText('ENKIMOR VAULT', W / 2, 118);
     ctx.fillStyle = '#F5E6B3';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText(T('verifiedSeal'), W / 2, 158);
@@ -741,7 +741,7 @@
         im.src = item.imageUrl;
       });
     } else {
-      ctx.fillStyle = '#D4AF37';
+      ctx.fillStyle = '#C9A054';
       ctx.font = 'bold 74px sans-serif';
       ctx.fillText('👑', W / 2, imgY + imgS / 2 + 24);
     }
@@ -749,7 +749,7 @@
     // Verified badge pill
     ctx.fillStyle = 'rgba(212,175,55,0.18)';
     ctx.fillRect(W / 2 - 150, 705, 300, 48);
-    ctx.strokeStyle = '#D4AF37';
+    ctx.strokeStyle = '#C9A054';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(W / 2 - 150, 705, 300, 48);
     ctx.fillStyle = '#F5E6B3';
@@ -784,7 +784,7 @@
 
     ctx.fillStyle = 'rgba(212,175,55,0.65)';
     ctx.font = '18px sans-serif';
-    ctx.fillText('ARAMKY Gold OS • Authentic & Verified', W / 2, 1185);
+    ctx.fillText('ENKIMOR Gold OS • Authentic & Verified', W / 2, 1185);
   }
 
   function downloadStoryCard() {
@@ -825,7 +825,7 @@
       root.innerHTML = `
         <div class="max-w-md mx-auto py-8 px-4 space-y-5">
           <div class="text-center space-y-2">
-            <div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-xl border border-gold/60" style="background:linear-gradient(135deg,#D4AF37,#8F6B1A);color:#0A0A0C;">
+            <div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-xl border border-gold/60" style="background:linear-gradient(135deg,#C9A054,#8F6B1A);color:#121315;">
               <i class="fa-solid fa-vault text-2xl"></i>
             </div>
             <h2 class="text-xl font-black text-gold">${esc(T('loginTitle'))}</h2>
@@ -833,7 +833,7 @@
           </div>
           <div class="bg-cardbg border border-gold/35 rounded-3xl p-5 space-y-4 shadow-2xl">
             <div id="vault-step-email" class="space-y-2.5">
-              <div id="vault-native-2tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#0A0A0C;border:1px solid rgba(212,175,55,0.32);margin-bottom:14px;"><button type="button" id="vtab-reg" onclick="window.aramkyVaultTab(\'reg\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#D4AF37,#B38728);color:#0A0A0C;">خزنة مسجّلة</button><div id="vault-inapp-quick-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" onclick="if(typeof openManualVerifyLookup==='function')openManualVerifyLookup();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(212,175,55,0.12);color:#F3DF9A;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-qrcode"></i><span>تحقق QR</span></button><button type="button" onclick="if(typeof window.aramkyToggleVaultSettingsDrawer==='function')window.aramkyToggleVaultSettingsDrawer();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(20,20,24,0.95);color:#D4AF37;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-gear"></i><span>إعدادات الخزنة</span></button></div><button type="button" id="vtab-new" onclick="window.aramkyVaultTab(\'new\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:transparent;color:#B8B4AA;">خزنة جديدة</button></div><label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
+              <div id="vault-native-2tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#121315;border:1px solid rgba(212,175,55,0.32);margin-bottom:14px;"><button type="button" id="vtab-reg" onclick="window.aramkyVaultTab(\'reg\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#C9A054,#B38728);color:#121315;">خزنة مسجّلة</button><div id="vault-inapp-quick-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" onclick="if(typeof openManualVerifyLookup==='function')openManualVerifyLookup();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(212,175,55,0.12);color:#F3DF9A;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-qrcode"></i><span>تحقق QR</span></button><button type="button" onclick="if(typeof window.aramkyToggleVaultSettingsDrawer==='function')window.aramkyToggleVaultSettingsDrawer();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(20,20,24,0.95);color:#C9A054;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-gear"></i><span>إعدادات الخزنة</span></button></div><button type="button" id="vtab-new" onclick="window.aramkyVaultTab(\'new\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:transparent;color:#B8B4AA;">خزنة جديدة</button></div><label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
               <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
               <input type="password" id="vault-login-password" placeholder="كلمة المرور (للدخول السريع)" dir="ltr" onkeydown="if(event.key==='Enter')window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full bg-darkbg border border-gold/35 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
               <button type="button" id="vault-pw-login-btn" onclick="window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">دخول بكلمة المرور</button>
@@ -1140,7 +1140,7 @@
           window.history.replaceState({}, document.title, cleanUrl);
         } catch (_) {}
         await openVault('');
-        notify('تم تسجيل دخولك إلى خزنة أرامكي بنجاح!', 'success');
+        notify('تم تسجيل دخولك إلى خزنة إنكيمور بنجاح!', 'success');
         return true;
       }
     } catch (_) {}
@@ -1216,7 +1216,7 @@ window.aramkyVaultSetPassword = async function(newPassword) {
 
 // In-app account deletion handler (Apple App Store & Google Play compliance)
 window.aramkyVaultRequestDeleteAccount = async function() {
-  const ok = confirm('هل أنت متأكد من طلب حذف حسابك وبيانات خزنة أرامكي نهائياً؟');
+  const ok = confirm('هل أنت متأكد من طلب حذف حسابك وبيانات خزنة إنكيمور نهائياً؟');
   if (!ok) return;
   try {
     localStorage.removeItem('aramky_vault_session_v1');
@@ -1230,7 +1230,7 @@ window.aramkyVaultRequestDeleteAccount = async function() {
 
 // Set or change Vault password from inside Vault settings (uses real Supabase REST API)
 window.aramkyVaultOpenChangePassword = async function() {
-  const newPw = prompt('اكتب كلمة المرور الجديدة لخزنة أرامكي (6 أحرف أو أرقام على الأقل):');
+  const newPw = prompt('اكتب كلمة المرور الجديدة لخزنة إنكيمور (6 أحرف أو أرقام على الأقل):');
   if (!newPw) return;
   if (String(newPw).length < 6) {
     alert('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
@@ -1249,8 +1249,8 @@ window.aramkyVaultOpenChangePassword = async function() {
     var bReg = document.getElementById('vtab-reg');
     var bNew = document.getElementById('vtab-new');
     var isReg = mode === 'reg';
-    if (bReg) { bReg.style.background = isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent'; bReg.style.color = isReg ? '#0A0A0C' : '#B8B4AA'; }
-    if (bNew) { bNew.style.background = !isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent'; bNew.style.color = !isReg ? '#0A0A0C' : '#B8B4AA'; }
+    if (bReg) { bReg.style.background = isReg ? 'linear-gradient(135deg,#C9A054,#B38728)' : 'transparent'; bReg.style.color = isReg ? '#121315' : '#B8B4AA'; }
+    if (bNew) { bNew.style.background = !isReg ? 'linear-gradient(135deg,#C9A054,#B38728)' : 'transparent'; bNew.style.color = !isReg ? '#121315' : '#B8B4AA'; }
     var modal = document.getElementById('aramky-vault-modal');
     if (!modal) return;
     var pw = modal.querySelector('input[type="password"]');
@@ -1260,8 +1260,8 @@ window.aramkyVaultOpenChangePassword = async function() {
     if (pw) pw.style.display = isReg ? '' : 'none';
     if (loginBtn) loginBtn.style.display = isReg ? '' : 'none';
     if (otpBtn) {
-      otpBtn.style.background = !isReg ? 'linear-gradient(135deg,#D4AF37,#B38728)' : 'transparent';
-      otpBtn.style.color = !isReg ? '#0A0A0C' : '#D4AF37'; otpBtn.style.fontWeight = '900';
+      otpBtn.style.background = !isReg ? 'linear-gradient(135deg,#C9A054,#B38728)' : 'transparent';
+      otpBtn.style.color = !isReg ? '#121315' : '#C9A054'; otpBtn.style.fontWeight = '900';
       otpBtn.style.borderColor = 'rgba(212,175,55,0.45)';
     }
   };
