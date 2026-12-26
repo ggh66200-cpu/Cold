@@ -2056,7 +2056,7 @@ function getNonGoldItemMeta(item) {
   let badgeText = '🥇 ذهب';
   let badgeClass = 'bg-gold/15 text-gold';
   if (cat === 'diamond') { badgeText = '💎 ألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
-  else if (cat === 'gold_diamond') { badgeText = '💎 ذهب وألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
+  else if (cat === 'gold_diamond') { badgeText = '💎 الذهب والألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
   else if (cat === 'luxury_jewelry') { badgeText = '✨ مجوهرات'; badgeClass = 'bg-purple-500/20 text-purple-300 border border-purple-400/40'; }
   else if (cat === 'rosary_gem') { badgeText = '📿 سبحة / حجر'; badgeClass = 'bg-amber-500/20 text-amber-300 border border-amber-400/40'; }
   else if (cat === 'luxury_watch') { badgeText = '⌚ ساعة فاخرة'; badgeClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'; }
@@ -2488,7 +2488,7 @@ function openPosLuxuryPrefixModal() {
     out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">🥇 عيارات الذهب الصافي فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${karats.map(k => pick('QRK'+k, `${k}K • QRK${k}`, 'bg-darkbg border-gold/40 text-gold hover:bg-gold hover:text-darkbg')).join('')}</div></div>`;
   } else if (posCat === 'gold_diamond') {
     const gdKarats = ['24','22','21','20','18','16','14','12','10','9','8'];
-    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">👑 ذهب + ألماس (معزول عن الذهب الصافي — اختر العيار)</div><div class="grid grid-cols-3 gap-2">${gdKarats.map(k => pick('GD'+k, `${k}K • GD${k}`, 'bg-darkbg border-amber-400/60 text-amber-200 hover:bg-amber-400 hover:text-darkbg')).join('')}</div></div>`;
+    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">👑 الذهب + الألماس (معزول عن الذهب الصافي — اختر العيار)</div><div class="grid grid-cols-3 gap-2">${gdKarats.map(k => pick('GD'+k, `${k}K • GD${k}`, 'bg-darkbg border-amber-400/60 text-amber-200 hover:bg-amber-400 hover:text-darkbg')).join('')}</div></div>`;
   } else if (posCat === 'silver') {
     const purities = ['999','950','925','900','800'];
     out += `<div class="space-y-2"><div class="text-xs font-black text-slate-200">🥈 عيارات الفضة فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${purities.map(p => pick('SLV'+p, `${p} • SLV${p}`, 'bg-darkbg border-slate-400/45 text-slate-200 hover:bg-slate-200 hover:text-slate-950')).join('')}</div></div>`;
@@ -2706,7 +2706,7 @@ function toggleInvDiamondFields() {
   if (zirconInp) zirconInp.classList.toggle('hidden', cat !== 'gold_diamond');
   const catLblMap = {
     gold: '🥇 ذهب صافي',
-    gold_diamond: '💎 ذهب مع ألماس',
+    gold_diamond: '💎 الذهب والألماس',
     diamond: '💠 ألماس حر / سوليتير',
     luxury_jewelry: '✨ مجوهرات فاخرة',
     silver: '🥈 فضة 925',
@@ -3849,7 +3849,7 @@ function openStorefrontItemDetails(idx) {
   if (accSpecs) {
     const activeUnitObj = units.find((u) => Math.abs(Number(u.weight || 0) - Number(activeW || 0)) < 0.015) || units[0] || null;
     const shownBarcode = (activeUnitObj && activeUnitObj.barcode) ? activeUnitObj.barcode : (item.barcode_id || item.code || item.id || '');
-    const catLabel = item.category === 'gold_diamond' ? '💎 ذهب + ألماس' : (isNonGoldModal ? itemMetaModal.badgeText : '🥇 ذهب صافي');
+    const catLabel = item.category === 'gold_diamond' ? '💎 الذهب + الألماس' : (isNonGoldModal ? itemMetaModal.badgeText : '🥇 ذهب صافي');
     const rows = [
       ['الباركود', shownBarcode],
       ['نوع القطعة', catLabel],
@@ -7789,7 +7789,7 @@ function setPosCategoryMode(mode) {
     else setPosBarcodePrefix('QRK21', '');
   }
   const placeholders = {
-    gold_diamond: 'اكتب رقم باركود ذهب + ألماس (مثل 001)...',
+    gold_diamond: 'اكتب رقم باركود الذهب + الألماس (مثل 001)...',
     gold: 'اكتب باركود قطعة الذهب يدوياً...',
     jewelry: 'اكتب باركود قطعة الألماس أو المجوهرات...',
     silver: 'اكتب باركود قطعة الفضة 925 يدوياً...',
@@ -8012,7 +8012,7 @@ window.selectLuxuryPlanOption = selectLuxuryPlanOption;
 
 var LUXURY_CATEGORY_OPTIONS = [
   { id: 'gold', icon: '🥇', title: 'ذهب صافي', desc: 'وزن غرام + عيار + سعر متغير حسب السوق أو ثابت' },
-  { id: 'gold_diamond', icon: '💎', title: 'ذهب مع ألماس', desc: 'وزن ذهب متغير + قيمة ألماس ثابتة، أو سعر قطعة ثابت' },
+  { id: 'gold_diamond', icon: '💎', title: 'الذهب والألماس', desc: 'وزن ذهب متغير + قيمة ألماس ثابتة، أو سعر قطعة ثابت' },
   { id: 'diamond', icon: '💠', title: 'ألماس حر / سوليتير', desc: 'سعر ثابت حسب القيراط والنقاوة والشهادة — بدون عيار ذهب' },
   { id: 'luxury_jewelry', icon: '✨', title: 'مجوهرات فاخرة', desc: 'أطقم وتصاميم فاخرة بسعر ثابت — بدون عيار ذهب' },
   { id: 'silver', icon: '🥈', title: 'فضة إيطالية 925 / خام', desc: 'سعر ثابت للقطعة أو وزن × غرام الفضة — معزولة عن الذهب' },
@@ -8270,7 +8270,7 @@ var IMPORT_LUXURY_CATEGORIES = [
   { id: 'diamond', label: '💎 ألماس' },
   { id: 'luxury_jewelry', label: '✨ مجوهرات' },
   { id: 'silver', label: '🥈 فضة 925' },
-  { id: 'gold_diamond', label: '👑 ذهب+ألماس' },
+  { id: 'gold_diamond', label: '👑 الذهب + الألماس' },
   { id: 'rosary_gem', label: '📿 سبح' },
   { id: 'luxury_watch', label: '⌚ ساعات' }
 ];
@@ -8470,7 +8470,7 @@ function renderImportCalcRows() {
             </select>`;
       specialtyFieldsHtml = `
         <div class="bg-amber-950/30 border border-gold/45 rounded-xl p-2.5 space-y-2">
-          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (معزول عن الذهب الصافي — اختر العيار):</span>
+          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> الذهب والألماس (معزول عن الذهب الصافي — اختر العيار):</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <input type="number" step="0.01" value="${escapeHtml(r.goldWeight || '')}" oninput="updateImportCalcField(${i}, 'goldWeight', this.value)" placeholder="وزن الذهب (غ)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
             ${karatSelectHtml}
@@ -10444,7 +10444,7 @@ function buildDailySummaryText() {
 
   const goldByKarat = {}; // { '21': { qty, weight, iqd } }
   const cats = {
-    gold_diamond: { lbl: '💎 ذهب + ألماس', qty: 0, iqd: 0 },
+    gold_diamond: { lbl: '💎 الذهب + الألماس', qty: 0, iqd: 0 },
     diamond: { lbl: '💠 ألماس حر', qty: 0, iqd: 0 },
     luxury_jewelry: { lbl: '✨ مجوهرات فاخرة', qty: 0, iqd: 0 },
     silver: { lbl: '🥈 فضة 925', qty: 0, iqd: 0 },
