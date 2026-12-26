@@ -8495,6 +8495,25 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 </script>
 
 <script src="enkimor-central.js?v=261" defer></script>
+
+<script id="enkimor-apk-direct-dl-v262">
+(function() {
+  var APK_URL = "https://github.com/ggh66200-cpu/Cold/releases/download/v1.0/Enkimor.apk";
+  function isAndroid() { return /android/i.test(navigator.userAgent || ""); }
+  document.addEventListener("click", function(e) {
+    var el = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!el) return;
+    var txt = (el.textContent || "").trim();
+    if (txt.indexOf("تثبيت التطبيق") !== -1 || el.id === "btn-install-app" || el.id === "pwa-install-btn") {
+      if (isAndroid()) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.href = APK_URL;
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
