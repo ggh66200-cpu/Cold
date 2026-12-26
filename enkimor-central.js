@@ -344,36 +344,47 @@
     const activeLabel = (activeBranch && activeBranch.store_name) || (activeCode || "انكي مور سنترال");
 
     wrap.innerHTML = `
-      <button type="button" class="ec-pill-btn" onclick="window.ENKI_CENTRAL.toggleDropdown()">
+      <button type="button" class="ec-pill-btn" onclick="event.stopPropagation(); window.ENKI_CENTRAL.toggleDropdown();">
         <span class="ec-pill-dot"></span>
         <span>${esc(activeLabel)}</span>
         <span style="font-size:10px;opacity:.85;">▼</span>
       </button>
-      <div class="ec-dropdown ${state.dropdownOpen ? "open" : ""}" id="ec-dd-menu">
-        <div class="ec-dd-head">
-          <span>${t().brand}</span>
-          <button type="button" class="ec-close-btn" style="padding:2px 8px;font-size:10px;" onclick="window.ENKI_CENTRAL.toggleDropdown(false)">✕</button>
-        </div>
-        ${state.branches.length ? state.branches.map((b) => {
-          const code = String(b.tenant_code || "").toUpperCase();
-          const isAct = code === activeCode;
-          return `
-            <button type="button" class="ec-dd-item ${isAct ? "active" : ""}" onclick="window.ENKI_CENTRAL.switchBranch('${esc(code)}')">
-              <div class="ec-dd-name">
-                <span>${esc(b.store_name || code)}</span>
-                ${isAct ? `<span class="ec-badge">نشط</span>` : ""}
-              </div>
-              <div class="ec-dd-meta">
-                <span class="ec-badge">${esc(planLabel(b.active_plan))}</span>
-                ${b.store_type ? `<span class="ec-badge" style="color:#E2E8F0;border-color:rgba(226,232,240,.25);">${esc(b.store_type)}</span>` : ""}
-              </div>
-            </button>
-          `;
-        }).join("") : `<div style="font-size:12px;color:#CBD5E1;padding:10px;text-align:center;">لا توجد فروع مربوطة بعد</div>`}
-        <div class="ec-dd-actions">
-          <button type="button" class="ec-act-btn primary" onclick="window.ENKI_CENTRAL.openDashboard()">${t().dashboardBtn}</button>
-          <button type="button" class="ec-act-btn" onclick="window.ENKI_CENTRAL.openAddModal()">${t().addBranchBtn}</button>
-        </div>
+    `;
+
+    // Mount dropdown directly on document.body so NO header overflow/transform can ever clip it
+    let dd = document.getElementById("ec-dd-menu");
+    if (!dd) {
+      dd = document.createElement("div");
+      dd.id = "ec-dd-menu";
+      dd.className = "ec-dropdown";
+      document.body.appendChild(dd);
+    }
+    dd.style.direction = t().dir;
+    dd.classList.toggle("open", state.dropdownOpen);
+    dd.innerHTML = `
+      <div class="ec-dd-head">
+        <span>${t().brand}</span>
+        <button type="button" class="ec-close-btn" style="padding:2px 8px;font-size:10px;" onclick="event.stopPropagation(); window.ENKI_CENTRAL.toggleDropdown(false);">✕</button>
+      </div>
+      ${state.branches.length ? state.branches.map((b) => {
+        const code = String(b.tenant_code || "").toUpperCase();
+        const isAct = code === activeCode;
+        return `
+          <button type="button" class="ec-dd-item ${isAct ? "active" : ""}" onclick="window.ENKI_CENTRAL.switchBranch('${esc(code)}')">
+            <div class="ec-dd-name">
+              <span>${esc(b.store_name || code)}</span>
+              ${isAct ? `<span class="ec-badge">${t().active}</span>` : ""}
+            </div>
+            <div class="ec-dd-meta">
+              <span class="ec-badge">${esc(planLabel(b.active_plan))}</span>
+              ${b.store_type ? `<span class="ec-badge" style="color:#E2E8F0;border-color:rgba(226,232,240,.25);">${esc(b.store_type)}</span>` : ""}
+            </div>
+          </button>
+        `;
+      }).join("") : `<div style="font-size:12px;color:#CBD5E1;padding:10px;text-align:center;">${t().noBranches}</div>`}
+      <div class="ec-dd-actions">
+        <button type="button" class="ec-act-btn primary" onclick="window.ENKI_CENTRAL.openDashboard()">${t().dashboardBtn}</button>
+        <button type="button" class="ec-act-btn" onclick="window.ENKI_CENTRAL.openAddModal()">${t().addBranchBtn}</button>
       </div>
     `;
   }
@@ -565,7 +576,8 @@
   document.addEventListener("click", (e) => {
     if (!state.dropdownOpen) return;
     const wrap = document.getElementById(SWITCHER_ID);
-    if (wrap && !wrap.contains(e.target)) {
+    const dd = document.getElementById('ec-dd-menu');
+    if (wrap && !wrap.contains(e.target) && (!dd || !dd.contains(e.target))) {
       state.dropdownOpen = false;
       renderSwitcher();
     }
