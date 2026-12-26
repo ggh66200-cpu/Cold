@@ -1,7 +1,7 @@
 /* =====================================================================
    انكي مور سنترال (ENKI MORE Central)
    لوحة الإدارة المركزية والتبديل السريع بين الفروع
-   الهوية: Dark Navy (#0A1628 / #0F1E36) + Royal Gold (#D4AF37)
+   الهوية: Dark Navy (#121315 / #1A1B1F) + Royal Gold (#D4AF37)
    ===================================================================== */
 (function () {
   "use strict";
@@ -17,6 +17,9 @@
     loading: false,
     dropdownOpen: false,
     period: 'all',
+    dateFrom: '',
+    dateTo: '',
+    lastUpdated: '',
     rawInvoices: [],
   };
   const I18N = {
@@ -129,8 +132,8 @@
   function t() { return I18N[getLang()] || I18N.ar; }
   function langSwitcherHtml() {
     const cur = getLang();
-    return `<div style="display:inline-flex;gap:4px;background:#0F1E36;padding:3px;border-radius:10px;border:1px solid rgba(212,175,55,.35);">
-      ${["ar","ku","en"].map((l) => `<button type="button" onclick="window.ENKI_CENTRAL.setLang('${l}')" style="border:none;border-radius:7px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;background:${cur===l?'#D4AF37':'transparent'};color:${cur===l?'#0A1628':'#CBD5E1'};">${l.toUpperCase()}</button>`).join("")}
+    return `<div style="display:inline-flex;gap:4px;background:#1A1B1F;padding:3px;border-radius:10px;border:1px solid rgba(212,175,55,.35);">
+      ${["ar","ku","en"].map((l) => `<button type="button" onclick="window.ENKI_CENTRAL.setLang('${l}')" style="border:none;border-radius:7px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;background:${cur===l?'#D4AF37':'transparent'};color:${cur===l?'#121315':'#CBD5E1'};">${l.toUpperCase()}</button>`).join("")}
     </div>`;
   }
 
@@ -180,7 +183,7 @@
       #${SWITCHER_ID} { position: relative; display: inline-flex; align-items: center; gap: 6px; z-index: 1200; font-family: inherit; direction: rtl; }
       .ec-pill-btn {
         display: inline-flex; align-items: center; gap: 7px;
-        background: linear-gradient(135deg, #0A1628 0%, #132642 100%);
+        background: linear-gradient(135deg, #121315 0%, #1B1A15 100%);
         color: #D4AF37; border: 1.5px solid rgba(212, 175, 55, 0.55);
         border-radius: 12px; padding: 6px 11px; font-size: 12px; font-weight: 800;
         cursor: pointer; white-space: nowrap; transition: all .18s ease;
@@ -190,18 +193,18 @@
       .ec-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
       .ec-dropdown {
         position: fixed; top: 68px; left: 12px; right: 12px; max-width: 380px; margin: 0 auto;
-        background: #0A1628; border: 1.5px solid rgba(212, 175, 55, 0.65);
+        background: #121315; border: 1.5px solid rgba(212, 175, 55, 0.65);
         border-radius: 16px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.8);
         display: none; flex-direction: column; gap: 8px; z-index: 9999999;
       }
       .ec-dropdown.open { display: flex; }
       .ec-dd-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 8px; border-bottom: 1px solid rgba(212,175,55,.22); color: #D4AF37; font-size: 12px; font-weight: 900; }
       .ec-dd-item {
-        width: 100%; text-align: right; background: #0F1E36; color: #F8FAFC;
+        width: 100%; text-align: right; background: #1A1B1F; color: #F8FAFC;
         border: 1px solid rgba(212,175,55,.2); border-radius: 12px; padding: 9px 11px;
         cursor: pointer; display: flex; flex-direction: column; gap: 3px; transition: all .15s;
       }
-      .ec-dd-item:hover, .ec-dd-item.active { border-color: #D4AF37; background: #162B4D; }
+      .ec-dd-item:hover, .ec-dd-item.active { border-color: #D4AF37; background: #232119; }
       .ec-dd-name { font-size: 13px; font-weight: 800; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
       .ec-dd-meta { font-size: 11px; color: #CBD5E1; display: flex; gap: 6px; flex-wrap: wrap; }
       .ec-badge { background: rgba(212,175,55,.16); color: #D4AF37; border: 1px solid rgba(212,175,55,.35); padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
@@ -210,12 +213,12 @@
         background: rgba(212,175,55,.14); color: #D4AF37; border: 1px solid rgba(212,175,55,.45);
         border-radius: 10px; padding: 8px 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center;
       }
-      .ec-act-btn.primary { background: #D4AF37; color: #0A1628; border-color: #D4AF37; }
+      .ec-act-btn.primary { background: #D4AF37; color: #121315; border-color: #D4AF37; }
 
       /* Fullscreen Central Dashboard */
       #${DASH_ID}, #${ADD_MODAL_ID} {
         position: fixed; inset: 0; z-index: 999998;
-        background: radial-gradient(circle at top right, #132A4D 0%, #071020 55%, #040914 100%);
+        background: radial-gradient(circle at top right, #1E1C16 0%, #0E0F11 55%, #090A0C 100%);
         backdrop-filter: blur(12px); display: none; overflow-y: auto; direction: rtl; padding: 18px;
         color: #FFFFFF; font-family: inherit;
       }
@@ -223,7 +226,7 @@
       .ec-container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 48px; }
       .ec-topbar {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
-        background: linear-gradient(135deg, rgba(16,35,66,.92) 0%, rgba(10,22,40,.95) 100%);
+        background: linear-gradient(135deg, rgba(24,24,27,.95) 0%, rgba(18,19,21,.98) 100%);
         border: 1.5px solid rgba(212,175,55,.55); border-radius: 20px; padding: 18px 20px;
         box-shadow: 0 14px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,215,100,.18);
       }
@@ -231,7 +234,7 @@
       .ec-sub { font-size: 12px; color: #CBD5E1; margin-top: 3px; }
       .ec-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } @media (min-width: 900px) { .ec-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
       .ec-kpi-card {
-        background: linear-gradient(155deg, rgba(19,42,77,.88) 0%, rgba(9,20,38,.94) 100%);
+        background: linear-gradient(155deg, rgba(26,27,31,.92) 0%, rgba(18,19,21,.96) 100%);
         border: 1px solid rgba(212,175,55,.42); border-radius: 18px; padding: 18px;
         display: flex; flex-direction: column; gap: 8px;
         box-shadow: 0 10px 28px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
@@ -243,7 +246,7 @@
       .ec-kpi-value.sky { color: #38BDF8; }
       .ec-branch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
       .ec-branch-card {
-        background: linear-gradient(160deg, rgba(19,42,77,.9) 0%, rgba(8,18,34,.96) 100%);
+        background: linear-gradient(160deg, rgba(26,27,31,.94) 0%, rgba(15,16,18,.98) 100%);
         border: 1.5px solid rgba(212,175,55,.45); border-radius: 20px; padding: 18px;
         display: flex; flex-direction: column; gap: 11px;
         box-shadow: 0 14px 34px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,215,100,.14);
@@ -251,15 +254,15 @@
       .ec-branch-row { display: flex; justify-content: space-between; font-size: 12px; color: #E2E8F0; border-bottom: 1px dashed rgba(255,255,255,.08); padding-bottom: 5px; }
       .ec-enter-btn {
         width: 100%; background: linear-gradient(135deg, #D4AF37 0%, #B89128 100%);
-        color: #0A1628; border: none; border-radius: 12px; padding: 10px; font-size: 13px;
+        color: #121315; border: none; border-radius: 12px; padding: 10px; font-size: 13px;
         font-weight: 900; cursor: pointer; margin-top: 4px;
       }
       .ec-close-btn {
         background: rgba(255,255,255,.08); color: #FFFFFF; border: 1px solid rgba(255,255,255,.22);
         border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer;
       }
-      .ec-form-card { max-width: 440px; margin: 60px auto; background: #0A1628; border: 1.5px solid #D4AF37; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-      .ec-input { width: 100%; background: #0F1E36; color: #FFFFFF; border: 1px solid rgba(212,175,55,.4); border-radius: 11px; padding: 10px 12px; font-size: 13px; outline: none; }
+      .ec-form-card { max-width: 440px; margin: 60px auto; background: #121315; border: 1.5px solid #D4AF37; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+      .ec-input { width: 100%; background: #1A1B1F; color: #FFFFFF; border: 1px solid rgba(212,175,55,.4); border-radius: 11px; padding: 10px 12px; font-size: 13px; outline: none; }
     `;
     document.head.appendChild(st);
   }
@@ -267,6 +270,7 @@
   async function fetchOwnerBranches() {
     const sb = getSb();
     state.loading = true;
+    state.lastUpdated = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     try {
       if (sb && sb.auth && typeof sb.auth.getUser === "function") {
         const { data: userData } = await sb.auth.getUser();
@@ -512,7 +516,7 @@
         <div class="ec-topbar">
           <div>
             <h2 class="ec-title">${t().brand}</h2>
-            <div class="ec-sub">${t().subTitle(state.branches.length)}</div>
+            <div class="ec-sub">${t().subTitle(state.branches.length)}${state.lastUpdated ? ` • آخر تحديث: ${state.lastUpdated}` : ``}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             ${langSwitcherHtml()}
@@ -522,7 +526,7 @@
           </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(15,30,54,.75);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:10px 12px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(24,25,29,.88);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:10px 12px;">
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             ${[
               ['today','اليوم'],
@@ -530,9 +534,11 @@
               ['week','الأسبوع'],
               ['month','الشهر'],
               ['all','الكل'],
-            ].map(([k, lbl]) => `<button type="button" onclick="window.ENKI_CENTRAL.setPeriod('${k}')" style="border:1px solid ${state.period===k?'#D4AF37':'rgba(212,175,55,.28)'};background:${state.period===k?'linear-gradient(135deg,#E5C158,#C9A054)':'#0A1628'};color:${state.period===k?'#0A1628':'#CBD5E1'};border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">${lbl}</button>`).join('')}
+            ].map(([k, lbl]) => `<button type="button" onclick="window.ENKI_CENTRAL.setPeriod('${k}')" style="border:1px solid ${state.period===k?'#D4AF37':'rgba(212,175,55,.28)'};background:${state.period===k?'linear-gradient(135deg,#E5C158,#C9A054)':'#121315'};color:${state.period===k?'#121315':'#CBD5E1'};border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">${lbl}</button>`).join('')}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="date" id="ec-date-from" value="${state.dateFrom}" onchange="window.ENKI_CENTRAL.setDateRange()" style="background:#121315;color:#E2E8F0;border:1px solid rgba(212,175,55,.35);border-radius:9px;padding:4px 8px;font-size:11px;outline:none;" title="من تاريخ" />
+            <input type="date" id="ec-date-to" value="${state.dateTo}" onchange="window.ENKI_CENTRAL.setDateRange()" style="background:#121315;color:#E2E8F0;border:1px solid rgba(212,175,55,.35);border-radius:9px;padding:4px 8px;font-size:11px;outline:none;" title="إلى تاريخ" />
             <button type="button" onclick="window.ENKI_CENTRAL.shareWhatsApp()" style="background:rgba(16,185,129,.18);color:#34D399;border:1px solid rgba(16,185,129,.45);border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">إرسال تقرير واتساب</button>
             <button type="button" onclick="window.ENKI_CENTRAL.printReport()" style="background:rgba(212,175,55,.15);color:#E5C158;border:1px solid rgba(212,175,55,.4);border-radius:10px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;">طباعة الجرد</button>
           </div>
@@ -573,6 +579,13 @@
         </div>
 
         <div class="ec-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+          <div class="ec-kpi-card">
+            <div class="ec-kpi-label" style="color:#E5C158;">الدفع الإلكتروني (زين كاش / ماستر كارد)</div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#E2E8F0;">
+              <div style="display:flex;justify-content:space-between;"><span>إجمالي الدفع الإلكتروني</span><strong style="color:#A78BFA;">${fmtNum(state.branches.reduce((a,b)=>a+((b.payload&&b.payload.electronicIqd)||0),0))} د.ع</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>معزول عن الكاش النقدي</span><strong style="color:#94A3B8;">✓</strong></div>
+            </div>
+          </div>
           <div class="ec-kpi-card">
             <div class="ec-kpi-label" style="color:#E5C158;">ملخص الديون والذمم (معزول)</div>
             <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#E2E8F0;">
@@ -719,6 +732,13 @@
     },
     setPeriod: function (p) {
       state.period = p || 'all';
+      if (p !== 'custom') { state.dateFrom = ''; state.dateTo = ''; }
+      renderDashboard();
+    },
+    setDateRange: function () {
+      state.dateFrom = String((document.getElementById('ec-date-from') || {}).value || '');
+      state.dateTo = String((document.getElementById('ec-date-to') || {}).value || '');
+      if (state.dateFrom || state.dateTo) state.period = 'custom';
       renderDashboard();
     },
     shareWhatsApp: function () {
