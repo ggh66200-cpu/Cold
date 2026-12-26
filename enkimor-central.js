@@ -194,34 +194,39 @@
 
       /* Fullscreen Central Dashboard */
       #${DASH_ID}, #${ADD_MODAL_ID} {
-        position: fixed; inset: 0; z-index: 999998; background: rgba(5, 11, 22, 0.96);
-        backdrop-filter: blur(8px); display: none; overflow-y: auto; direction: rtl; padding: 16px;
+        position: fixed; inset: 0; z-index: 999998;
+        background: radial-gradient(circle at top right, #132A4D 0%, #071020 55%, #040914 100%);
+        backdrop-filter: blur(12px); display: none; overflow-y: auto; direction: rtl; padding: 18px;
         color: #FFFFFF; font-family: inherit;
       }
       #${DASH_ID}.open, #${ADD_MODAL_ID}.open { display: block; }
-      .ec-container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+      .ec-container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 48px; }
       .ec-topbar {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-        background: linear-gradient(135deg, #0A1628 0%, #132642 100%);
-        border: 1.5px solid rgba(212,175,55,.45); border-radius: 18px; padding: 16px 18px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+        background: linear-gradient(135deg, rgba(16,35,66,.92) 0%, rgba(10,22,40,.95) 100%);
+        border: 1.5px solid rgba(212,175,55,.55); border-radius: 20px; padding: 18px 20px;
+        box-shadow: 0 14px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,215,100,.18);
       }
-      .ec-title { font-size: 20px; font-weight: 900; color: #D4AF37; margin: 0; }
-      .ec-sub { font-size: 12px; color: #CBD5E1; margin-top: 2px; }
-      .ec-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      .ec-title { font-size: 21px; font-weight: 900; color: #E5C158; margin: 0; letter-spacing: .2px; }
+      .ec-sub { font-size: 12px; color: #CBD5E1; margin-top: 3px; }
+      .ec-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
       .ec-kpi-card {
-        background: #0F1E36; border: 1.5px solid rgba(212,175,55,.32);
-        border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px;
+        background: linear-gradient(155deg, rgba(19,42,77,.88) 0%, rgba(9,20,38,.94) 100%);
+        border: 1px solid rgba(212,175,55,.42); border-radius: 18px; padding: 18px;
+        display: flex; flex-direction: column; gap: 8px;
+        box-shadow: 0 10px 28px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
       }
       .ec-kpi-label { font-size: 12px; color: #CBD5E1; font-weight: 700; }
-      .ec-kpi-value { font-size: 24px; font-weight: 900; color: #FFFFFF; letter-spacing: .3px; }
-      .ec-kpi-value.gold { color: #D4AF37; }
+      .ec-kpi-value { font-size: 26px; font-weight: 900; color: #FFFFFF; letter-spacing: .3px; }
+      .ec-kpi-value.gold { color: #E5C158; }
       .ec-kpi-value.emerald { color: #34D399; }
       .ec-kpi-value.sky { color: #38BDF8; }
-      .ec-branch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+      .ec-branch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
       .ec-branch-card {
-        background: linear-gradient(160deg, #0F1E36 0%, #0A1628 100%);
-        border: 1.5px solid rgba(212,175,55,.35); border-radius: 16px; padding: 16px;
-        display: flex; flex-direction: column; gap: 10px;
+        background: linear-gradient(160deg, rgba(19,42,77,.9) 0%, rgba(8,18,34,.96) 100%);
+        border: 1.5px solid rgba(212,175,55,.45); border-radius: 20px; padding: 18px;
+        display: flex; flex-direction: column; gap: 11px;
+        box-shadow: 0 14px 34px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,215,100,.14);
       }
       .ec-branch-row { display: flex; justify-content: space-between; font-size: 12px; color: #E2E8F0; border-bottom: 1px dashed rgba(255,255,255,.08); padding-bottom: 5px; }
       .ec-enter-btn {
