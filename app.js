@@ -1778,7 +1778,7 @@ function renderPosExploreInventory() {
           <img src="${escapeHtml(thumb)}" onerror="handleBrandImageError(this)" class="w-14 h-14 rounded-xl object-contain bg-[#04060c] border border-slate-800 shrink-0">
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-gold text-xs truncate">${escapeHtml(item.name || 'قطعة ذهب')}</strong>
+              <strong class="text-gold text-xs truncate">${escapeHtml(item.name || 'قطعة الذهب')}</strong>
               <span class="text-[10px] bg-gold/15 text-gold px-2 py-0.5 rounded-full font-bold shrink-0">${escapeHtml(item.karat || '21')}K</span>
             </div>
             <div class="text-[11px] text-slate-400 mt-0.5">المتوفر: <strong class="text-white">${Number(item.qty) || 0}</strong> قطعة</div>
@@ -2053,7 +2053,7 @@ function getNonGoldItemMeta(item) {
   const cat = item?.category || 'gold';
   const isPureNonGold = ['diamond', 'luxury_jewelry', 'rosary_gem', 'luxury_watch'].includes(cat);
   const isNonGoldRow = isPureNonGold || (cat === 'gold_diamond' && item?.priceMode === 'fixed' && !(Number(item?.weight) > 0)) || String(item?.karat || '') === '--';
-  let badgeText = '🥇 ذهب';
+  let badgeText = '🥇 الذهب';
   let badgeClass = 'bg-gold/15 text-gold';
   if (cat === 'diamond') { badgeText = '💎 ألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
   else if (cat === 'gold_diamond') { badgeText = '💎 الذهب والألماس'; badgeClass = 'bg-sky-500/20 text-sky-300 border border-sky-400/40'; }
@@ -2096,7 +2096,7 @@ function openInvoiceModalWithData(model) {
   const _hasGold = _preItems.some((it) => !getNonGoldItemMeta(it).isNonGoldRow && !(it.priceMode === 'fixed' && !(Number(it.weight) > 0)));
   const _salesDocTitle = (_hasNonGold && !_hasGold)
     ? 'فاتورة مبيعات مجوهرات وأحجار كريمة وساعات'
-    : ((_hasNonGold && _hasGold) ? 'فاتورة مبيعات ذهب ومجوهرات معتمدة' : 'فاتورة مبيعات الذهب المصاغ المعتمدة');
+    : ((_hasNonGold && _hasGold) ? 'فاتورة مبيعات الذهب ومجوهرات معتمدة' : 'فاتورة مبيعات الذهب المصاغ المعتمدة');
   const docTitle = isScrap ? 'وصل شراء كسر' : (isPurchase ? 'وصل شراء / تقييم مقتنيات' : _salesDocTitle);
   const usdRate = Math.max(1, Number(tenantDb.prices.usd) || DEFAULT_PRICES.usd);
   const usdBd = formatUSD100Breakdown(Number(model.totalIqd) || 0, usdRate);
@@ -2337,7 +2337,7 @@ function buyScrapGold() {
   const custMode = document.getElementById('scrap-customer-mode')?.value === 'piece_only' ? 'piece_only' : 'with_customer';
   const seller = custMode === 'piece_only'
     ? 'شراء قطعة كسر مباشر'
-    : (String(document.getElementById('scrap-customer')?.value || '').trim() || 'بائع ذهب كسر');
+    : (String(document.getElementById('scrap-customer')?.value || '').trim() || 'بائع الذهب كسر');
   const phone = custMode === 'piece_only' ? '' : String(document.getElementById('scrap-phone')?.value || '').trim();
   const karat = String(document.getElementById('scrap-karat')?.value || '21');
   const mqPrice = Math.max(0, Number(document.getElementById('scrap-mithqal-price')?.value) || getMithqalPriceByKarat(karat));
@@ -2353,7 +2353,7 @@ function buyScrapGold() {
   const jNotes = String(document.getElementById('scrap-jewelry-notes')?.value || '').trim();
 
   if (!isNonGold && weight <= 0) {
-    showToast('أدخل وزن ذهب الكسر بالغرام', 'warning');
+    showToast('أدخل وزن الذهب الكسر بالغرام', 'warning');
     return;
   }
   if (isNonGold && evalIqd <= 0) {
@@ -2394,7 +2394,7 @@ function buyScrapGold() {
   tenantDb.logs.unshift(entry);
   saveTenantDb(true);
   renderAll();
-  showToast(isNonGold ? 'تم تسجيل وصل شراء المقتنيات بنجاح' : 'تم تسجيل شراء ذهب الكسر', 'success');
+  showToast(isNonGold ? 'تم تسجيل وصل شراء المقتنيات بنجاح' : 'تم تسجيل شراء الذهب الكسر', 'success');
 
   if (invCopies !== 'none') {
     const purItemCat = scrapCat === 'jewelry' ? 'diamond' : scrapCat;
@@ -2418,7 +2418,7 @@ function buyScrapGold() {
             specsText: mergedNotes,
             totalIqd
           }
-        : { name: `ذهب كسر (${notes || seller})`, category: 'gold', karat, weight, totalIqd }]
+        : { name: `الذهب كسر (${notes || seller})`, category: 'gold', karat, weight, totalIqd }]
     });
   }
 }
@@ -2705,7 +2705,7 @@ function toggleInvDiamondFields() {
   const zirconInp = document.getElementById('inv-zircon-deduct');
   if (zirconInp) zirconInp.classList.toggle('hidden', cat !== 'gold_diamond');
   const catLblMap = {
-    gold: '🥇 ذهب صافي',
+    gold: '🥇 الذهب صافي',
     gold_diamond: '💎 الذهب والألماس',
     diamond: '💠 ألماس حر / سوليتير',
     luxury_jewelry: '✨ مجوهرات فاخرة',
@@ -2714,7 +2714,7 @@ function toggleInvDiamondFields() {
     luxury_watch: '⌚ ساعات فاخرة'
   };
   const catLblEl = document.getElementById('inv-category-picker-label');
-  if (catLblEl) catLblEl.textContent = catLblMap[cat] || '🥇 ذهب صافي';
+  if (catLblEl) catLblEl.textContent = catLblMap[cat] || '🥇 الذهب صافي';
   const jSubBar = document.getElementById('inv-jewelry-subtype-bar');
   if (jSubBar) {
     const showSub = cat === 'diamond' || cat === 'luxury_jewelry';
@@ -3849,7 +3849,7 @@ function openStorefrontItemDetails(idx) {
   if (accSpecs) {
     const activeUnitObj = units.find((u) => Math.abs(Number(u.weight || 0) - Number(activeW || 0)) < 0.015) || units[0] || null;
     const shownBarcode = (activeUnitObj && activeUnitObj.barcode) ? activeUnitObj.barcode : (item.barcode_id || item.code || item.id || '');
-    const catLabel = item.category === 'gold_diamond' ? '💎 الذهب + الألماس' : (isNonGoldModal ? itemMetaModal.badgeText : '🥇 ذهب صافي');
+    const catLabel = item.category === 'gold_diamond' ? '💎 الذهب + الألماس' : (isNonGoldModal ? itemMetaModal.badgeText : '🥇 الذهب صافي');
     const rows = [
       ['الباركود', shownBarcode],
       ['نوع القطعة', catLabel],
@@ -4017,7 +4017,7 @@ function upsertDebtMovementRecord(customerName, phoneStr, amountVal, typeLabel, 
   const amt = Math.abs(Number(amountVal) || 0);
   if (amt <= 0) return;
 
-  const isGold = String(typeLabel).includes('ذهب');
+  const isGold = String(typeLabel).includes('الذهب');
   const isUsd = !isGold && String(typeLabel).includes('دولار');
   const isOnUs = String(typeLabel).includes('يطلبوني');
   const isInc = String(typeLabel).includes('زيادة (+)');
@@ -4155,7 +4155,7 @@ function selectLuxuryDebtType(typeValue, labelText) {
   if (inp) inp.value = typeValue;
   if (lbl) lbl.textContent = labelText;
   const goldBox = document.getElementById('debt-gold-details-box');
-  if (goldBox) goldBox.classList.toggle('hidden', !String(typeValue).includes('ذهب'));
+  if (goldBox) goldBox.classList.toggle('hidden', !String(typeValue).includes('الذهب'));
   closeLuxuryDebtTypeModal();
   updateDebtLivePreview();
 }
@@ -4169,10 +4169,10 @@ function updateDebtLivePreview() {
   const type = String(document.getElementById('debt-type')?.value || '');
   const karat = String(document.getElementById('debt-gold-karat')?.value || '21');
   const goldBox = document.getElementById('debt-gold-details-box');
-  if (goldBox) goldBox.classList.toggle('hidden', !type.includes('ذهب'));
+  if (goldBox) goldBox.classList.toggle('hidden', !type.includes('الذهب'));
   const el = document.getElementById('debt-live-preview');
   if (!el) return;
-  el.textContent = type.includes('ذهب') ? `${amt} غرام (عيار ${karat})` : (type.includes('دولار') ? formatUSD(amt) : formatIQD(amt));
+  el.textContent = type.includes('الذهب') ? `${amt} غرام (عيار ${karat})` : (type.includes('دولار') ? formatUSD(amt) : formatIQD(amt));
 }
 
 function renderDebtsSection() {
@@ -4190,10 +4190,10 @@ function renderDebtsSection() {
 
   if (document.getElementById('debts-summary-them')) document.getElementById('debts-summary-them').textContent = formatIQD(sumThemMoney);
   if (document.getElementById('debts-summary-usd-plus')) document.getElementById('debts-summary-usd-plus').textContent = `دولار تطلبهم: ${formatUSD(sumThemUsd)}`;
-  if (document.getElementById('debts-summary-gold-plus')) document.getElementById('debts-summary-gold-plus').textContent = `ذهب تطلبهم: ${sumThemGold.toFixed(2)} غرام`;
+  if (document.getElementById('debts-summary-gold-plus')) document.getElementById('debts-summary-gold-plus').textContent = `الذهب تطلبهم: ${sumThemGold.toFixed(2)} غرام`;
   if (document.getElementById('debts-summary-us')) document.getElementById('debts-summary-us').textContent = formatIQD(sumUsMoney);
   if (document.getElementById('debts-summary-usd-minus')) document.getElementById('debts-summary-usd-minus').textContent = `دولار يطلبوك: ${formatUSD(sumUsUsd)}`;
-  if (document.getElementById('debts-summary-gold-minus')) document.getElementById('debts-summary-gold-minus').textContent = `ذهب يطلبوك: ${sumUsGold.toFixed(2)} غرام`;
+  if (document.getElementById('debts-summary-gold-minus')) document.getElementById('debts-summary-gold-minus').textContent = `الذهب يطلبوك: ${sumUsGold.toFixed(2)} غرام`;
   if (document.getElementById('debts-summary-net')) document.getElementById('debts-summary-net').textContent = formatIQD(sumThemMoney - sumUsMoney);
   if (document.getElementById('debts-summary-usd-net')) document.getElementById('debts-summary-usd-net').textContent = `صافي الدولار: ${formatUSD(sumThemUsd - sumUsUsd)}`;
   if (document.getElementById('debts-summary-gold-net')) document.getElementById('debts-summary-gold-net').textContent = `صافي الذهب: ${(sumThemGold - sumUsGold).toFixed(3)} غرام`;
@@ -4277,8 +4277,8 @@ function openDebtCardDetails(debtId) {
       <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">- أموال</span><strong class="text-rose-300">${formatIQD(card.decMoney || 0)}</strong></div>
       <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">+ دولار</span><strong class="text-sky-300 font-mono">${formatUSD(card.incUsd || 0)}</strong></div>
       <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">- دولار</span><strong class="text-rose-300 font-mono">${formatUSD(card.decUsd || 0)}</strong></div>
-      <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">+ ذهب</span><strong class="text-amber-300">${Number(card.incGold || 0)} غ</strong></div>
-      <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">- ذهب</span><strong class="text-rose-300">${Number(card.decGold || 0)} غ</strong></div>
+      <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">+ الذهب</span><strong class="text-amber-300">${Number(card.incGold || 0)} غ</strong></div>
+      <div class="bg-darkbg p-2.5 rounded-xl border border-slate-800"><span class="text-[10px] text-slate-400 block">- الذهب</span><strong class="text-rose-300">${Number(card.decGold || 0)} غ</strong></div>
     `;
   }
 
@@ -4420,7 +4420,7 @@ function setCardModalDirection(dir) {
   if (bDec) bDec.className = d === 'dec' ? 'bg-rose-600 text-white font-black py-2 rounded-xl text-xs shadow cursor-pointer' : 'bg-darkbg text-rose-300 border border-rose-500/40 font-bold py-2 rounded-xl text-xs cursor-pointer';
   const badge = document.getElementById('dcm-mode-badge');
   const rawU = document.getElementById('dcm-action-unit')?.value;
-  const unit = rawU === 'gold' ? 'ذهب' : (rawU === 'usd' ? 'دولار' : 'أموال');
+  const unit = rawU === 'gold' ? 'الذهب' : (rawU === 'usd' ? 'دولار' : 'أموال');
   if (badge) badge.textContent = `${unit} • ${d === 'inc' ? 'زيادة (+)' : 'نقصان (-)'}`;
 }
 
@@ -4450,7 +4450,7 @@ function setCardModalUnit(unit) {
   if (karatBox) karatBox.classList.toggle('hidden', u !== 'gold');
   const badge = document.getElementById('dcm-mode-badge');
   const dir = document.getElementById('dcm-action-dir')?.value === 'dec' ? 'نقصان (-)' : 'زيادة (+)';
-  const uLabel = u === 'gold' ? 'ذهب' : (u === 'usd' ? 'دولار' : 'أموال');
+  const uLabel = u === 'gold' ? 'الذهب' : (u === 'usd' ? 'دولار' : 'أموال');
   if (badge) badge.textContent = `${uLabel} • ${dir}`;
 }
 
@@ -4473,7 +4473,7 @@ function applyQuickCardAdjustment() {
   const karat = String(document.getElementById('dcm-action-karat')?.value || '21');
   const notes = String(document.getElementById('dcm-action-notes')?.value || '').trim();
   const sidePrefix = card.side === 'on_us' ? 'يطلبوني' : 'يطلبهم';
-  const uWord = unit === 'gold' ? 'ذهب' : (unit === 'usd' ? 'دولار' : 'أموال');
+  const uWord = unit === 'gold' ? 'الذهب' : (unit === 'usd' ? 'دولار' : 'أموال');
   const typeLabel = `${sidePrefix} ${uWord} ${dir === 'inc' ? 'زيادة (+)' : 'نقصان (-)'}`;
   upsertDebtMovementRecord(card.name, card.phone, amt, typeLabel, notes, unit === 'gold' ? { karat } : undefined);
   if (document.getElementById('dcm-action-amount')) document.getElementById('dcm-action-amount').value = '';
@@ -5870,8 +5870,8 @@ function renderAll() {
   }
   const btnCondNew = document.getElementById('btn-inv-cond-new');
   const btnCondUsed = document.getElementById('btn-inv-cond-used');
-  if (btnCondNew) btnCondNew.textContent = isJewelryOnly ? 'قطعة جديدة' : 'ذهب جديد';
-  if (btnCondUsed) btnCondUsed.textContent = isJewelryOnly ? 'قطعة مستخدمة' : 'ذهب مستخدم';
+  if (btnCondNew) btnCondNew.textContent = isJewelryOnly ? 'قطعة جديدة' : 'الذهب جديد';
+  if (btnCondUsed) btnCondUsed.textContent = isJewelryOnly ? 'قطعة مستخدمة' : 'الذهب مستخدم';
   const invKaratBtnEl = document.getElementById('inv-karat-btn');
   const curInvCategoryForJew = document.getElementById('inv-category')?.value || 'diamond';
   if (invKaratBtnEl && isJewelryOnly) {
@@ -7063,11 +7063,11 @@ function setTraderTargetKarat(k, skipSave) {
   const resLbl = document.getElementById('trd-conv-result-label');
   if (resLbl) resLbl.textContent = `الصافي بعيار ${val}:`;
   const saleLbl = document.getElementById('trd-lbl-sale-w');
-  if (saleLbl) saleLbl.textContent = `ذهب انطيته للصائغ (عيار ${val}):`;
+  if (saleLbl) saleLbl.textContent = `الذهب انطيته للصائغ (عيار ${val}):`;
   const recvLbl = document.getElementById('trd-lbl-recv-w');
-  if (recvLbl) recvLbl.textContent = `ذهب استلمته من الصائغ (${val}K سداد):`;
+  if (recvLbl) recvLbl.textContent = `الذهب استلمته من الصائغ (${val}K سداد):`;
   const dueLbl = document.getElementById('trd-lbl-due-w');
-  if (dueLbl) dueLbl.textContent = `الباقي اللي تطلبه ذهب (${val}K على الصائغ):`;
+  if (dueLbl) dueLbl.textContent = `الباقي اللي تطلبه الذهب (${val}K على الصائغ):`;
   if (!skipSave) saveUiPref('traderTargetKarat', val);
   computeTrader21kLive();
 }
@@ -7309,7 +7309,7 @@ function renderTraderVaultSummary() {
     const entries = Object.entries(byK).filter(([, v]) => Math.abs(Number(v) || 0) > 0.001);
     pillsEl.innerHTML = entries.length
       ? entries.map(([k, v]) => `<button type="button" onclick="openTraderKaratDetailModal('${escapeHtml(k)}')" class="bg-gold/15 hover:bg-gold/25 border border-gold/40 text-amber-200 px-2.5 py-1 rounded-lg font-mono cursor-pointer transition">${escapeHtml(k)}K: ${Number(v).toFixed(2)}غ ▾</button>`).join('')
-      : '<span class="text-slate-500">لا توجد حركة ذهب مسجلة بعد</span>';
+      : '<span class="text-slate-500">لا توجد حركة الذهب مسجلة بعد</span>';
   }
   const dashTrdCards = document.getElementById('dash-trader-karat-cards');
   if (dashTrdCards) {
@@ -7340,7 +7340,7 @@ function resetTraderGoldVault() {
   tenantDb.vault.traderGoldTotal = 0;
   saveTenantDb(true);
   renderTraderVaultSummary();
-  showToast('تم تصفير خزنة ذهب التاجر بنجاح', 'success');
+  showToast('تم تصفير خزنة الذهب التاجر بنجاح', 'success');
 }
 
 function computeTrader21kLive() {
@@ -7553,7 +7553,7 @@ function shareLastTraderInvoiceWhatsApp() {
     `الصنف: ${inv.desc}`,
     `الذهب المسلّم (${inv.karat}K): ${inv.saleW.toFixed(2)} غ`,
     `المراوسة المستلمة: ${inv.recvW.toFixed(2)} غ (${inv.recvKarat || inv.karat}K = ${(inv.recvEquivW ?? inv.recvW).toFixed(2)} غ)`,
-    `*المتبقي ذهب (${inv.karat}K): ${inv.netGold.toFixed(2)} غ*`,
+    `*المتبقي الذهب (${inv.karat}K): ${inv.netGold.toFixed(2)} غ*`,
     inv.discountUsd > 0 ? `الخصم على الأجرة: -$${inv.discountUsd.toFixed(2)}` : '',
     `الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}`,
     `*المتبقي أجرة: $${inv.netUsd.toFixed(2)}*`,
@@ -7573,7 +7573,7 @@ function completeTraderWholesaleInvoice() {
   }
   const usdRate = Math.max(1, Number(tenantDb?.prices?.usd) || DEFAULT_PRICES.usd);
   if (calc.payMode === 'debt' && calc.netGold > 0) {
-    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم ذهب زيادة (+)', `جملة ${desc}`, { karat: String(calc.tgtK), pieces: desc });
+    upsertDebtMovementRecord(jName, jPhone, calc.netGold, 'يطلبهم الذهب زيادة (+)', `جملة ${desc}`, { karat: String(calc.tgtK), pieces: desc });
   }
   if (!tenantDb.vault.traderGoldByKarat || typeof tenantDb.vault.traderGoldByKarat !== 'object') {
     tenantDb.vault.traderGoldByKarat = { '24': 0, '22': 0, '21': 0, '18': 0, '9': 0 };
@@ -7609,7 +7609,7 @@ function completeTraderWholesaleInvoice() {
       const extraGoldFromFee = calc.netUsd > 0 ? Number(((calc.netUsd * iqdPerDollar) / gramIqd).toFixed(3)) : 0;
       const totalGoldDebt = Number((calc.netGold + extraGoldFromFee).toFixed(3));
       if (totalGoldDebt > 0) {
-        upsertDebtMovementRecord(jName, jPhone, totalGoldDebt, 'يطلبهم ذهب زيادة (+)', `جملة (ذهب شامل الأجرة) ${desc}`, { karat: String(calc.tgtK), pieces: desc });
+        upsertDebtMovementRecord(jName, jPhone, totalGoldDebt, 'يطلبهم الذهب زيادة (+)', `جملة (الذهب شامل الأجرة) ${desc}`, { karat: String(calc.tgtK), pieces: desc });
       }
     } else if (debtCurrPref === 'iqd') {
       const iqdDue = Math.round(calc.netUsd * iqdPerDollar);
@@ -7641,7 +7641,7 @@ function completeTraderWholesaleInvoice() {
     type: 'فاتورة جملة',
     customer: jName,
     phone: jPhone,
-    details: `${desc} • ${calc.payMode === 'cash' ? 'نقداً' : 'آجل'} (${methodTxt}) • ذمة ذهب ${calc.tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: ${calc.currMode === 'iqd' ? formatIQD(calc.netIqd) : '$' + calc.netUsd.toFixed(2)}`,
+    details: `${desc} • ${calc.payMode === 'cash' ? 'نقداً' : 'آجل'} (${methodTxt}) • ذمة الذهب ${calc.tgtK}K: ${calc.netGold.toFixed(2)}غ • صافي أجرة: ${calc.currMode === 'iqd' ? formatIQD(calc.netIqd) : '$' + calc.netUsd.toFixed(2)}`,
     totalIqd,
     makingProfit: totalIqd,
     items: [{ name: `${desc} (${calc.tgtK}K)`, karat: String(calc.tgtK), weight: calc.saleW, qty: 1, makingPerGram: Math.round(calc.feeG * iqdPerDollar), makingProfit: totalIqd, totalIqd }]
@@ -8011,10 +8011,10 @@ window.closeLuxuryPlanPicker = closeLuxuryPlanPicker;
 window.selectLuxuryPlanOption = selectLuxuryPlanOption;
 
 var LUXURY_CATEGORY_OPTIONS = [
-  { id: 'gold', icon: '🥇', title: 'ذهب صافي', desc: 'وزن غرام + عيار + سعر متغير حسب السوق أو ثابت' },
-  { id: 'gold_diamond', icon: '💎', title: 'الذهب والألماس', desc: 'وزن ذهب متغير + قيمة ألماس ثابتة، أو سعر قطعة ثابت' },
-  { id: 'diamond', icon: '💠', title: 'ألماس حر / سوليتير', desc: 'سعر ثابت حسب القيراط والنقاوة والشهادة — بدون عيار ذهب' },
-  { id: 'luxury_jewelry', icon: '✨', title: 'مجوهرات فاخرة', desc: 'أطقم وتصاميم فاخرة بسعر ثابت — بدون عيار ذهب' },
+  { id: 'gold', icon: '🥇', title: 'الذهب صافي', desc: 'وزن غرام + عيار + سعر متغير حسب السوق أو ثابت' },
+  { id: 'gold_diamond', icon: '💎', title: 'الذهب والألماس', desc: 'وزن الذهب متغير + قيمة ألماس ثابتة، أو سعر قطعة ثابت' },
+  { id: 'diamond', icon: '💠', title: 'ألماس حر / سوليتير', desc: 'سعر ثابت حسب القيراط والنقاوة والشهادة — بدون عيار الذهب' },
+  { id: 'luxury_jewelry', icon: '✨', title: 'مجوهرات فاخرة', desc: 'أطقم وتصاميم فاخرة بسعر ثابت — بدون عيار الذهب' },
   { id: 'silver', icon: '🥈', title: 'فضة إيطالية 925 / خام', desc: 'سعر ثابت للقطعة أو وزن × غرام الفضة — معزولة عن الذهب' },
   { id: 'rosary_gem', icon: '📿', title: 'سبح وأحجار كريمة', desc: 'سعر ثابت حسب نوع الحجر والخرزات والمقاس' },
   { id: 'luxury_watch', icon: '⌚', title: 'ساعات فاخرة', desc: 'سعر ثابت حسب الماركة والموديل والرقم التسلسلي' }
@@ -8226,7 +8226,7 @@ function classifyStoreSpecialtyType(items, planHint) {
   if ((hasGold && hasJewelry) || p === 'quality') {
     return {
       type: 'gold_and_jewelry',
-      label: '👑 ذهب ومجوهرات',
+      label: '👑 الذهب ومجوهرات',
       badgeClass: 'text-[10px] bg-purple-500/20 text-purple-200 border border-purple-400/50 px-2.5 py-0.5 rounded-full font-black shrink-0'
     };
   }
@@ -8239,7 +8239,7 @@ function classifyStoreSpecialtyType(items, planHint) {
   }
   return {
     type: 'goldsmith',
-    label: '🥇 صايغ ذهب',
+    label: '🥇 صايغ الذهب',
     badgeClass: 'text-[10px] bg-gold/20 text-gold border border-gold/45 px-2.5 py-0.5 rounded-full font-black shrink-0'
   };
 }
@@ -8450,7 +8450,7 @@ function renderImportCalcRows() {
             <input type="text" value="${escapeHtml(r.rosaryStone || '')}" oninput="updateImportCalcField(${i}, 'rosaryStone', this.value)" placeholder="نوع الحجر (كهرب، عقيق، فيروز)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
             <input type="number" value="${escapeHtml(r.rosaryBeads || '')}" oninput="updateImportCalcField(${i}, 'rosaryBeads', this.value)" placeholder="عدد الخرزات (33 / 45 / 99)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
             <input type="text" value="${escapeHtml(r.rosarySize || '')}" oninput="updateImportCalcField(${i}, 'rosarySize', this.value)" placeholder="مقاس الخرزة (مثلاً 10mm)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
-            <input type="text" value="${escapeHtml(r.rosaryCap || '')}" oninput="updateImportCalcField(${i}, 'rosaryCap', this.value)" placeholder="الطربوش / الصياغة (فضة 925 / ذهب)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
+            <input type="text" value="${escapeHtml(r.rosaryCap || '')}" oninput="updateImportCalcField(${i}, 'rosaryCap', this.value)" placeholder="الطربوش / الصياغة (فضة 925 / الذهب)" class="bg-cardbg border border-amber-500/35 rounded-xl p-2 text-xs text-white outline-none">
           </div>
         </div>`;
     } else if (isWatch) {
@@ -9102,7 +9102,7 @@ function openTraderKaratDetailModal(karat) {
     bodyEl.innerHTML = headerCard + `
       <div class="bg-darkbg/90 p-4 rounded-2xl border border-slate-800 text-center space-y-2">
         <p class="text-slate-300">لا توجد تقسيمات أصناف مسجلة داخل عيار ${k} بعد.</p>
-        <p class="text-[11px] text-slate-400">يمكنك من واجهة التاجر الضغط على "إضافة ذهب" وتقسيم الوزن إلى أصناف (مثلاً: محابس 500غ بأجرة 4$ + كلادة 250غ بأجرة 5$).</p>
+        <p class="text-[11px] text-slate-400">يمكنك من واجهة التاجر الضغط على "إضافة الذهب" وتقسيم الوزن إلى أصناف (مثلاً: محابس 500غ بأجرة 4$ + كلادة 250غ بأجرة 5$).</p>
       </div>`;
   } else {
     bodyEl.innerHTML = headerCard + buckets.map((b, bIdx) => `

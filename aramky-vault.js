@@ -34,7 +34,7 @@
       kpiPurchase: 'قيمة الشراء الموثّقة',
       kpiCurrent: 'القيمة التقديرية اليوم',
       lastUpdate: 'آخر تحديث',
-      filters: { all: 'الكل', gold: 'ذهب', diamond: 'ألماس', watch: 'ساعات', rosary: 'سبح', silver: 'فضة' },
+      filters: { all: 'الكل', gold: 'الذهب', diamond: 'ألماس', watch: 'ساعات', rosary: 'سبح', silver: 'فضة' },
       addModalTitle: 'إضافة قطعة عبر فاتورة موثّقة',
       addModalNote: 'ممنوع الإضافة اليدوية بدون فاتورة رسمية — امسح QR أو اكتب الرمز القصير.',
       scanQrBtn: 'مسح QR بالكاميرا',
