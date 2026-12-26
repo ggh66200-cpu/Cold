@@ -399,15 +399,26 @@
       const m = document.createElement("div");
       m.id = ADD_MODAL_ID;
       m.innerHTML = `
-        <div class="ec-form-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="margin:0;color:#D4AF37;font-size:16px;font-weight:900;">+ إضافة أو ربط فرع جديد</h3>
-            <button type="button" class="ec-close-btn" onclick="window.ENKI_CENTRAL.closeAddModal()">✕</button>
+        <div class="ec-container" style="max-width:480px;padding-top:24px;">
+          <div class="ec-topbar" style="flex-direction:column;align-items:stretch;gap:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 style="margin:0;color:#D4AF37;font-size:18px;font-weight:900;">ربط فرع أو حساب محل جديد</h3>
+              <button type="button" class="ec-close-btn" onclick="window.ENKI_CENTRAL.closeAddModal()">إغلاق ✕</button>
+            </div>
+            <div style="font-size:12px;color:#CBD5E1;line-height:1.6;">
+              أدخل كود المحل (مثل <strong style="color:#D4AF37;">STOR4404</strong>) أو رمز الانضمام (<strong style="color:#D4AF37;">join_code</strong>) لإضافة الفرع لقائمتك والتبديل إليه فوراً.
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">كود المحل أو رمز الانضمام:</label>
+              <input id="ec-join-code-input" class="ec-input" placeholder="مثال: STOR4404 أو ENKI-1042" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">اسم الفرع (اختياري للعرض):</label>
+              <input id="ec-join-name-input" class="ec-input" placeholder="مثال: فرع المنصور" />
+            </div>
+            <button type="button" class="ec-enter-btn" onclick="window.ENKI_CENTRAL.joinBranchByCode()">إضافة وربط الفرع بحسابي</button>
+            <div id="ec-join-status" style="font-size:12px;color:#D4AF37;text-align:center;min-height:18px;"></div>
           </div>
-          <label style="font-size:12px;color:#CBD5E1;">رمز الانضمام للفرع (join_code):</label>
-          <input id="ec-join-code-input" class="ec-input" placeholder="مثال: ENKI-1042" />
-          <button type="button" class="ec-enter-btn" onclick="window.ENKI_CENTRAL.joinBranchByCode()">ربط الفرع بحسابي</button>
-          <div id="ec-join-status" style="font-size:12px;color:#CBD5E1;text-align:center;"></div>
         </div>
       `;
       document.body.appendChild(m);
