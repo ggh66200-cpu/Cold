@@ -2487,7 +2487,8 @@ function openPosLuxuryPrefixModal() {
     const karats = ['24','22','21','20','18','16','14','12','10','9','8'];
     out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">🥇 عيارات الذهب الصافي فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${karats.map(k => pick('QRK'+k, `${k}K • QRK${k}`, 'bg-darkbg border-gold/40 text-gold hover:bg-gold hover:text-darkbg')).join('')}</div></div>`;
   } else if (posCat === 'gold_diamond') {
-    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">👑 ذهب + ألماس (عيار 21 ثابت ومميز عن الذهب الصافي)</div><div class="grid grid-cols-1 gap-2">${pick('GD21', '👑 ذهب + ألماس 21K (GD21)', 'bg-darkbg border-amber-400/60 text-amber-200 hover:bg-amber-400 hover:text-darkbg')}</div></div>`;
+    const gdKarats = ['24','22','21','20','18','16','14','12','10','9','8'];
+    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">👑 ذهب + ألماس (معزول عن الذهب الصافي — اختر العيار)</div><div class="grid grid-cols-3 gap-2">${gdKarats.map(k => pick('GD'+k, `${k}K • GD${k}`, 'bg-darkbg border-amber-400/60 text-amber-200 hover:bg-amber-400 hover:text-darkbg')).join('')}</div></div>`;
   } else if (posCat === 'silver') {
     const purities = ['999','950','925','900','800'];
     out += `<div class="space-y-2"><div class="text-xs font-black text-slate-200">🥈 عيارات الفضة فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${purities.map(p => pick('SLV'+p, `${p} • SLV${p}`, 'bg-darkbg border-slate-400/45 text-slate-200 hover:bg-slate-200 hover:text-slate-950')).join('')}</div></div>`;
