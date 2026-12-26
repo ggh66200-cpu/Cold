@@ -37,10 +37,10 @@ var KARAT_FACTOR = {
 var DEFAULT_PRICES = { usd: 147000, m24: 1050000, m22: 962500, m21: 918750, m18: 787500, m9: 393750 };
 var DEFAULT_STORE_SETTINGS = {
   showMakingDetails: false,
-  name: 'ARAMKY',
+  name: 'ENKIMOR',
   phone: '',
   address: '',
-  bio: 'ARAMKY Gold OS',
+  bio: 'ENKIMOR Gold OS',
   openTime: '09:00',
   closeTime: '22:00',
   logo: '/icon.png',
@@ -78,7 +78,7 @@ function createEmptyTenantDb() {
   return {
     meta: {
       code: '',
-      name: 'ARAMKY',
+      name: 'ENKIMOR',
       phone: '',
       whatsapp_number: '',
       pass: '',
@@ -406,7 +406,7 @@ function reconcileTenantWithSubscriberAndTickets(code, rawDb) {
       db.meta.blockReason = '';
     }
 
-    if (matchedSub.name && (!db.storeSettings.name || db.storeSettings.name === 'ARAMKY' || db.storeSettings.name === cleanCode)) {
+    if (matchedSub.name && (!db.storeSettings.name || db.storeSettings.name === 'ENKIMOR' || db.storeSettings.name === cleanCode)) {
       db.storeSettings.name = matchedSub.name;
     }
     if (matchedSub.phone && !db.storeSettings.phone) db.storeSettings.phone = matchedSub.phone;
@@ -884,7 +884,7 @@ function handleSplashLogoFallback(img) {
     this.onerror = null;
     this.src = '/icon.png';
   };
-  img.alt = 'ARAMKY';
+  img.alt = 'ENKIMOR';
   img.src = nextSrc;
 }
 
@@ -1013,7 +1013,7 @@ function switchWorkspacePlanMode(mode) {
     trader_elite: 'تاجر نخبة',
     jewelry: 'باقة المجوهرات',
     quality: 'باقة كوالتي للمجوهرات',
-    pro: 'أرامكي برو',
+    pro: 'إنكيمور برو',
     mark: 'Mark'
   };
   showToast(`تم التبديل إلى باقة ${labels[targetMode] || 'Mark'}`, 'success');
@@ -1570,7 +1570,7 @@ function previewPosBarcodeMatch(val) {
   const { foundIdx, matchedUnitCode } = findInventoryByBarcodeFlexible(q);
   if (foundIdx >= 0) {
     const it = tenantDb.inventory[foundIdx];
-    const activeUser = (tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY');
+    const activeUser = (tenantDb?.storeSettings?.name || currentTenant || 'ENKIMOR');
     const codeShown = matchedUnitCode || it.barcode_id || it.id || q;
     box.className = 'mt-2 text-[11px] bg-emerald-500/10 border border-emerald-500/35 text-emerald-300 rounded-xl px-3 py-2 font-bold';
     box.textContent = `✓ ${it.name || 'قطعة'} • عيار ${it.karat || '21'}K • ${Number(it.weight || 0)}غ • رمز: ${codeShown} • المستخدم: ${activeUser}`;
@@ -1722,7 +1722,7 @@ function openCustomerDisplayWindow() {
     return;
   }
   const { totalIqd, usdBreakdown } = getCartTotals();
-  w.document.write(`<html dir="rtl"><head><title>شاشة الزبون — ARAMKY</title><style>body{background:#070a12;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.card{border:2px solid #d4af37;padding:40px;border-radius:24px;background:#111827}.gold{color:#d4af37;font-size:2.5rem;font-weight:900}.em{color:#34d399;font-size:1.2rem;margin-top:10px}</style></head><body><div class="card"><div>${escapeHtml(tenantDb.storeSettings.name || 'ARAMKY')}</div><div class="gold">${formatIQD(totalIqd)}</div><div class="em">${escapeHtml(usdBreakdown.fullText)}</div></div></body></html>`);
+  w.document.write(`<html dir="rtl"><head><title>شاشة الزبون — ENKIMOR</title><style>body{background:#070a12;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.card{border:2px solid #d4af37;padding:40px;border-radius:24px;background:#111827}.gold{color:#d4af37;font-size:2.5rem;font-weight:900}.em{color:#34d399;font-size:1.2rem;margin-top:10px}</style></head><body><div class="card"><div>${escapeHtml(tenantDb.storeSettings.name || 'ENKIMOR')}</div><div class="gold">${formatIQD(totalIqd)}</div><div class="em">${escapeHtml(usdBreakdown.fullText)}</div></div></body></html>`);
 }
 
 
@@ -2085,7 +2085,7 @@ function openInvoiceModalWithData(model) {
   lastInvoiceModel = model;
 
   const is80 = currentInvoicePrintFormat === '80mm';
-  const storeName = tenantDb.storeSettings.name || 'ARAMKY Gold';
+  const storeName = tenantDb.storeSettings.name || 'ENKIMOR Gold';
   const storeAddr = tenantDb.storeSettings.address || '';
   const storePhone = tenantDb.storeSettings.phone || tenantDb.meta.phone || '';
   const storeLogo = tenantDb.storeSettings.logo || '/icon.png';
@@ -2231,8 +2231,8 @@ function openInvoiceModalWithData(model) {
     ${model.discountIqd > 0 ? `<div style="margin-top:6px;font-size:11px;color:#be123c;font-weight:700;text-align:center;">خصم الفاتورة: -${formatIQD(model.discountIqd)}</div>` : ''}
     ${(typeof buildInvoiceVerifyQrBlock === 'function' ? buildInvoiceVerifyQrBlock(model) : '')}
     <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#64748b;font-weight:700;">
-      <img src="/icon.png" alt="ARAMKY" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
-      <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</span>
+      <img src="/icon.png" alt="ENKIMOR" style="width:16px;height:16px;border-radius:4px;object-fit:contain;">
+      <span>تم الإصدار عبر نظام <strong style="color:#9a7418;">ENKIMOR Gold OS</strong> لإدارة الذهب والمجوهرات</span>
     </div>
     ${is80 ? '<div style="margin-top:10px;padding-top:6px;border-top:2px dashed #0f172a;text-align:center;font-size:10px;color:#475569;letter-spacing:1px;">✂️ -------- خط القص -------- ✂️</div>' : ''}`;
   content.innerHTML = singleCopyHtml.repeat(copiesCount);
@@ -3122,7 +3122,7 @@ function changeLabelPrintSize(sz) {
 
 function build13x100TagHtml(item, unitObj) {
   const dim = LABEL_SIZE_DIMS[currentLabelSizeKey] || LABEL_SIZE_DIMS['13x100'];
-  const storeName = tenantDb.storeSettings.name || 'ARAMKY';
+  const storeName = tenantDb.storeSettings.name || 'ENKIMOR';
   const weightVal = Number(unitObj.weight || item.weight || 0).toFixed(2);
   const code = String(unitObj.barcode || item.barcode_id || item.id || '');
   return `
@@ -3228,7 +3228,7 @@ function buildCustomerStorefrontDisplayRef(overrideCode) {
   const variant = getEffectivePlanMode() === 'studio' ? '3d' : 'mark';
   const code = String(overrideCode || window.__activePublicStoreCode || currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
-  return `ARAMKY/${variant}/${enc}`;
+  return `ENKIMOR/${variant}/${enc}`;
 }
 
 function buildCustomerStorefrontUrl(overrideCode) {
@@ -3236,12 +3236,12 @@ function buildCustomerStorefrontUrl(overrideCode) {
   const code = String(overrideCode || window.__activePublicStoreCode || currentTenant || '').trim().toUpperCase();
   const enc = typeof CORE.encodeCatalogRef === 'function' ? CORE.encodeCatalogRef(code) : code;
   const baseOrigin = /^https?:/.test(window.location.protocol) ? window.location.origin : '';
-  return `${baseOrigin}/ARAMKY/${variant}/${encodeURIComponent(enc)}`;
+  return `${baseOrigin}/ENKIMOR/${variant}/${encodeURIComponent(enc)}`;
 }
 
 function populateStoreSettingsForm() {
   const s = tenantDb.storeSettings || DEFAULT_STORE_SETTINGS;
-  if (document.getElementById('store-name')) document.getElementById('store-name').value = s.name || tenantDb.meta.name || 'ARAMKY';
+  if (document.getElementById('store-name')) document.getElementById('store-name').value = s.name || tenantDb.meta.name || 'ENKIMOR';
   if (document.getElementById('store-phone')) document.getElementById('store-phone').value = s.phone || tenantDb.meta.phone || '';
   if (document.getElementById('store-address')) document.getElementById('store-address').value = s.address || '';
   if (document.getElementById('store-open-time')) document.getElementById('store-open-time').value = s.openTime || '09:00';
@@ -3286,7 +3286,7 @@ function selectStoreInvoiceModeCard(mode, silent) {
   const badgeEl = document.getElementById('ss-inv-prev-badge');
   const polEl = document.getElementById('ss-inv-prev-policy');
   if (logoEl) logoEl.src = s.logo || '/icon.png';
-  if (nameEl) nameEl.textContent = document.getElementById('store-name')?.value || s.name || 'ARAMKY';
+  if (nameEl) nameEl.textContent = document.getElementById('store-name')?.value || s.name || 'ENKIMOR';
   if (metaEl) metaEl.textContent = `${document.getElementById('store-address')?.value || s.address || 'بغداد'} • ${document.getElementById('store-phone')?.value || s.phone || '--'}`;
   if (badgeEl) {
     badgeEl.textContent = clean === 'whatsapp' ? '💬 فاتورة واتساب معتمدة' : (clean === 'manual' ? '✍️ فاتورة رقمية محفوظة' : '🖨️ فاتورة معتمدة (A5 / 80mm)');
@@ -3332,7 +3332,7 @@ function handleStoreCoverUpload(ev) {
 }
 
 function saveStoreSettings() {
-  tenantDb.storeSettings.name = String(document.getElementById('store-name')?.value || '').trim() || 'ARAMKY';
+  tenantDb.storeSettings.name = String(document.getElementById('store-name')?.value || '').trim() || 'ENKIMOR';
   tenantDb.storeSettings.phone = String(document.getElementById('store-phone')?.value || '').trim();
   tenantDb.storeSettings.address = String(document.getElementById('store-address')?.value || '').trim();
   tenantDb.storeSettings.openTime = String(document.getElementById('store-open-time')?.value || '09:00').trim();
@@ -3376,7 +3376,7 @@ function openStorefrontView() {
 
   if (document.getElementById('sf-cover-img')) document.getElementById('sf-cover-img').src = normalizeAramkyImgSrc(s.cover);
   if (document.getElementById('sf-logo-img')) document.getElementById('sf-logo-img').src = normalizeAramkyImgSrc(s.logo);
-  if (document.getElementById('sf-store-name')) document.getElementById('sf-store-name').textContent = s.name || 'ARAMKY';
+  if (document.getElementById('sf-store-name')) document.getElementById('sf-store-name').textContent = s.name || 'ENKIMOR';
   if (document.getElementById('sf-store-bio')) document.getElementById('sf-store-bio').textContent = s.bio || '';
   if (document.getElementById('sf-store-address')) document.getElementById('sf-store-address').textContent = s.address || '--';
   if (document.getElementById('sf-store-phone')) document.getElementById('sf-store-phone').textContent = s.phone || '--';
@@ -3670,7 +3670,7 @@ window.toggleStorefrontFavorite = toggleStorefrontFavorite;
 function shareStorefrontItem(title, url) {
   try {
     if (navigator.share) {
-      navigator.share({ title: title || 'ARAMKY', url: url || window.location.href }).catch(() => {});
+      navigator.share({ title: title || 'ENKIMOR', url: url || window.location.href }).catch(() => {});
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3687,7 +3687,7 @@ function openStorefrontItemDetails(idx) {
   if (!item) return;
   const modal = document.getElementById('storefront-item-modal');
   if (!modal) return;
-  const storeName = tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ENKIMOR';
   const storeLogo = typeof normalizeAramkyImgSrc === 'function' ? normalizeAramkyImgSrc(tenantDb?.storeSettings?.logo) : (tenantDb?.storeSettings?.logo || '/icon.png');
   const storeAddr = tenantDb?.storeSettings?.address || '';
   const storeHours = `${tenantDb?.storeSettings?.openTime || '09:00'} - ${tenantDb?.storeSettings?.closeTime || '22:00'}`;
@@ -3724,7 +3724,7 @@ function openStorefrontItemDetails(idx) {
             <button type="button" onclick="toggleStorefrontFavorite('${escapeHtml(favKey)}')" class="w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-[rgba(245,243,238,0.22)] flex items-center justify-center cursor-pointer shadow">
               <i id="sf-fav-icon" class="${isFav ? 'fa-solid fa-heart text-[#D4AF37]' : 'fa-regular fa-heart text-[#F5F3EE]'}"></i>
             </button>
-            <button type="button" onclick="shareStorefrontItem('${escapeHtml(item.name || 'ARAMKY')}', '${escapeHtml(shareUrl)}')" class="w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-[rgba(245,243,238,0.22)] text-[#F5F3EE] flex items-center justify-center cursor-pointer shadow">
+            <button type="button" onclick="shareStorefrontItem('${escapeHtml(item.name || 'ENKIMOR')}', '${escapeHtml(shareUrl)}')" class="w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-[rgba(245,243,238,0.22)] text-[#F5F3EE] flex items-center justify-center cursor-pointer shadow">
               <i class="fa-solid fa-share-nodes"></i>
             </button>
           </div>
@@ -3781,7 +3781,7 @@ function openStorefrontItemDetails(idx) {
             <strong class="text-[#F5F3EE] text-xs font-bold truncate">${escapeHtml(storeName)}</strong>
             <i class="fa-solid fa-circle-check text-[#D4AF37] text-[11px] shrink-0" title="صايغ موثّق"></i>
           </div>
-          <span class="text-[10px] text-[#9E9B93] block truncate">${escapeHtml(storeAddr || 'معرض موثّق لدى ARAMKY')}</span>
+          <span class="text-[10px] text-[#9E9B93] block truncate">${escapeHtml(storeAddr || 'معرض موثّق لدى ENKIMOR')}</span>
         </div>
       </div>
       <button type="button" onclick="visitCurrentItemStore()" class="shrink-0 bg-[#0B0B0D] hover:border-[#D4AF37] border border-[rgba(201,168,76,0.3)] text-[#C9A84C] text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">زيارة المعرض</button>
@@ -3872,7 +3872,7 @@ function openStorefrontItemDetails(idx) {
       ['المقاس / الحجم', item.rosarySize || item.watchSize || item.size || ''],
       ['المنشأ / الدمغة', item.origin || item.silverOrigin || ''],
       ['الحالة', item.condition === 'used' ? 'مستخدم (مفحوص)' : 'جديد'],
-      ['الضمان والفاتورة', tenantDb?.storeSettings?.warrantyTerms || 'فاتورة رقمية رسمية وضمان أصالة ARAMKY'],
+      ['الضمان والفاتورة', tenantDb?.storeSettings?.warrantyTerms || 'فاتورة رقمية رسمية وضمان أصالة ENKIMOR'],
       ['الاستبدال', tenantDb?.storeSettings?.exchangePolicy || 'متاح حسب شروط المعرض والفاتورة']
     ].filter(([, v]) => String(v || '').trim() !== '');
     accSpecs.innerHTML = rows.map(([k, v]) => `
@@ -4363,7 +4363,7 @@ function shareActiveDebtCardWhatsApp() {
     toggleDebtCardEditBox();
     return;
   }
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const karatLines = card.goldByKarat
     ? Object.entries(card.goldByKarat)
         .filter(([, v]) => Math.abs(Number(v) || 0) > 0.001)
@@ -4382,7 +4382,7 @@ function shareActiveDebtCardWhatsApp() {
     `إجمالي ذمة الذهب: ${Number(card.gold || 0).toFixed(2)} غرام`,
     karatLines,
     lastHist,
-    `_بواسطة نظام ARAMKY Gold OS_`
+    `_بواسطة نظام ENKIMOR Gold OS_`
   ].filter(Boolean).join('\n');
   window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
 }
@@ -4390,7 +4390,7 @@ function shareActiveDebtCardWhatsApp() {
 function printActiveDebtCard() {
   const card = (tenantDb.debts || []).find((d) => d.id === activeCardModalState?.id);
   if (!card) return;
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const rows = (card.history || []).slice(0, 25).map((h) => `
     <tr>
       <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(h.type)}${h.karat ? ` (${escapeHtml(h.karat)}K)` : ''}</td>
@@ -4399,7 +4399,7 @@ function printActiveDebtCard() {
     </tr>`).join('');
   const win = window.open('', '_blank', 'width=700,height=850');
   if (!win) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'warning'); return; }
-  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ${escapeHtml(card.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;} .hdr{border-bottom:2px solid #b58928;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;} .box{background:#f9f6ee;border:1px solid #d4af37;padding:12px;border-radius:10px;margin-bottom:14px;} table{width:100%;border-collapse:collapse;font-size:12px;} th{background:#111;color:#d4af37;padding:8px;text-align:right;} .ftr{margin-top:24px;padding-top:10px;border-top:1px dashed #ccc;text-align:center;font-size:11px;color:#666;}</style></head><body><div class="hdr"><div><h2 style="margin:0;color:#9a7418;">${escapeHtml(storeName)}</h2><small>كشف ذمة مالي وذهبي • ${escapeHtml(card.id)}</small></div><div>${new Date().toLocaleDateString('ar-IQ')}</div></div><div class="box"><strong>العميل / الصائغ:</strong> ${escapeHtml(card.name)} ${card.phone ? `(${escapeHtml(card.phone)})` : ''}<br><strong>ذمة الأموال:</strong> ${formatIQD(card.money || 0)} &nbsp;|&nbsp; <strong>ذمة الدولار:</strong> ${formatUSD(card.usd || 0)} &nbsp;|&nbsp; <strong>ذمة الذهب:</strong> ${Number(card.gold || 0).toFixed(2)} غرام</div><table><thead><tr><th>الحركة</th><th>التفاصيل</th><th>القيمة</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong> لإدارة الذهب والمجوهرات</div><script>window.onload=function(){window.print();}</script></body></html>`);
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ${escapeHtml(card.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;} .hdr{border-bottom:2px solid #b58928;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;} .box{background:#f9f6ee;border:1px solid #d4af37;padding:12px;border-radius:10px;margin-bottom:14px;} table{width:100%;border-collapse:collapse;font-size:12px;} th{background:#111;color:#d4af37;padding:8px;text-align:right;} .ftr{margin-top:24px;padding-top:10px;border-top:1px dashed #ccc;text-align:center;font-size:11px;color:#666;}</style></head><body><div class="hdr"><div><h2 style="margin:0;color:#9a7418;">${escapeHtml(storeName)}</h2><small>كشف ذمة مالي وذهبي • ${escapeHtml(card.id)}</small></div><div>${new Date().toLocaleDateString('ar-IQ')}</div></div><div class="box"><strong>العميل / الصائغ:</strong> ${escapeHtml(card.name)} ${card.phone ? `(${escapeHtml(card.phone)})` : ''}<br><strong>ذمة الأموال:</strong> ${formatIQD(card.money || 0)} &nbsp;|&nbsp; <strong>ذمة الدولار:</strong> ${formatUSD(card.usd || 0)} &nbsp;|&nbsp; <strong>ذمة الذهب:</strong> ${Number(card.gold || 0).toFixed(2)} غرام</div><table><thead><tr><th>الحركة</th><th>التفاصيل</th><th>القيمة</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table><div class="ftr">تم الإصدار بواسطة نظام <strong>ENKIMOR Gold OS</strong> لإدارة الذهب والمجوهرات</div><script>window.onload=function(){window.print();}</script></body></html>`);
   win.document.close();
 }
 
@@ -4986,7 +4986,7 @@ function renderSupportSection() {
   if (waBtn) {
     const supportWa = (contactInfo && contactInfo.whatsappNumber) || '';
     if (supportWa) {
-      waBtn.href = `https://wa.me/${encodeURIComponent(supportWa)}?text=${encodeURIComponent(`مرحباً، طلب دعم لحساب: ${currentTenant || 'ARAMKY'}`)}`;
+      waBtn.href = `https://wa.me/${encodeURIComponent(supportWa)}?text=${encodeURIComponent(`مرحباً، طلب دعم لحساب: ${currentTenant || 'ENKIMOR'}`)}`;
       waBtn.classList.remove('hidden');
     } else {
       waBtn.classList.add('hidden');
@@ -5080,7 +5080,7 @@ function confirmDailyProfitReset() {
 
 function openReturnModal() {
   const badge = document.getElementById('return-modal-user-badge');
-  const activeUser = `${currentTenant || 'ARAMKY'}${tenantDb?.storeSettings?.name ? ' • ' + tenantDb.storeSettings.name : ''}`;
+  const activeUser = `${currentTenant || 'ENKIMOR'}${tenantDb?.storeSettings?.name ? ' • ' + tenantDb.storeSettings.name : ''}`;
   if (badge) badge.textContent = `المستخدم: ${activeUser}`;
   const searchInp = document.getElementById('return-invoice-search');
   if (searchInp) searchInp.value = '';
@@ -5185,7 +5185,7 @@ function confirmReturnInvoice() {
   tenantDb.vault.cash = (Number(tenantDb.vault.cash) || 0) - (Number(target.totalIqd) || 0);
   tenantDb.vault.making_profit = (Number(tenantDb.vault.making_profit) || 0) - (Number(target.makingProfit) || 0);
   const custLabel = target.customer || 'زبون نقدي';
-  const userLabel = currentTenant || 'ARAMKY';
+  const userLabel = currentTenant || 'ENKIMOR';
   tenantDb.logs.unshift({
     id: getNextSequentialDocCode('RET'),
     date: new Date().toISOString(),
@@ -5294,7 +5294,7 @@ function closeSystemInvoiceTypeModal() {
 function chooseSystemInvoiceType(type) {
   invoiceType = type === 'market' ? 'market' : 'aramky';
   const lbl = document.getElementById('invoice-type-text');
-  if (lbl) lbl.textContent = invoiceType === 'market' ? 'فاتورة صياغ / سوق' : 'فاتورة ARAMKY';
+  if (lbl) lbl.textContent = invoiceType === 'market' ? 'فاتورة صياغ / سوق' : 'فاتورة ENKIMOR';
   closeSystemInvoiceTypeModal();
 }
 
@@ -5626,7 +5626,7 @@ function startRenderKeepAlive() {
 }
 
 function parsePublicStorefrontRoute() {
-  const pathMatch = window.location.pathname.match(/^\/ARAMKY\/(?:(mark|3d)\/)?([A-Za-z0-9_-]{4,128})$/i);
+  const pathMatch = window.location.pathname.match(/^\/ENKIMOR\/(?:(mark|3d)\/)?([A-Za-z0-9_-]{4,128})$/i);
   if (pathMatch) {
     return {
       token: pathMatch[2],
@@ -5682,17 +5682,17 @@ function renderAll() {
   syncStudioGlobalRefs();
   applySavedUiPrefs();
 
-  if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ARAMKY';
+  if (document.getElementById('header-store-name')) document.getElementById('header-store-name').textContent = tenantDb.storeSettings.name || tenantDb.meta.name || 'ENKIMOR';
   if (document.getElementById('header-store-logo')) document.getElementById('header-store-logo').src = tenantDb.storeSettings.logo || '/icon.png';
   if (document.getElementById('header-tenant-id')) document.getElementById('header-tenant-id').textContent = `REF: ${currentTenant || '--'}`;
   const planLabelsMap = {
     mark: 'باقة Mark (للصايغ فقط)',
     aidel: 'باقة ايدل',
     trader: 'باقة تاجر جملة',
-    jewelry: '💎 باقة المجوهرات (عيار 21 لذهب+ألماس)',
+    jewelry: '💎 باقة المجوهرات والألماس',
     quality: '✨ باقة كواليتي للذهب والمجوهرات',
     trader_elite: '👑 تاجر نخبة (Mark + المجوهرات + التاجر)',
-    pro: 'ARAMKY PRO',
+    pro: 'ENKIMOR PRO',
     studio: 'وضع Studio 3D'
   };
   const _resolvedPlanLabel = planLabelsMap[rawMode] || planLabelsMap[basePlan] || 'باقة Mark';
@@ -6055,7 +6055,7 @@ function applyAramkyWindowsMode(enabled) {
       ? 'gold-gradient text-darkbg text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer'
       : 'bg-amber-500/15 border border-gold/50 text-amber-200 text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 font-black shadow cursor-pointer';
   }
-  if (lbl) lbl.textContent = isWin ? 'أرامكي ويندوز ⚡ (ذكي)' : 'أرامكي ويندوز';
+  if (lbl) lbl.textContent = isWin ? 'إنكيمور ويندوز ⚡ (ذكي)' : 'إنكيمور ويندوز';
 }
 
 function toggleAramkyWindowsMode() {
@@ -6066,7 +6066,7 @@ function toggleAramkyWindowsMode() {
     if (tenantDb?.meta?.canSwitch && tenantDb?.meta?.plan === 'studio' && tenantDb?.meta?.activeMode !== 'studio') {
       switchWorkspacePlanMode('studio');
     }
-    showToast('تم تفعيل وضع أرامكي ويندوز والنظام الذكي ⚡', 'success');
+    showToast('تم تفعيل وضع إنكيمور ويندوز والنظام الذكي ⚡', 'success');
   } else {
     showToast('تم التبديل إلى الوضع السلس المتأقلم 📱', 'info');
   }
@@ -6686,7 +6686,7 @@ function sendCurrentInvoiceWhatsapp() {
     showToast('لا توجد فاتورة حالية للإرسال', 'warning');
     return;
   }
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const itemsLines = (Array.isArray(inv.items) ? inv.items : []).map((it, i) =>
     `${i + 1}. ${it.name} (${it.karat}K | ${Number(it.weight || 0).toFixed(2)}غ) — ${formatIQD(it.totalIqd)}`
   ).join('\n');
@@ -6732,7 +6732,7 @@ function selectAllDailyResetOptions() {
 function lockAidelScreen() {
   const overlay = document.getElementById('aidel-lock-overlay');
   const lbl = document.getElementById('aidel-lock-user-label');
-  if (lbl) lbl.textContent = `الحساب: ${currentTenant || 'ARAMKY'} — أدخل كلمة المرور لفتح الشاشة`;
+  if (lbl) lbl.textContent = `الحساب: ${currentTenant || 'ENKIMOR'} — أدخل كلمة المرور لفتح الشاشة`;
   const inp = document.getElementById('aidel-unlock-pass');
   if (inp) inp.value = '';
   if (overlay) overlay.classList.remove('hidden');
@@ -7522,14 +7522,14 @@ function printLastTraderInvoice() {
     showToast('سجل فاتورة جملة أولاً أو املأ الحقول للطباعة', 'warning');
     return;
   }
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const is80 = (document.getElementById('trd-print-size')?.value || '80mm') === '80mm';
   const win = window.open('', '_blank', is80 ? 'width=360,height=680' : 'width=700,height=820');
   if (!win) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'warning'); return; }
   const pageCss = is80
     ? '@page{size:80mm auto;margin:2mm;} html,body{width:76mm;margin:0;padding:4px;font-size:11px;height:fit-content;} .grid{display:block;} .card{margin-bottom:6px;padding:6px;}'
     : '@page{size:A5 portrait;margin:8mm;} body{padding:20px;font-size:12px;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;} .card{padding:12px;}';
-  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة جملة ${escapeHtml(inv.id)}</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#111;} ${pageCss} .hdr{border-bottom:2px solid #10b981;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;} .card{border:1px solid #ddd;border-radius:8px;background:#fafafa;} .ftr{margin-top:14px;padding-top:8px;border-top:1px dashed #ccc;text-align:center;font-size:10px;color:#666;} .tear{margin-top:10px;padding-top:6px;border-top:2px dashed #000;text-align:center;font-size:10px;color:#444;}</style></head><body><div class="hdr"><div><h3 style="margin:0;color:#047857;">${escapeHtml(storeName)}</h3><small>فاتورة جملة • ${escapeHtml(inv.id)} (${inv.payMode === 'cash' ? 'نقداً' : 'آجل/دين'})</small></div><div>${new Date(inv.date).toLocaleString('ar-IQ')}</div></div><p style="margin:4px 0;"><strong>الصائغ:</strong> ${escapeHtml(inv.jeweler)} ${inv.phone ? `(${escapeHtml(inv.phone)})` : ''}</p><p style="margin:4px 0;"><strong>الصنف:</strong> ${escapeHtml(inv.desc)}</p><div class="grid"><div class="card"><strong>حساب الذهب (اتفاق ${escapeHtml(inv.karat)}K):</strong><br>المسلّم: ${inv.saleW.toFixed(2)} غ (${escapeHtml(inv.karat)}K)<br>المراوسة المستلمة: ${inv.recvW.toFixed(2)} غ (${escapeHtml(inv.recvKarat || inv.karat)}K = ${(inv.recvEquivW ?? inv.recvW).toFixed(2)} غ)<br><strong style="color:#b45309;">المتبقي ذمة (${escapeHtml(inv.karat)}K): ${inv.netGold.toFixed(2)} غ</strong></div><div class="card"><strong>حساب الأجرة ($):</strong><br>الأجرة الأساسية: $${(inv.grossFeeUsd ?? inv.totalFeeUsd).toFixed(2)}${inv.discountUsd > 0 ? `<br>الخصم: -$${inv.discountUsd.toFixed(2)}` : ''}<br>الصافي: $${inv.totalFeeUsd.toFixed(2)} | المدفوع: $${inv.recvUsd.toFixed(2)}<br><strong style="color:#047857;">المتبقي أجرة: $${inv.netUsd.toFixed(2)}</strong></div></div><div class="ftr">تم الإصدار بواسطة نظام <strong>ARAMKY Gold OS</strong></div>${is80 ? '<div class="tear">✂️ -------- خط القص -------- ✂️</div>' : ''}<script>window.onload=function(){window.print();}</script></body></html>`);
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة جملة ${escapeHtml(inv.id)}</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#111;} ${pageCss} .hdr{border-bottom:2px solid #10b981;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;} .card{border:1px solid #ddd;border-radius:8px;background:#fafafa;} .ftr{margin-top:14px;padding-top:8px;border-top:1px dashed #ccc;text-align:center;font-size:10px;color:#666;} .tear{margin-top:10px;padding-top:6px;border-top:2px dashed #000;text-align:center;font-size:10px;color:#444;}</style></head><body><div class="hdr"><div><h3 style="margin:0;color:#047857;">${escapeHtml(storeName)}</h3><small>فاتورة جملة • ${escapeHtml(inv.id)} (${inv.payMode === 'cash' ? 'نقداً' : 'آجل/دين'})</small></div><div>${new Date(inv.date).toLocaleString('ar-IQ')}</div></div><p style="margin:4px 0;"><strong>الصائغ:</strong> ${escapeHtml(inv.jeweler)} ${inv.phone ? `(${escapeHtml(inv.phone)})` : ''}</p><p style="margin:4px 0;"><strong>الصنف:</strong> ${escapeHtml(inv.desc)}</p><div class="grid"><div class="card"><strong>حساب الذهب (اتفاق ${escapeHtml(inv.karat)}K):</strong><br>المسلّم: ${inv.saleW.toFixed(2)} غ (${escapeHtml(inv.karat)}K)<br>المراوسة المستلمة: ${inv.recvW.toFixed(2)} غ (${escapeHtml(inv.recvKarat || inv.karat)}K = ${(inv.recvEquivW ?? inv.recvW).toFixed(2)} غ)<br><strong style="color:#b45309;">المتبقي ذمة (${escapeHtml(inv.karat)}K): ${inv.netGold.toFixed(2)} غ</strong></div><div class="card"><strong>حساب الأجرة ($):</strong><br>الأجرة الأساسية: $${(inv.grossFeeUsd ?? inv.totalFeeUsd).toFixed(2)}${inv.discountUsd > 0 ? `<br>الخصم: -$${inv.discountUsd.toFixed(2)}` : ''}<br>الصافي: $${inv.totalFeeUsd.toFixed(2)} | المدفوع: $${inv.recvUsd.toFixed(2)}<br><strong style="color:#047857;">المتبقي أجرة: $${inv.netUsd.toFixed(2)}</strong></div></div><div class="ftr">تم الإصدار بواسطة نظام <strong>ENKIMOR Gold OS</strong></div>${is80 ? '<div class="tear">✂️ -------- خط القص -------- ✂️</div>' : ''}<script>window.onload=function(){window.print();}</script></body></html>`);
   win.document.close();
 }
 
@@ -7544,7 +7544,7 @@ function shareLastTraderInvoiceWhatsApp() {
     showToast('أدخل رقم واتساب الصائغ في الفاتورة أولاً', 'warning');
     return;
   }
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const msg = [
     `*${storeName}*`,
     `فاتورة جملة رقم: *${inv.id}* (${inv.payMode === 'cash' ? 'نقداً' : 'آجل'})`,
@@ -7556,7 +7556,7 @@ function shareLastTraderInvoiceWhatsApp() {
     inv.discountUsd > 0 ? `الخصم على الأجرة: -$${inv.discountUsd.toFixed(2)}` : '',
     `الأجرة المستلمة: $${inv.recvUsd.toFixed(2)}`,
     `*المتبقي أجرة: $${inv.netUsd.toFixed(2)}*`,
-    `_بواسطة نظام ARAMKY Gold OS_`
+    `_بواسطة نظام ENKIMOR Gold OS_`
   ].filter(Boolean).join('\n');
   window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
 }
@@ -7959,7 +7959,7 @@ var LUXURY_PLAN_OPTIONS = [
   { id: 'trader_elite', icon: '👑', title: 'باقة تاجر نخبة (Mark + المجوهرات + التاجر)', desc: 'تجمع باقة Mark + باقة المجوهرات + باقة تاجر الجملة في نظام واحد' },
   { id: 'jewelry', icon: '💎', title: 'باقة المجوهرات', desc: 'معزولة للمجوهرات والألماس والساعات — ديون دينار ودولار فقط' },
   { id: 'quality', icon: '✨', title: 'باقة كواليتي للذهب والمجوهرات', desc: 'إدارة متكاملة للذهب والألماس والمجوهرات الفاخرة' },
-  { id: 'pro', icon: '🌟', title: 'باقة ARAMKY PRO', desc: 'النظام المتكامل للذهب والمجوهرات والجملة' },
+  { id: 'pro', icon: '🌟', title: 'باقة ENKIMOR PRO', desc: 'النظام المتكامل للذهب والمجوهرات والجملة' },
   { id: 'studio', icon: '🧊', title: 'باقة Studio 3D', desc: 'كل المميزات + مجسمات 3D وباركود متسلسل' }
 ];
 
@@ -8859,7 +8859,7 @@ window.deleteInventoryCloudDraft = deleteInventoryCloudDraft;
 function updateLivePosInvoicePreview() {
   const card = document.getElementById('pos-live-invoice-preview');
   if (!card) return;
-  const storeName = tenantDb?.storeSettings?.name || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || 'ENKIMOR';
   const subEl = document.getElementById('live-inv-store-sub');
   if (subEl) subEl.textContent = `${storeName} • معاينة فورية للفاتورة`;
 
@@ -10190,7 +10190,7 @@ function getOrCreateInvoiceVerifyCode(model) {
     shortCode,
     invoiceId: invId,
     tenantCode: String(currentTenant || '').toUpperCase(),
-    storeName: tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ARAMKY',
+    storeName: tenantDb?.storeSettings?.name || tenantDb?.meta?.name || 'ENKIMOR',
     createdAt: model?.date || new Date().toISOString(),
     usdRate: Number(tenantDb?.prices?.usd || DEFAULT_PRICES.usd || 150000),
     totalIqd: Math.round(Number(model?.totalIqd || 0)),
@@ -10438,7 +10438,7 @@ function buildDailySummaryText() {
 
   const plan = String(tenantDb?.active_plan || tenantDb?.meta?.plan || 'mark').toLowerCase();
   const planNames = { mark: 'Mark', trader: 'التاجر', trader_elite: 'تاجر نخبة', jewelry: 'المجوهرات', quality: 'كوالتي', pro: 'Pro', studio: 'Studio 3D', aidel: 'ايدل' };
-  const storeName = tenantDb?.storeSettings?.name || currentTenant || 'ARAMKY';
+  const storeName = tenantDb?.storeSettings?.name || currentTenant || 'ENKIMOR';
   let dateLabel = todayStr;
   try {
     dateLabel = new Date().toLocaleDateString('ar-IQ', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
