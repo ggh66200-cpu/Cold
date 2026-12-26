@@ -2730,8 +2730,10 @@ function toggleInvDiamondFields() {
   }
 
   if (cat === 'gold_diamond') {
-    if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
-    if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
+    const _kEl = document.getElementById('inv-karat');
+    const _curK = String((_kEl && _kEl.value) || '21').replace(/[^0-9]/g, '') || '21';
+    if (_kEl && !_kEl.value) _kEl.value = _curK;
+    if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = `عيار ${_curK}`;
   }
   const karatBtn = document.getElementById('inv-karat-btn');
   const weightInp = document.getElementById('inv-weight');
