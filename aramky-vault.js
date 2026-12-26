@@ -823,31 +823,41 @@
     const isReadOnlyShare = Boolean(vaultState.sharedViewProfile);
     if (!s && !isReadOnlyShare) {
       root.innerHTML = `
-        <div class="max-w-md mx-auto py-8 px-4 space-y-5">
-          <div class="text-center space-y-2">
-            <div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-xl border border-gold/60" style="background:linear-gradient(135deg,#C9A054,#8F6B1A);color:#121315;">
+        <div class="max-w-md mx-auto py-8 px-4 space-y-6" dir="rtl" style="font-family:inherit;">
+          <div class="text-center space-y-2.5">
+            <div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-xl" style="background:linear-gradient(135deg,#E5C158 0%,#C9A054 60%,#9E7823 100%);color:#0A1628;border:1.5px solid rgba(255,225,130,0.65);">
               <i class="fa-solid fa-vault text-2xl"></i>
             </div>
-            <h2 class="text-xl font-black text-gold">${esc(T('loginTitle'))}</h2>
-            <p class="text-xs text-slate-400 leading-relaxed">${esc(T('loginSub'))}</p>
+            <h2 style="font-size:20px;font-weight:900;color:#E5C158;margin:0;">خزنة إنكيمور الخاصة بالزبون</h2>
+            <p style="font-size:12px;color:#94A3B8;margin:0;letter-spacing:.3px;">ENKIMOR Customer Vault</p>
           </div>
-          <div class="bg-cardbg border border-gold/35 rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div id="vault-step-email" class="space-y-2.5">
-              <div id="vault-native-2tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#121315;border:1px solid rgba(212,175,55,0.32);margin-bottom:14px;"><button type="button" id="vtab-reg" onclick="window.aramkyVaultTab(\'reg\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#C9A054,#B38728);color:#121315;">خزنة مسجّلة</button><div id="vault-inapp-quick-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" onclick="if(typeof openManualVerifyLookup==='function')openManualVerifyLookup();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(212,175,55,0.12);color:#F3DF9A;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-qrcode"></i><span>تحقق QR</span></button><button type="button" onclick="if(typeof window.aramkyToggleVaultSettingsDrawer==='function')window.aramkyToggleVaultSettingsDrawer();" style="padding:10px;border-radius:12px;border:1px solid rgba(212,175,55,0.42);background:rgba(20,20,24,0.95);color:#C9A054;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-gear"></i><span>إعدادات الخزنة</span></button></div><button type="button" id="vtab-new" onclick="window.aramkyVaultTab(\'new\')" style="padding:10px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:transparent;color:#B8B4AA;">خزنة جديدة</button></div><label class="block text-[11px] font-black text-gold">1. البريد الإلكتروني</label>
-              <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="${esc(T('emailPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-gold/40 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
-              <input type="password" id="vault-login-password" placeholder="كلمة المرور (للدخول السريع)" dir="ltr" onkeydown="if(event.key==='Enter')window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full bg-darkbg border border-gold/35 rounded-2xl px-4 py-3 text-sm text-white text-center outline-none">
-              <button type="button" id="vault-pw-login-btn" onclick="window.aramkyVaultDoPasswordLogin&&window.aramkyVaultDoPasswordLogin()" class="w-full gold-gradient text-darkbg font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">دخول بكلمة المرور</button>
-              <button type="button" id="vault-send-otp-btn" onclick="ARAMKY_VAULT.sendEmailOtp()" class="w-full bg-darkbg border border-emerald-400/50 text-emerald-300 font-bold py-2.5 rounded-2xl text-xs cursor-pointer">أول مرة أو نسيت كلمة المرور؟ إرسال كود (6 أرقام)</button>
+
+          <div style="background:linear-gradient(160deg,#0F1E36 0%,#0A1628 100%);border:1.5px solid rgba(212,175,55,0.45);border-radius:24px;padding:22px;box-shadow:0 18px 44px rgba(0,0,0,0.55);" class="space-y-4">
+            <div id="vault-step-email" class="space-y-4">
+              <div id="vault-native-2tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:14px;background:#071020;border:1px solid rgba(212,175,55,0.32);">
+                <button type="button" id="vtab-reg" onclick="window.aramkyVaultTab('reg')" style="padding:10px;border-radius:10px;border:none;font-size:13px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#E5C158,#C9A054);color:#0A1628;">خزنة مسجّلة</button>
+                <button type="button" id="vtab-new" onclick="window.aramkyVaultTab('new')" style="padding:10px;border-radius:10px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:transparent;color:#CBD5E1;">خزنة جديدة</button>
+              </div>
+
+              <div style="position:relative;">
+                <i class="fa-regular fa-envelope" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#D4AF37;font-size:15px;"></i>
+                <input type="email" id="vault-login-email" value="${esc(vaultState.pendingEmail || '')}" placeholder="example@email.com" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.sendEmailOtp()" style="width:100%;background:#071020;border:1.5px solid rgba(212,175,55,0.4);border-radius:14px;padding:13px 42px 13px 16px;font-size:14px;color:#FFFFFF;text-align:center;outline:none;">
+              </div>
+
+              <button type="button" id="vault-send-otp-btn" onclick="ARAMKY_VAULT.sendEmailOtp()" style="width:100%;background:linear-gradient(135deg,#F0D272 0%,#D4AF37 55%,#B89128 100%);color:#0A1628;font-weight:900;font-size:14px;padding:14px;border:none;border-radius:14px;cursor:pointer;box-shadow:0 8px 24px rgba(212,175,55,0.32);">إرسال كود التحقق (6 أرقام)</button>
+
+              <div style="text-align:center;padding-top:4px;">
+                <button type="button" onclick="if(typeof openManualVerifyLookup==='function')openManualVerifyLookup();" style="background:transparent;border:none;color:#CBD5E1;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px;">أو الدخول السريع عبر مسح رمز QR</button>
+              </div>
             </div>
-            <div id="vault-step-otp" class="${vaultState.pendingEmail ? '' : 'hidden'} space-y-2.5 pt-3 border-t border-gold/25">
-              <label class="block text-[11px] font-black text-emerald-300">2. رمز التحقق (6 أرقام)</label>
-              <div class="text-center text-[11px] text-slate-300">أرسلنا الرمز إلى: <strong id="vault-otp-email-label" class="text-gold font-mono">${esc(vaultState.pendingEmail || '')}</strong></div>
-              <input type="text" id="vault-login-otp" inputmode="numeric" maxlength="6" placeholder="${esc(T('otpPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-darkbg border border-emerald-400/50 rounded-2xl px-4 py-3 text-xl font-black font-mono text-gold text-center tracking-[0.4em] outline-none">
-              <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" class="w-full bg-emerald-500 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg cursor-pointer">${esc(T('verifyOtp'))}</button>
+
+            <div id="vault-step-otp" class="${vaultState.pendingEmail ? '' : 'hidden'} space-y-3 pt-3" style="border-top:1px solid rgba(212,175,55,0.22);">
+              <label style="display:block;font-size:12px;font-weight:900;color:#34D399;text-align:center;">رمز التحقق (6 أرقام)</label>
+              <div style="text-align:center;font-size:11px;color:#CBD5E1;">أرسلنا الرمز إلى: <strong id="vault-otp-email-label" style="color:#E5C158;" class="font-mono">${esc(vaultState.pendingEmail || '')}</strong></div>
+              <input type="text" id="vault-login-otp" inputmode="numeric" maxlength="6" placeholder="${esc(T('otpPlaceholder'))}" dir="ltr" onkeydown="if(event.key==='Enter')ARAMKY_VAULT.verifyEmailOtp()" style="width:100%;background:#071020;border:1.5px solid rgba(52,211,153,0.55);border-radius:14px;padding:12px;font-size:20px;font-weight:900;color:#E5C158;text-align:center;letter-spacing:0.4em;outline:none;">
+              <button type="button" id="vault-verify-otp-btn" onclick="ARAMKY_VAULT.verifyEmailOtp()" style="width:100%;background:#10B981;color:#052E16;font-weight:900;padding:13px;border:none;border-radius:14px;font-size:14px;cursor:pointer;">${esc(T('verifyOtp'))}</button>
             </div>
-            <div id="vault-login-status" class="text-xs font-bold text-center min-h-[18px]"></div>
-            <!-- moved to logged-in vault settings -->
-            <!-- moved to logged-in vault settings -->
+            <div id="vault-login-status" class="text-xs font-bold text-center min-h-[16px]"></div>
           </div>
         </div>`;
       return;
