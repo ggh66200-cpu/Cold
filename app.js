@@ -1011,7 +1011,7 @@ function switchWorkspacePlanMode(mode) {
     aidel: 'ايدل (Aidel)',
     trader: 'التاجر (جملة)',
     trader_elite: 'تاجر نخبة',
-    jewelry: 'باقة المجوهرات',
+    jewelry: 'باقة المجوهرات والألماس',
     quality: 'باقة كوالتي للمجوهرات',
     pro: 'إنكيمور برو',
     mark: 'Mark'
@@ -4871,10 +4871,6 @@ function deleteCustomSystemKarat(kStr) {
 }
 
 function openLuxuryKaratPicker(inputId, labelId, onSelectFn) {
-  if (tenantDb?.meta?.activeMode === 'jewelry' && (inputId === 'inv-karat' || inputId === 'imp-gold-karat')) {
-    showToast('في باقة المجوهرات، ذهب مع ألماس معتمد على عيار 21 حصراً', 'info');
-    return;
-  }
   activeKaratPickerTarget = { inputId, labelId, onSelectFn: onSelectFn || null };
   renderLuxuryKaratPickerList();
   document.getElementById('luxury-karat-picker-modal')?.classList.remove('hidden');
@@ -5881,8 +5877,10 @@ function renderAll() {
   if (invKaratBtnEl && isJewelryOnly) {
     invKaratBtnEl.classList.toggle('hidden', curInvCategoryForJew !== 'gold_diamond');
     if (curInvCategoryForJew === 'gold_diamond') {
-      if (document.getElementById('inv-karat')) document.getElementById('inv-karat').value = '21';
-      if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = 'عيار 21 (معتمد للمجوهرات)';
+      const _kElJ = document.getElementById('inv-karat');
+      const _curKJ = String((_kElJ && _kElJ.value) || '21').replace(/[^0-9]/g, '') || '21';
+      if (_kElJ && !_kElJ.value) _kElJ.value = _curKJ;
+      if (document.getElementById('inv-karat-label')) document.getElementById('inv-karat-label').textContent = `عيار ${_curKJ}`;
     }
   }
   if (isJewelryOnly) {
@@ -8467,15 +8465,12 @@ function renderImportCalcRows() {
           </div>
         </div>`;
     } else if (isGoldDiamond) {
-      if (isJewModeImp) r.goldKarat = '21';
-      const karatSelectHtml = isJewModeImp
-        ? `<div class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-black flex items-center justify-center">عيار 21 حصراً (باقة المجوهرات)</div>`
-        : `<select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
-              ${['24','22','21','18','14','12','10','9','8','6'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
+      const karatSelectHtml = `<select onchange="updateImportCalcField(${i}, 'goldKarat', this.value)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
+              ${['24','22','21','20','18','16','14','12','10','9','8'].map((k) => `<option value="${k}" ${String(r.goldKarat || '21') === k ? 'selected' : ''}>عيار ${k}</option>`).join('')}
             </select>`;
       specialtyFieldsHtml = `
         <div class="bg-amber-950/30 border border-gold/45 rounded-xl p-2.5 space-y-2">
-          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (${isJewModeImp ? 'عيار 21 معتمد للمجوهرات' : 'متاح لباقات الذهب والمجوهرات المشتركة'}):</span>
+          <span class="text-[11px] text-amber-200 font-black block"><i class="fa-solid fa-crown text-gold"></i> ذهب مع ألماس (معزول عن الذهب الصافي — اختر العيار):</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <input type="number" step="0.01" value="${escapeHtml(r.goldWeight || '')}" oninput="updateImportCalcField(${i}, 'goldWeight', this.value)" placeholder="وزن الذهب (غ)" class="bg-cardbg border border-gold/40 rounded-xl p-2 text-xs text-gold font-bold outline-none">
             ${karatSelectHtml}
