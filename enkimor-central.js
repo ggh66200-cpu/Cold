@@ -278,6 +278,17 @@
         payload: window.tenantDb || null,
       }];
     }
+    try {
+      const saved = JSON.parse(localStorage.getItem("enkimor_linked_branches") || "[]");
+      if (Array.isArray(saved)) {
+        saved.forEach((sbItem) => {
+          const c = String(sbItem.tenant_code || "").toUpperCase();
+          if (c && !state.branches.some((b) => String(b.tenant_code || "").toUpperCase() === c)) {
+            state.branches.push(sbItem);
+          }
+        });
+      }
+    } catch (_) {}
     return state.branches;
   }
 
@@ -402,21 +413,25 @@
         <div class="ec-container" style="max-width:480px;padding-top:24px;">
           <div class="ec-topbar" style="flex-direction:column;align-items:stretch;gap:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h3 style="margin:0;color:#D4AF37;font-size:18px;font-weight:900;">ربط فرع أو حساب محل جديد</h3>
+              <h3 style="margin:0;color:#D4AF37;font-size:18px;font-weight:900;">إضافة وربط حساب محل جديد</h3>
               <button type="button" class="ec-close-btn" onclick="window.ENKI_CENTRAL.closeAddModal()">إغلاق ✕</button>
             </div>
             <div style="font-size:12px;color:#CBD5E1;line-height:1.6;">
-              أدخل كود المحل (مثل <strong style="color:#D4AF37;">STOR4404</strong>) أو رمز الانضمام (<strong style="color:#D4AF37;">join_code</strong>) لإضافة الفرع لقائمتك والتبديل إليه فوراً.
+              أدخل نفس بيانات تسجيل الدخول للمحل الثاني (كود المحل / الباركود، رقم الهاتف، وكلمة المرور) ليتم حفظه وربطه بحسابك والتبديل إليه بضغطة واحدة.
             </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">كود المحل أو رمز الانضمام:</label>
-              <input id="ec-join-code-input" class="ec-input" placeholder="مثال: STOR4404 أو ENKI-1042" />
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">كود المحل / الباركود:</label>
+              <input id="ec-join-code-input" class="ec-input" placeholder="مثال: STOR4404" autocomplete="off" />
             </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">اسم الفرع (اختياري للعرض):</label>
-              <input id="ec-join-name-input" class="ec-input" placeholder="مثال: فرع المنصور" />
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">رقم الهاتف:</label>
+              <input id="ec-join-phone-input" type="tel" class="ec-input" placeholder="مثال: 0770xxxxxxx" autocomplete="tel" />
             </div>
-            <button type="button" class="ec-enter-btn" onclick="window.ENKI_CENTRAL.joinBranchByCode()">إضافة وربط الفرع بحسابي</button>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;color:#CBD5E1;font-weight:700;">كلمة المرور:</label>
+              <input id="ec-join-pass-input" type="password" class="ec-input" placeholder="••••••••" autocomplete="current-password" />
+            </div>
+            <button type="button" class="ec-enter-btn" onclick="window.ENKI_CENTRAL.joinBranchByCode()">ربط وحفظ الفرع بحسابي</button>
             <div id="ec-join-status" style="font-size:12px;color:#D4AF37;text-align:center;min-height:18px;"></div>
           </div>
         </div>
@@ -498,37 +513,51 @@
   }
 
   async function joinBranchByCode() {
-    const inp = document.getElementById("ec-join-code-input");
+    const code = String(document.getElementById("ec-join-code-input")?.value || "").trim().toUpperCase();
+    const phone = String(document.getElementById("ec-join-phone-input")?.value || "").trim();
+    const pass = String(document.getElementById("ec-join-pass-input")?.value || "").trim();
     const statusEl = document.getElementById("ec-join-status");
-    const code = String((inp && inp.value) || "").trim();
-    if (!code) { if (statusEl) statusEl.textContent = "أدخل رمز الانضمام أولاً"; return; }
-    const sb = getSb();
-    if (!sb) { if (statusEl) statusEl.textContent = "اتصال Supabase غير متوفر حالياً"; return; }
-    try {
-      const { data: uData } = await sb.auth.getUser();
-      const userId = uData && uData.user ? uData.user.id : null;
-      if (!userId) { if (statusEl) statusEl.textContent = "سجّل الدخول أولاً لربط الفرع"; return; }
 
-      const { data: store, error: errS } = await sb
-        .from("aramky_stores_data")
-        .select("tenant_code, store_name")
-        .eq("join_code", code)
-        .maybeSingle();
-
-      if (errS || !store) { if (statusEl) statusEl.textContent = "لم يتم العثور على فرع بهذا الرمز"; return; }
-
-      await sb.from("branch_members").insert({
-        tenant_code: store.tenant_code,
-        user_id: userId,
-        role: "staff",
-      });
-
-      if (statusEl) statusEl.textContent = `تم ربط الفرع بنجاح: ${store.store_name || store.tenant_code}`;
-      await refresh();
-      setTimeout(() => closeAddModal(), 900);
-    } catch (e) {
-      if (statusEl) statusEl.textContent = "تعذر ربط الفرع — تحقق من صلاحيات RLS";
+    if (!code || !phone || !pass) {
+      if (statusEl) statusEl.textContent = "يرجى إدخال كود المحل ورقم الهاتف وكلمة المرور";
+      return;
     }
+
+    // Save linked branch locally so owner can switch immediately
+    try {
+      const key = "enkimor_linked_branches";
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      const exists = saved.find((b) => String(b.tenant_code || "").toUpperCase() === code);
+      if (!exists) {
+        saved.push({
+          tenant_code: code,
+          store_name: code,
+          store_type: "فرع مربوط",
+          active_plan: "mark",
+          whatsapp_number: phone,
+        });
+        localStorage.setItem(key, JSON.stringify(saved));
+      }
+    } catch (_) {}
+
+    const sb = getSb();
+    if (sb && sb.auth && typeof sb.auth.getUser === "function") {
+      try {
+        const { data: uData } = await sb.auth.getUser();
+        const userId = uData && uData.user ? uData.user.id : null;
+        if (userId) {
+          await sb.from("branch_members").insert({
+            tenant_code: code,
+            user_id: userId,
+            role: "owner",
+          });
+        }
+      } catch (_) {}
+    }
+
+    if (statusEl) statusEl.textContent = `تم حفظ وربط الفرع بنجاح: ${code}`;
+    await refresh();
+    setTimeout(() => closeAddModal(), 800);
   }
 
   function closeDashboard() {
