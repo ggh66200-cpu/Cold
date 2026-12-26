@@ -169,10 +169,10 @@
       .ec-pill-btn:hover { border-color: #D4AF37; transform: translateY(-1px); }
       .ec-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
       .ec-dropdown {
-        position: absolute; top: calc(100% + 8px); right: 0; min-width: 280px; max-width: 92vw;
-        background: #0A1628; border: 1.5px solid rgba(212, 175, 55, 0.5);
-        border-radius: 16px; padding: 10px; box-shadow: 0 18px 42px rgba(0,0,0,.65);
-        display: none; flex-direction: column; gap: 6px; z-index: 999999;
+        position: fixed; top: 68px; left: 12px; right: 12px; max-width: 380px; margin: 0 auto;
+        background: #0A1628; border: 1.5px solid rgba(212, 175, 55, 0.65);
+        border-radius: 16px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.8);
+        display: none; flex-direction: column; gap: 8px; z-index: 9999999;
       }
       .ec-dropdown.open { display: flex; }
       .ec-dd-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 8px; border-bottom: 1px solid rgba(212,175,55,.22); color: #D4AF37; font-size: 12px; font-weight: 900; }
