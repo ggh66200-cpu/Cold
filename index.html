@@ -2473,7 +2473,6 @@ html, body {
 body.aramky-jewelry-only [data-gold-only-ui="1"],
 body.aramky-jewelry-only #btn-inv-quick-gold,
 body.aramky-jewelry-only #btn-pos-cat-gold,
-body.aramky-jewelry-only #pub-cat-gold,
 body.aramky-jewelry-only #sf-cat-gold,
 body.aramky-jewelry-only #btn-logs-spec-gold {
   display: none !important;
@@ -4485,103 +4484,116 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 #vault-modal { background: radial-gradient(circle at top, #1E1C16 0%, #121315 55%, #0A0B0D 100%) !important; }
 #vault-modal-body { padding-bottom: 92px !important; }
 </style>
-<style id="enkimor-v270-gallery-css">
-  /* ENKIMOR v270 — Full Luxury Dark Mode Gallery (3x2 Grid, Obsidian & Royal Gold) */
+<style id="enkimor-v272-gallery-css">
+  /* ENKIMOR v272 — Refined Sumerian Luxury Dark Mode Gallery */
   body:not(.aramky-day-mode) #public-marketplace-modal {
-    background: radial-gradient(circle at top right, rgba(212,175,55,0.10), transparent 38%), #0A0A0C !important;
+    background: radial-gradient(circle at 85% 0%, rgba(212,175,55,0.11), transparent 40%), #090A0D !important;
     color: #F4F4F6 !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal .pm-shell {
     max-width: 1080px !important;
     margin: 0 auto !important;
-    padding: 12px 14px 48px !important;
+    padding: 10px 14px 56px !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal .pm-header-v147 {
-    background: rgba(18,18,22,0.92) !important;
-    backdrop-filter: blur(18px) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-    border: 1px solid rgba(212,175,55,0.22) !important;
-    border-radius: 20px !important;
-    padding: 12px 14px !important;
-    margin-bottom: 12px !important;
-    box-shadow: 0 12px 36px rgba(0,0,0,0.45) !important;
+    background: rgba(16,17,21,0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid rgba(212,175,55,0.20) !important;
+    border-radius: 18px !important;
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.48) !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal .pm-fx-strip-v147 {
-    background: rgba(212,175,55,0.08) !important;
-    border: 1px solid rgba(212,175,55,0.25) !important;
-    border-radius: 12px !important;
-    padding: 7px 12px !important;
-    margin-top: 10px !important;
+    background: linear-gradient(90deg, rgba(212,175,55,0.10), rgba(212,175,55,0.03)) !important;
+    border: 1px solid rgba(212,175,55,0.20) !important;
+    border-radius: 11px !important;
+    padding: 6px 12px !important;
+    margin-top: 8px !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal .pm-search-row {
     display: flex !important;
     gap: 8px !important;
-    margin-bottom: 12px !important;
+    margin-bottom: 10px !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal .pm-search-box {
     flex: 1 !important;
-    background: rgba(20,20,24,0.95) !important;
-    border: 1px solid rgba(212,175,55,0.28) !important;
-    border-radius: 14px !important;
+    background: rgba(16,17,21,0.96) !important;
+    border: 1px solid rgba(212,175,55,0.22) !important;
+    border-radius: 13px !important;
   }
   body:not(.aramky-day-mode) #public-marketplace-modal #pub-mkt-filter-btn {
-    background: linear-gradient(135deg, #D4AF37, #C9A054) !important;
-    color: #0A0A0C !important;
-    border: none !important;
-    border-radius: 14px !important;
-    font-weight: 900 !important;
+    background: rgba(212,175,55,0.14) !important;
+    color: #F3E5AB !important;
+    border: 1px solid rgba(212,175,55,0.38) !important;
+    border-radius: 13px !important;
+    font-weight: 800 !important;
     padding: 0 14px !important;
-    box-shadow: 0 6px 18px rgba(212,175,55,0.25) !important;
+    box-shadow: none !important;
   }
-  /* 3x2 Luxury Category Tile Grid */
+  /* Balanced 3x2 Luxury Icon Tiles + Sleek Compact "All" Bar */
   #public-marketplace-modal #pub-cat-tabs-strip {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
     overflow: visible !important;
     padding: 2px 0 8px !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 2px !important;
   }
   #public-marketplace-modal #pub-cat-all {
     grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    border-radius: 11px !important;
+    font-size: 11.5px !important;
+  }
+  #public-marketplace-modal #pub-cat-all .pm-tile-icon {
+    font-size: 12px !important;
   }
   #public-marketplace-modal .pub-cat-tab {
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
+    gap: 6px !important;
     text-align: center !important;
-    min-height: 44px !important;
-    padding: 8px 10px !important;
+    min-height: 68px !important;
+    padding: 10px 6px !important;
     border-radius: 14px !important;
-    border: 1px solid rgba(212,175,55,0.22) !important;
-    border-bottom: 1px solid rgba(212,175,55,0.22) !important;
-    background: rgba(20,20,24,0.92) !important;
-    color: #E5E5EA !important;
-    font-size: 12px !important;
+    border: 1px solid rgba(212,175,55,0.18) !important;
+    background: linear-gradient(160deg, rgba(24,25,30,0.96) 0%, rgba(14,15,18,0.98) 100%) !important;
+    color: #E6E7EB !important;
+    font-size: 11.5px !important;
     font-weight: 800 !important;
-    letter-spacing: 0 !important;
     white-space: nowrap !important;
     transition: all 0.2s ease !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04) !important;
+  }
+  #public-marketplace-modal .pub-cat-tab .pm-tile-icon {
+    font-size: 16px !important;
+    color: #D4AF37 !important;
+    opacity: 0.92 !important;
   }
   #public-marketplace-modal .pub-cat-tab.active,
   #public-marketplace-modal .pub-cat-tab.border-\[\#C9A054\] {
-    background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 55%, #C9A054 100%) !important;
-    color: #0A0A0C !important;
-    border-color: #F3E5AB !important;
+    background: linear-gradient(135deg, rgba(212,175,55,0.22) 0%, rgba(201,160,84,0.10) 100%) !important;
+    color: #F3E5AB !important;
+    border: 1px solid rgba(243,229,171,0.72) !important;
     font-weight: 900 !important;
-    box-shadow: 0 8px 22px rgba(212,175,55,0.32) !important;
+    box-shadow: 0 0 0 1px rgba(212,175,55,0.20), 0 8px 20px rgba(0,0,0,0.38) !important;
   }
-  /* Smart Karat Quick Strip */
-  #public-marketplace-modal #pub-karat-quick-strip {
-    padding: 6px 2px 10px !important;
-    gap: 7px !important;
+  #public-marketplace-modal .pub-cat-tab.active .pm-tile-icon {
+    color: #F3E5AB !important;
   }
-  #public-marketplace-modal #pub-karat-quick-strip button {
-    border-radius: 999px !important;
-    padding: 5px 12px !important;
-    font-size: 11px !important;
-    font-weight: 800 !important;
+  /* Guarantee gold tile is visible in Public Marketplace regardless of merchant plan */
+  #public-marketplace-modal #pub-cat-gold {
+    display: flex !important;
+  }
+  #public-marketplace-modal #pub-karat-quick-strip::-webkit-scrollbar {
+    display: none !important;
   }
   /* Luxury 2-Column Product Cards */
   body:not(.aramky-day-mode) #public-marketplace-modal #pub-mkt-items-grid {
@@ -4596,21 +4608,22 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     }
   }
   body:not(.aramky-day-mode) #public-marketplace-modal #pub-mkt-items-grid > * {
-    background: rgba(20,20,24,0.92) !important;
-    border: 1px solid rgba(212,175,55,0.18) !important;
-    border-radius: 18px !important;
+    background: rgba(18,19,23,0.94) !important;
+    border: 1px solid rgba(212,175,55,0.16) !important;
+    border-radius: 16px !important;
     overflow: hidden !important;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.4) !important;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.42) !important;
   }
-  /* Keep Day Mode readable */
+  /* Day Mode readability */
   body.aramky-day-mode #public-marketplace-modal .pub-cat-tab {
     background: #FFFFFF !important;
     color: #1F2937 !important;
-    border: 1px solid rgba(180,140,60,0.3) !important;
+    border: 1px solid rgba(180,140,60,0.28) !important;
   }
   body.aramky-day-mode #public-marketplace-modal .pub-cat-tab.active {
-    background: linear-gradient(135deg, #D4AF37, #C9A054) !important;
-    color: #0A0A0C !important;
+    background: rgba(212,175,55,0.18) !important;
+    color: #111827 !important;
+    border-color: #C9A054 !important;
   }
 </style>
 </head>
@@ -7720,59 +7733,65 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 
     <!-- Single Horizontal Category Strip with Thin Gold Underline -->
     <div id="pub-cat-tabs-strip">
-      <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="pub-cat-tab active">الكل</button>
-      <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="pub-cat-tab">الذهب</button>
-      <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="pub-cat-tab">ألماس</button>
-      <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="pub-cat-tab">مجوهرات فاخرة</button>
-      <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="pub-cat-tab">ساعات</button>
-      <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="pub-cat-tab">فضة</button>
-      <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="pub-cat-tab">سبح وأحجار</button>
+      <button type="button" id="pub-cat-all" onclick="setPublicMarketplaceCategory('all')" class="pub-cat-tab active">
+        <i class="fa-solid fa-border-all pm-tile-icon"></i>
+        <span>الكل — عرض جميع الأقسام</span>
+      </button>
+      <button type="button" id="pub-cat-gold" onclick="setPublicMarketplaceCategory('gold')" class="pub-cat-tab">
+        <i class="fa-solid fa-coins pm-tile-icon"></i>
+        <span>الذهب</span>
+      </button>
+      <button type="button" id="pub-cat-diamond" onclick="setPublicMarketplaceCategory('diamond')" class="pub-cat-tab">
+        <i class="fa-solid fa-gem pm-tile-icon"></i>
+        <span>ألماس</span>
+      </button>
+      <button type="button" id="pub-cat-luxury" onclick="setPublicMarketplaceCategory('luxury_jewelry')" class="pub-cat-tab">
+        <i class="fa-solid fa-crown pm-tile-icon"></i>
+        <span>مجوهرات فاخرة</span>
+      </button>
+      <button type="button" id="pub-cat-watch" onclick="setPublicMarketplaceCategory('luxury_watch')" class="pub-cat-tab">
+        <i class="fa-solid fa-clock pm-tile-icon"></i>
+        <span>ساعات</span>
+      </button>
+      <button type="button" id="pub-cat-silver" onclick="setPublicMarketplaceCategory('silver')" class="pub-cat-tab">
+        <i class="fa-solid fa-ring pm-tile-icon"></i>
+        <span>فضة</span>
+      </button>
+      <button type="button" id="pub-cat-rosary" onclick="setPublicMarketplaceCategory('rosary_gem')" class="pub-cat-tab">
+        <i class="fa-solid fa-dharmachakra pm-tile-icon"></i>
+        <span>سبح وأحجار</span>
+      </button>
     </div>
-    <div id="pub-karat-quick-strip" style="display:none;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
-    <script id="aramky-v206-karat-script">
+    <div id="pub-karat-quick-strip" style="display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
+    <script id="enkimor-v272-karat-script">
+      window.applyPubKaratChip = function(val, isSilver) {
+        var inp = document.getElementById('pub-mkt-search-item');
+        if (inp) inp.value = val || '';
+        if (typeof window.setPublicMarketplaceKarat === 'function') {
+          window.setPublicMarketplaceKarat(val || 'all');
+        } else if (typeof window.renderPublicMarketplace === 'function') {
+          window.renderPublicMarketplace();
+        }
+        window.__pubActiveKaratChip = val || '';
+        window.syncPubKaratStrip(window.__pubSelectedCategory || 'all');
+      };
       window.syncPubKaratStrip = function(cat) {
         var strip = document.getElementById('pub-karat-quick-strip');
         if (!strip) return;
+        var activeVal = window.__pubActiveKaratChip || '';
+        var goldKarats = ['24','22','21','20','18','17','16','14','12','10','8'];
+        var silverPurities = ['999','950','925','900','800'];
         var chips = [];
-        if (cat === 'gold') {
-          chips = [
-            {lbl:'الكل', val:'', isSilver:false},
-            {lbl:'24K', val:'24', isSilver:false},
-            {lbl:'22K', val:'22', isSilver:false},
-            {lbl:'21K', val:'21', isSilver:false},
-            {lbl:'20K', val:'20', isSilver:false},
-            {lbl:'18K', val:'18', isSilver:false},
-            {lbl:'17K', val:'17', isSilver:false},
-            {lbl:'16K', val:'16', isSilver:false},
-            {lbl:'14K', val:'14', isSilver:false},
-            {lbl:'12K', val:'12', isSilver:false},
-            {lbl:'10K', val:'10', isSilver:false},
-            {lbl:'8K', val:'8', isSilver:false}
-          ];
-        } else if (cat === 'silver') {
-          chips = [
-            {lbl:'الكل', val:'', isSilver:true},
-            {lbl:'999', val:'999', isSilver:true},
-            {lbl:'950', val:'950', isSilver:true},
-            {lbl:'925', val:'925', isSilver:true},
-            {lbl:'900', val:'900', isSilver:true},
-            {lbl:'800', val:'800', isSilver:true}
-          ];
-        } else if (cat === 'diamond' || cat === 'gold_diamond') {
-          chips = [
-            {lbl:'الكل', val:'', isSilver:false},
-            {lbl:'24K', val:'24', isSilver:false},
-            {lbl:'22K', val:'22', isSilver:false},
-            {lbl:'21K', val:'21', isSilver:false},
-            {lbl:'20K', val:'20', isSilver:false},
-            {lbl:'18K', val:'18', isSilver:false},
-            {lbl:'17K', val:'17', isSilver:false},
-            {lbl:'16K', val:'16', isSilver:false},
-            {lbl:'14K', val:'14', isSilver:false},
-            {lbl:'12K', val:'12', isSilver:false},
-            {lbl:'10K', val:'10', isSilver:false},
-            {lbl:'8K', val:'8', isSilver:false}
-          ];
+        if (cat === 'silver') {
+          chips.push({lbl:'الكل', val:'', isSilver:true});
+          silverPurities.forEach(function(k){ chips.push({lbl:k, val:k, isSilver:true}); });
+        } else if (cat === 'gold' || cat === 'diamond' || cat === 'gold_diamond') {
+          chips.push({lbl:'الكل', val:'', isSilver:false});
+          goldKarats.forEach(function(k){ chips.push({lbl:k + 'K', val:k, isSilver:false}); });
+        } else if (cat === 'all' || !cat) {
+          chips.push({lbl:'الكل', val:'', isSilver:false});
+          goldKarats.forEach(function(k){ chips.push({lbl:k + 'K', val:k, isSilver:false}); });
+          silverPurities.forEach(function(k){ chips.push({lbl:'فضة ' + k, val:k, isSilver:true}); });
         }
         if (!chips.length) {
           strip.style.display = 'none';
@@ -7780,13 +7799,17 @@ html.day-mode #daily-summary-modal .dsm-textarea {
           return;
         }
         strip.style.display = 'flex';
-        strip.innerHTML = chips.map(function(c, i) {
-          var border = c.isSilver ? 'rgba(192,192,192,0.38)' : 'rgba(212,175,55,0.38)';
-          var color = c.isSilver ? '#E5E7EB' : '#C9A054';
-          var bg = i === 0 ? (c.isSilver ? 'rgba(192,192,192,0.18)' : 'rgba(212,175,55,0.18)') : 'rgba(20,20,24,0.92)';
-          return '<button type="button" onclick="var inp=document.getElementById('pub-mkt-search-item');if(inp){inp.value='' + c.val + '';if(typeof renderPublicMarketplace==='function')renderPublicMarketplace();}" style="padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid ' + border + ';background:' + bg + ';color:' + color + ';cursor:pointer;">' + c.lbl + '</button>';
+        strip.innerHTML = chips.map(function(c) {
+          var isAct = (activeVal === c.val);
+          var bg = isAct ? 'linear-gradient(135deg,#F3E5AB 0%,#D4AF37 55%,#C9A054 100%)' : 'rgba(18,19,23,0.94)';
+          var color = isAct ? '#0A0A0C' : (c.isSilver ? '#D4D7DD' : '#D9B66B');
+          var border = isAct ? '#F3E5AB' : (c.isSilver ? 'rgba(209,213,219,0.28)' : 'rgba(212,175,55,0.28)');
+          var shadow = isAct ? 'box-shadow:0 4px 12px rgba(212,175,55,0.28);' : '';
+          return '<button type="button" onclick="window.applyPubKaratChip(\'' + c.val + '\',' + (c.isSilver ? 'true' : 'false') + ')" style="padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid ' + border + ';background:' + bg + ';color:' + color + ';cursor:pointer;flex-shrink:0;' + shadow + '">' + c.lbl + '</button>';
         }).join('');
       };
+      // Populate strip immediately so gold & silver karats show on first open
+      setTimeout(function(){ window.syncPubKaratStrip(window.__pubSelectedCategory || 'all'); }, 80);
     </script>
 
     <!-- Horizontal Swipeable Stores Carousel (Logo + Short Name + Count Only; 0-item hidden) -->
@@ -8450,86 +8473,6 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     box.appendChild(bar);
   }, true);
 </script>
-<script id="aramky-v221-vault-ux">
-  window.aramkyToggleVaultSettingsDrawer = function() {
-    var d = document.getElementById('aramky-vault-settings-drawer');
-    if (d) { d.classList.toggle('hidden'); return; }
-    var modal = document.getElementById('aramky-vault-modal');
-    if (!modal) return;
-    d = document.createElement('div');
-    d.id = 'aramky-vault-settings-drawer';
-    d.style.cssText = 'position:fixed;inset:0;z-index:10250;background:rgba(6,6,8,0.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px 16px 84px;';
-    d.innerHTML =
-      '<div style="width:100%;max-width:400px;background:#111115;border:1px solid rgba(212,175,55,0.48);border-radius:20px;padding:20px;color:#F5F3EE;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid rgba(212,175,55,0.2);padding-bottom:10px;">' +
-          '<strong style="color:#C9A054;font-size:15px;">إعدادات الخزنة</strong>' +
-          '<button type="button" onclick="document.getElementById('aramky-vault-settings-drawer').classList.add('hidden')" style="background:none;border:none;color:#A8A29E;font-size:18px;cursor:pointer;">✕</button>' +
-        '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:10px;">' +
-          '<button type="button" onclick="document.getElementById('aramky-vault-settings-drawer').classList.add('hidden');if(window.ARAMKY_VAULT&&window.ARAMKY_VAULT.editNickname)window.ARAMKY_VAULT.editNickname();" style="padding:12px;border-radius:12px;border:1px solid rgba(212,175,55,0.35);background:#18181D;color:#F5F3EE;font-weight:800;font-size:13px;cursor:pointer;text-align:right;">تغيير الاسم المستعار</button>' +
-          '<button type="button" onclick="document.getElementById('aramky-vault-settings-drawer').classList.add('hidden');if(typeof window.aramkyVaultOpenChangePassword==='function')window.aramkyVaultOpenChangePassword();" style="padding:12px;border-radius:12px;border:1px solid rgba(212,175,55,0.35);background:#18181D;color:#F3DF9A;font-weight:800;font-size:13px;cursor:pointer;text-align:right;">تغيير كلمة المرور</button>' +
-          '<button type="button" onclick="document.getElementById('aramky-vault-settings-drawer').classList.add('hidden');if(typeof window.aramkyVaultRequestDeleteAccount==='function')window.aramkyVaultRequestDeleteAccount();" style="padding:12px;border-radius:12px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.12);color:#FCA5A5;font-weight:800;font-size:13px;cursor:pointer;text-align:right;">طلب حذف الحساب والبيانات</button>' +
-        '</div>' +
-      '</div>';
-    modal.appendChild(d);
-  };
-</script>
-<script id="aramky-v223-vault-auth-visibility">
-  (function() {
-    window.aramkyVaultSetAuthTab = function(mode) {
-      var bEx = document.getElementById('vault-tab-existing');
-      var bNew = document.getElementById('vault-tab-new');
-      if (bEx && bNew) {
-        var isEx = (mode === 'existing');
-        bEx.style.background = isEx ? 'linear-gradient(135deg,#C9A054,#B38728)' : 'transparent';
-        bEx.style.color = isEx ? '#121315' : '#B8B4AA';
-        bNew.style.background = !isEx ? 'linear-gradient(135deg,#C9A054,#B38728)' : 'transparent';
-        bNew.style.color = !isEx ? '#121315' : '#B8B4AA';
-      }
-      var modal = document.getElementById('aramky-vault-modal');
-      if (!modal) return;
-      var pwInput = modal.querySelector('input[type="password"]');
-      var btns = Array.prototype.slice.call(modal.querySelectorAll('button'));
-      var loginBtn = btns.find(function(b){ return (b.innerText||'').indexOf('دخول بكلمة المرور') !== -1; });
-      var otpBtn = btns.find(function(b){ return (b.innerText||'').indexOf('إرسال كود') !== -1; });
-      if (mode === 'existing') {
-        if (pwInput) pwInput.style.display = '';
-        if (loginBtn) loginBtn.style.display = '';
-        if (otpBtn) otpBtn.style.opacity = '0.75';
-      } else {
-        if (pwInput) pwInput.style.display = 'none';
-        if (loginBtn) loginBtn.style.display = 'none';
-        if (otpBtn) otpBtn.style.opacity = '1';
-      }
-    };
-    function syncVaultToolsVisibility() {
-      var bar = document.getElementById('vault-clean-header-actions');
-      var modal = document.getElementById('aramky-vault-modal');
-      if (!bar || !modal) return;
-      var txt = (modal.innerText || '');
-      var isLoginScreen = txt.indexOf('دخول خزنة الزبون') !== -1 || txt.indexOf('1. البريد الإلكتروني') !== -1;
-      bar.style.display = isLoginScreen ? 'none' : 'flex';
-      if (isLoginScreen && !document.getElementById('vault-auth-2tabs')) {
-        var emailInp = modal.querySelector('input[type="email"], input[placeholder*="email"]');
-        if (emailInp && emailInp.parentElement) {
-          var tabs = document.createElement('div');
-          tabs.id = 'vault-auth-2tabs';
-          tabs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#121315;border:1px solid rgba(212,175,55,0.3);margin-bottom:12px;';
-          tabs.innerHTML =
-            '<button type="button" id="vault-tab-existing" onclick="window.aramkyVaultSetAuthTab('existing')" style="padding:9px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#C9A054,#B38728);color:#121315;">حساب موجود</button>' +
-            '<button type="button" id="vault-tab-new" onclick="window.aramkyVaultSetAuthTab('new')" style="padding:9px;border-radius:9px;border:none;font-size:12px;font-weight:900;cursor:pointer;background:transparent;color:#B8B4AA;">حساب جديد</button>';
-          emailInp.parentElement.insertBefore(tabs, emailInp.parentElement.firstChild);
-        }
-      }
-    }
-    window.addEventListener('load', function() {
-      var modal = document.getElementById('aramky-vault-modal');
-      if (!modal) return;
-      syncVaultToolsVisibility();
-      new MutationObserver(syncVaultToolsVisibility).observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    });
-  })();
-</script>
 <script id="aramky-v226-karat-and-pw">
   (function() {
     // 1. Direct guaranteed click listener on #pub-cat-tabs-strip so Gold (11 karats) & Silver (5 purities) ALWAYS appear
@@ -8554,17 +8497,17 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     setInterval(renameVaultTabs, 800);
   })();
 </script>
-<script id="aramky-v230-view-toggle">
+<script id="enkimor-v272-view-toggle">
   window.aramkySetMktView = function(mode) {
-    var grid = document.getElementById('pub-mkt-grid') || document.querySelector('#public-marketplace-modal .grid');
+    var grid = document.getElementById('pub-mkt-items-grid');
     if (grid) {
-      grid.style.gridTemplateColumns = (mode === 'list') ? '1fr' : '';
+      grid.style.setProperty('grid-template-columns', mode === 'list' ? '1fr' : '', 'important');
     }
     var bg = document.getElementById('mkt-view-grid');
     var bl = document.getElementById('mkt-view-list');
     if (bg && bl) {
-      bg.style.color = mode === 'grid' ? '#C9A054' : '#A8A29E';
-      bl.style.color = mode === 'list' ? '#C9A054' : '#A8A29E';
+      bg.style.color = mode === 'grid' ? '#F3E5AB' : '#8A8F99';
+      bl.style.color = mode === 'list' ? '#F3E5AB' : '#8A8F99';
     }
   };
   document.addEventListener('DOMContentLoaded', function() {
@@ -8572,11 +8515,11 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     if (filterBtn && !document.getElementById('mkt-view-toggle-wrap')) {
       var wrap = document.createElement('div');
       wrap.id = 'mkt-view-toggle-wrap';
-      wrap.style.cssText = 'display:flex;align-items:center;gap:4px;background:#141418;border:1px solid rgba(212,175,55,0.3);border-radius:10px;padding:3px 6px;';
+      wrap.style.cssText = 'display:flex;align-items:center;gap:2px;background:rgba(16,17,21,0.96);border:1px solid rgba(212,175,55,0.28);border-radius:12px;padding:2px 4px;flex-shrink:0;';
       wrap.innerHTML =
-        '<button type="button" id="mkt-view-grid" onclick="window.aramkySetMktView('grid')" title="مربعات" style="background:none;border:none;color:#C9A054;cursor:pointer;padding:4px;"><i class="fa-solid fa-table-cells-large"></i></button>' +
-        '<button type="button" id="mkt-view-list" onclick="window.aramkySetMktView('list')" title="عامودي" style="background:none;border:none;color:#A8A29E;cursor:pointer;padding:4px;"><i class="fa-solid fa-bars"></i></button>';
-      filterBtn.parentElement.appendChild(wrap);
+        '<button type="button" id="mkt-view-grid" onclick="window.aramkySetMktView(\'grid\')" title="مربعات" style="background:none;border:none;color:#F3E5AB;cursor:pointer;padding:6px 7px;font-size:13px;"><i class="fa-solid fa-table-cells-large"></i></button>' +
+        '<button type="button" id="mkt-view-list" onclick="window.aramkySetMktView(\'list\')" title="قائمة" style="background:none;border:none;color:#8A8F99;cursor:pointer;padding:6px 7px;font-size:13px;"><i class="fa-solid fa-list"></i></button>';
+      filterBtn.parentNode.insertBefore(wrap, filterBtn);
     }
   });
 </script>
