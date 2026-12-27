@@ -4719,8 +4719,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     }
   }
 </style>
-<style id="enkimor-v282-all-gold-active-css">
-  /* ENKIMOR v282 — Universal Royal Gold for ALL Active Tabs & Category Selections */
+<style id="enkimor-v283-all-gold-active-css">
+  /* ENKIMOR v283 — Universal Royal Gold for ALL Active Tabs & Category Selections */
   .nav-btn.active,
   .tab-btn.active,
   button.active,
@@ -4746,6 +4746,16 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   .bg-emerald-500 *,
   .bg-slate-200.text-slate-950 * {
     color: #0A0A0C !important;
+  }
+</style>
+<style id="enkimor-v283-date-fix-css">
+  /* ENKIMOR v283 — Fix reversed Arabic date placeholders (موي/رهش/ةنس -> يوم/شهر/سنة) globally */
+  input[type="date"],
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    direction: ltr !important;
+    text-align: center !important;
+    unicode-bidi: isolate !important;
   }
 </style>
 </head>

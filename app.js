@@ -2486,12 +2486,12 @@ function openPosLuxuryPrefixModal() {
   const pick = (code, label, cls) => `<button type="button" onclick="setPosBarcodePrefix('${code}','');document.getElementById('pos-luxury-prefix-modal')?.classList.add('hidden');" class="px-3 py-2.5 rounded-xl text-xs font-black border cursor-pointer transition text-center ${cls}">${label}</button>`;
 
   let out = '';
-  if (isGoldOnly || posCat === 'gold') {
-    const karats = ['24','22','21','20','18','16','14','12','10','9','8'];
-    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">🥇 عيارات الذهب الصافي فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${karats.map(k => pick('QRK'+k, `${k}K • QRK${k}`, 'bg-darkbg border-gold/40 text-gold hover:bg-gold hover:text-darkbg')).join('')}</div></div>`;
-  } else if (posCat === 'gold_diamond') {
-    const gdKarats = ['24','22','21','20','18','16','14','12','10','9','8'];
+  if (posCat === 'gold_diamond') {
+    const gdKarats = ['24','22','21','20','18','17','16','14','12','10','8'];
     out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">👑 الذهب + الألماس (معزول عن الذهب الصافي — اختر العيار)</div><div class="grid grid-cols-3 gap-2">${gdKarats.map(k => pick('GD'+k, `${k}K • GD${k}`, 'bg-darkbg border-amber-400/60 text-amber-200 hover:bg-amber-400 hover:text-darkbg')).join('')}</div></div>`;
+  } else if (isGoldOnly || posCat === 'gold') {
+    const karats = ['24','22','21','20','18','17','16','14','12','10','8'];
+    out += `<div class="space-y-2"><div class="text-xs font-black text-amber-300">🥇 عيارات الذهب الصافي فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${karats.map(k => pick('QRK'+k, `${k}K • QRK${k}`, 'bg-darkbg border-gold/40 text-gold hover:bg-gold hover:text-darkbg')).join('')}</div></div>`;
   } else if (posCat === 'silver') {
     const purities = ['999','950','925','900','800'];
     out += `<div class="space-y-2"><div class="text-xs font-black text-slate-200">🥈 عيارات الفضة فقط (متغير)</div><div class="grid grid-cols-3 gap-2">${purities.map(p => pick('SLV'+p, `${p} • SLV${p}`, 'bg-darkbg border-slate-400/45 text-slate-200 hover:bg-slate-200 hover:text-slate-950')).join('')}</div></div>`;
