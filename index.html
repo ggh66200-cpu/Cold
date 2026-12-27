@@ -5,7 +5,7 @@
 <meta name="google-site-verification" content="caYgojG7QY_XQyHSCbxgyrGNztqt3ibg9cyEdWMcCYo" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>
-try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.max(320,(window.screen&&window.screen.width)||390);var _hasSess=Boolean(localStorage.getItem('aramky_active_tenant')||localStorage.getItem('aramky_subscriber_session_v28')||sessionStorage.getItem('aramky_subscriber_session_v28')||localStorage.getItem('aramky_admin_session_v28'));var _isStorePath=(location.pathname.toUpperCase().indexOf('/ENKIMOR/')===0);var _isStoreOrLogin=_isStorePath||(!_hasSess);var _usePhone=!_isStoreOrLogin&&((_pref==='1')||(_pref===null&&_sw<=640));if(_usePhone){var _sc=Math.min(1,Math.max(0.32,Number((_sw/980).toFixed(2))));var _vp=document.querySelector('meta[name="viewport"]');if(_vp)_vp.setAttribute('content','width=980, initial-scale='+_sc+', minimum-scale='+_sc+', maximum-scale='+_sc+', user-scalable=no, viewport-fit=cover');}}catch(_){}
+try{var _pref=localStorage.getItem('aramky_fixed_scale_mode_v2');var _sw=Math.max(320,(window.screen&&window.screen.width)||390);var _hasSess=Boolean(localStorage.getItem('aramky_active_tenant')||localStorage.getItem('aramky_subscriber_session_v28')||sessionStorage.getItem('aramky_subscriber_session_v28')||localStorage.getItem('aramky_admin_session_v28'));var _isStorePath=(location.pathname.toUpperCase().indexOf('/ENKIMOR/')===0);var _isStoreOrLogin=_isStorePath||(!_hasSess);var _usePhone=!_isStoreOrLogin&&((_pref==='1')||(_pref===null&&_sw<=640));/* v274: Disabled fake width=980 mobile zoom-out so APK & mobile render at true native 1:1 scale */}catch(_){}
 </script>
 <meta name="theme-color" content="#070A12">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4484,8 +4484,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 #vault-modal { background: radial-gradient(circle at top, #1E1C16 0%, #121315 55%, #0A0B0D 100%) !important; }
 #vault-modal-body { padding-bottom: 92px !important; }
 </style>
-<style id="enkimor-v273-gallery-css">
-  /* ENKIMOR v273 — Refined Sumerian Luxury Dark Mode Gallery */
+<style id="enkimor-v274-gallery-css">
+  /* ENKIMOR v274 — Refined Sumerian Luxury Dark Mode Gallery */
   body:not(.aramky-day-mode) #public-marketplace-modal {
     background: radial-gradient(circle at 85% 0%, rgba(212,175,55,0.11), transparent 40%), #090A0D !important;
     color: #F4F4F6 !important;
@@ -4626,11 +4626,15 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     border-color: #C9A054 !important;
   }
 </style>
-<style id="enkimor-v273-polish-css">
+<style id="enkimor-v274-polish-css">
   /* Calculator clean luxury proportions */
   #calc-modal > div {
+    width: 100% !important;
     max-width: 560px !important;
+    margin: 0 auto !important;
     padding: 16px 16px 96px !important;
+    height: auto !important;
+    min-height: 100% !important;
   }
   /* Plans / Packages cards: stop clipping description text */
   #plans-modal details,
@@ -7793,7 +7797,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
       </button>
     </div>
     <div id="pub-karat-quick-strip" style="display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
-    <script id="enkimor-v273-karat-script">
+    <script id="enkimor-v274-karat-script">
       window.applyPubKaratChip = function(val, isSilver) {
         var inp = document.getElementById('pub-mkt-search-item');
         if (inp) inp.value = val || '';
@@ -8527,7 +8531,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     setInterval(renameVaultTabs, 800);
   })();
 </script>
-<script id="enkimor-v273-view-toggle">
+<script id="enkimor-v274-view-toggle">
   window.aramkySetMktView = function(mode) {
     var grid = document.getElementById('pub-mkt-items-grid');
     if (grid) {
