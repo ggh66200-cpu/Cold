@@ -4662,8 +4662,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     display: none !important;
   }
 </style>
-<style id="enkimor-v279-mobile-polish-css">
-  /* ENKIMOR v279 — Targeted Fix for #app-header on Mobile (<= 640px) */
+<style id="enkimor-v280-mobile-polish-css">
+  /* ENKIMOR v280 — Targeted Fix for #app-header on Mobile (<= 640px) */
   @media (max-width: 640px) {
     #app-header {
       display: flex !important;
@@ -5825,7 +5825,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5 md:col-span-3">
-              <span id="pos-non-gold-quick-btns" class="flex flex-wrap items-center gap-1.5">
+              <span id="pos-non-gold-quick-btns" class="hidden flex-wrap items-center gap-1.5">
                 <button type="button" id="btn-pos-sub-diamond" onclick="setPosBarcodePrefix('DIA','diamond')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-sky-300 border border-sky-400/40 cursor-pointer">💎 ألماس حر (DIA)</button>
                 <button type="button" id="btn-pos-sub-luxury" onclick="setPosBarcodePrefix('JWL','luxury_jewelry')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-gold border border-gold/40 cursor-pointer">✨ مجوهرات فاخرة (JWL)</button>
                 <button type="button" onclick="var _k=(String((document.getElementById('inv-karat')||{}).value||'21').replace(/[^0-9]/g,''))||'21';setPosBarcodePrefix('GD'+_k,'')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-darkbg text-amber-300 border border-amber-400/40 cursor-pointer">👑 الذهب + الألماس (GD)</button>
@@ -8678,15 +8678,15 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   }, true);
 })();
 </script>
-<script id="enkimor-v279-autoupdate">
+<script id="enkimor-v280-autoupdate">
 (function() {
   if (!('serviceWorker' in navigator)) return;
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function() {
     if (reloaded) return;
-    if (sessionStorage.getItem('enkimor_sw_reloaded_v279') === '1') return;
+    if (sessionStorage.getItem('enkimor_sw_reloaded_v280') === '1') return;
     reloaded = true;
-    sessionStorage.setItem('enkimor_sw_reloaded_v279', '1');
+    sessionStorage.setItem('enkimor_sw_reloaded_v280', '1');
     window.location.reload();
   });
   function checkSwUpdate() {
