@@ -5854,7 +5854,7 @@ function renderAll() {
     if (bel) bel.classList.toggle('hidden', isGoldOnlyPlan);
   });
   const btnPubGold = document.getElementById('pub-cat-gold');
-  if (btnPubGold) btnPubGold.classList.toggle('hidden', isJewelryOnly);
+  if (btnPubGold) btnPubGold.classList.remove('hidden');
   const btnSfGold = document.getElementById('sf-cat-gold');
   if (btnSfGold) btnSfGold.classList.toggle('hidden', isJewelryOnly);
   document.body.classList.toggle('aramky-jewelry-only', Boolean(isJewelryOnly));
@@ -6493,7 +6493,7 @@ function applyFixedScaleMode(enabled) {
     if (isFixed) {
       const sw = Math.max(320, (window.screen && window.screen.width) || 390);
       const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-      vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
     } else {
       vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
     }
@@ -9754,7 +9754,7 @@ function setViewportForMobileMode(isStorefrontView) {
       const useFixed = pref !== '0';
       if (useFixed) {
         const scale = Math.min(1, Math.max(0.32, Number((sw / 980).toFixed(2))));
-        vp.setAttribute('content', `width=980, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`);
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
       } else {
         vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover');
       }
