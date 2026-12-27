@@ -1,4 +1,4 @@
-const CACHE_NAME = "enkimor-gold-os-v280";
+const CACHE_NAME = "enkimor-gold-os-v282";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
