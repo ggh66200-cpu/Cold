@@ -1243,7 +1243,7 @@ input:focus, select:focus, textarea:focus {
             const exp = el.getAttribute('data-sub-countdown') || '';
             el.textContent = formatCountdownDetailed(exp);
           });
-        }, 5000);
+        }, 60000);
       }
     }
 
@@ -1598,7 +1598,7 @@ input:focus, select:focus, textarea:focus {
         subscriber_record: s,
         tenant_payload: tenantData
       };
-      inspectedJsonCache = JSON.stringify(combinedPayload, null, 2);
+      inspectedJsonCache = JSON.stringify(combinedPayload);
       if (preEl) preEl.textContent = inspectedJsonCache;
       if (editBtn) {
         editBtn.onclick = () => {
@@ -2130,7 +2130,7 @@ function renderSubscribersTable() {
       let appBtnsCount = 0;
       let appMissingIds = [];
       try {
-        const resp = await fetch('./index.html?v=233', { cache: 'no-store' });
+        const resp = await fetch('./index.html?v=284', { method: 'HEAD', cache: 'force-cache' });
         if (resp.ok) {
           const txt = await resp.text();
           const doc = new DOMParser().parseFromString(txt, 'text/html');
