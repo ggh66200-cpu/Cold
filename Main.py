@@ -238,9 +238,48 @@ def spa_fallback(_err):
     return "Not Found", 404
 
 
+
+# ===== مؤشر إنكيمور العالمي للذهب والفضة (Cron Endpoint) =====
+@app.route("/cron/update-metal-prices", methods=["GET", "POST"])
+def enkimor_update_metal_prices():
+    import urllib.request, json as _json
+    from datetime import datetime, timezone
+    sb_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    api_key = os.environ.get("METAL_API_KEY", "")
+    fx_rate = float(os.environ.get("DEFAULT_FX_RATE_IQD", "1500"))
+    gold_oz, silver_oz = 2650.0, 31.5
+    try:
+        if api_key:
+            with urllib.request.urlopen(f"https://api.metalpriceapi.com/v1/latest?api_key={api_key}&base=USD&currencies=XAU,XAG", timeout=12) as resp:
+                rates = _json.loads(resp.read().decode("utf-8")).get("rates", {})
+                if rates.get("XAU"): gold_oz = round(1.0 / float(rates["XAU"]), 2)
+                if rates.get("XAG"): silver_oz = round(1.0 / float(rates["XAG"]), 2)
+    except Exception:
+        pass
+    gold_tbl = {f"{k}K": {"gram_iqd": round(((gold_oz / 31.1035) * (k / 24.0)) * fx_rate), "mithqal_iqd": round(((gold_oz / 31.1035) * (k / 24.0)) * fx_rate) * 5} for k in [24,22,21,20,18,17,16,14,12,10,8]}
+    silver_tbl = {str(p): {"gram_iqd": round(((silver_oz / 31.1035) * (p / 1000.0)) * fx_rate), "mithqal_iqd": round(((silver_oz / 31.1035) * (p / 1000.0)) * fx_rate) * 5} for p in [999,950,925,900,800]}
+    saved = False
+    if sb_url and sb_key:
+        try:
+            body = _json.dumps({
+                "id": 1, "gold_oz_usd": gold_oz, "silver_oz_usd": silver_oz, "fx_rate_iqd": fx_rate,
+                "gold_karats_json": gold_tbl, "silver_purities_json": silver_tbl,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"{sb_url}/rest/v1/global_metal_prices", data=body, method="POST",
+                headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"}
+            )
+            with urllib.request.urlopen(req, timeout=10):
+                saved = True
+        except Exception:
+            pass
+    return jsonify({"ok": True, "saved": saved, "gold_oz_usd": gold_oz, "silver_oz_usd": silver_oz, "fx_rate_iqd": fx_rate, "gold": gold_tbl, "silver": silver_tbl})
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     env = _read_supabase_env()
     if not env["configured"]:
-        print(f"[ARAMKY WARN] متغيرات البيئة ناقصة في Render: {', '.join(env['missing'])} — سيعمل الخادم بالوضع الآمن دون توقف.")
+        print(f"[ENKIMOR WARN] متغيرات البيئة ناقصة في Render: {', '.join(env['missing'])} — سيعمل الخادم بالوضع الآمن دون توقف.")
     app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)

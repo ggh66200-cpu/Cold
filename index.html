@@ -4479,9 +4479,37 @@ html.day-mode #daily-summary-modal .dsm-textarea {
 </style>
 <style id="enkimor-v255-vault-clean">
 #vault-modal button[onclick*="closeVault"],
-#vault-modal button[aria-label="إغلاق"],
-#vault-modal .vault-close-btn { display: none !important; }
-#vault-modal { background: radial-gradient(circle at top, #132A4D 0%, #0A1628 55%, #060D1A 100%) !important; }
+#vault-modal button[onclick*="close("],
+#vault-modal button[aria-label*="إغلاق"],
+#vault-modal .vault-close-btn { display: none !important; visibility: hidden !important; width: 0 !important; height: 0 !important; overflow: hidden !important; }
+#vault-modal { background: radial-gradient(circle at top, #1E1C16 0%, #121315 55%, #0A0B0D 100%) !important; }
+#vault-modal-body { padding-bottom: 92px !important; }
+</style>
+<style id="enkimor-v267-luxury-gallery">
+/* ENKIMOR v267 — Luxury Dark Mode Public Gallery Polish (NO duplicate gallery) */
+#public-marketplace-modal {
+  background: radial-gradient(circle at top right, #1A1610 0%, #0A0A0C 50%, #060608 100%) !important;
+  font-variant-numeric: tabular-nums;
+}
+#public-marketplace-modal .pub-cat-tab {
+  background: rgba(20, 20, 24, 0.78) !important;
+  border: 1px solid rgba(212, 175, 55, 0.32) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(10px) !important;
+  transition: all 0.18s ease !important;
+}
+#public-marketplace-modal .pub-cat-tab.active,
+#public-marketplace-modal .pub-cat-tab[aria-pressed="true"] {
+  background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 100%) !important;
+  color: #0A0A0C !important;
+  border-color: #F3E5AB !important;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.28) !important;
+}
+#pub-karat-quick-strip {
+  scrollbar-width: none;
+  gap: 8px !important;
+}
+#pub-karat-quick-strip::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
@@ -8231,7 +8259,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   </div>
 </div>
 
-<script src="aramky-vault.js?v=256"></script>
+<script src="aramky-vault.js?v=267"></script>
 
 <div id="pos-luxury-prefix-modal" style="z-index:10260;background:rgba(5,5,7,0.86);backdrop-filter:blur(8px);" class="fixed inset-0 hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-gold/55 shadow-2xl p-5 space-y-4">
@@ -8494,7 +8522,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   })();
 </script>
 
-<script src="enkimor-central.js?v=261" defer></script>
+<script src="enkimor-central.js?v=267" defer></script>
 
 <script id="enkimor-apk-direct-dl-v262">
 (function() {
