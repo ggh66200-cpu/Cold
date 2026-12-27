@@ -4662,57 +4662,60 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     display: none !important;
   }
 </style>
-<style id="enkimor-v278-mobile-polish-css">
-  /* ENKIMOR v278 — Clean Mobile Layout for Merchant Header & Cashier */
+<style id="enkimor-v279-mobile-polish-css">
+  /* ENKIMOR v279 — Targeted Fix for #app-header on Mobile (<= 640px) */
   @media (max-width: 640px) {
-    /* 1. Top Header: prevent logo overlapping وضع الزبون and store badge clipping */
-    header,
-    .app-header,
-    #main-header {
-      padding: 8px 10px !important;
-      gap: 6px !important;
-      flex-wrap: wrap !important;
+    #app-header {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
       align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding: 8px 10px !important;
+      overflow: hidden !important;
     }
-    header img[alt*="ENKIMOR"],
-    header img[src*="icon.png"],
-    #main-header img {
+    #app-header .aramky-header-brand {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      overflow: hidden !important;
+    }
+    #app-header .aramky-header-brand > div:first-child {
       width: 34px !important;
       height: 34px !important;
       min-width: 34px !important;
-      min-height: 34px !important;
-      position: static !important;
-      margin: 0 !important;
       flex-shrink: 0 !important;
     }
-    /* Ensure store name pill truncates cleanly instead of overflowing screen */
-    header button,
-    #main-header button,
-    .ec-branch-pill {
-      max-width: 100% !important;
-      position: static !important;
-      font-size: 11.5px !important;
-      padding: 6px 10px !important;
-      white-space: nowrap !important;
+    #app-header #header-store-logo {
+      width: 30px !important;
+      height: 30px !important;
+      max-width: 30px !important;
+      max-height: 30px !important;
     }
-    /* 2. Cashier Nav Strip: smooth scroll, compact pills */
-    nav,
-    .nav-tabs {
-      overflow-x: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      scrollbar-width: none !important;
-    }
-    nav::-webkit-scrollbar,
-    .nav-tabs::-webkit-scrollbar {
-      display: none !important;
-    }
-    /* 3. Cashier Category Switcher: balanced clean flex-wrap */
-    #pos-category-switcher,
-    .pos-cat-bar {
+    #app-header #header-top-actions {
       display: flex !important;
-      flex-wrap: wrap !important;
-      justify-content: center !important;
+      align-items: center !important;
       gap: 6px !important;
+      flex-shrink: 0 !important;
+      position: static !important;
+    }
+    #app-header #header-customer-mode-btn {
+      padding: 6px 10px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+      position: static !important;
+    }
+    #app-header #header-menu-btn {
+      width: 36px !important;
+      height: 36px !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
     }
   }
 </style>
@@ -8675,15 +8678,15 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   }, true);
 })();
 </script>
-<script id="enkimor-v278-autoupdate">
+<script id="enkimor-v279-autoupdate">
 (function() {
   if (!('serviceWorker' in navigator)) return;
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function() {
     if (reloaded) return;
-    if (sessionStorage.getItem('enkimor_sw_reloaded_v278') === '1') return;
+    if (sessionStorage.getItem('enkimor_sw_reloaded_v279') === '1') return;
     reloaded = true;
-    sessionStorage.setItem('enkimor_sw_reloaded_v278', '1');
+    sessionStorage.setItem('enkimor_sw_reloaded_v279', '1');
     window.location.reload();
   });
   function checkSwUpdate() {
