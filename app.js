@@ -2435,7 +2435,10 @@ function setInventoryCondition(cond) {
 
 function getKaratBarcodePrefix(explicitCat, explicitKarat) {
   const cat = explicitCat || document.getElementById('inv-category')?.value || 'gold';
-  if (cat === 'gold_diamond') return 'GD21';
+  if (cat === 'gold_diamond') {
+    const k = String(explicitKarat || document.getElementById('inv-karat')?.value || '21').replace(/[^0-9]/g, '') || '21';
+    return `GD${k}`;
+  }
   if (cat === 'diamond') return 'DIA';
   if (cat === 'luxury_jewelry') return 'JWL';
   if (cat === 'rosary_gem') return 'RSR';
@@ -7781,7 +7784,7 @@ function setPosCategoryMode(mode) {
     if (el) el.className = k === m ? actCls : inactCls;
   });
   if (typeof setPosBarcodePrefix === 'function') {
-    if (m === 'gold_diamond') setPosBarcodePrefix('GD21', '');
+    if (m === 'gold_diamond') { const curK = String(document.getElementById('inv-karat')?.value || document.getElementById('pos-karat')?.value || '21').replace(/[^0-9]/g, '') || '21'; setPosBarcodePrefix(`GD${curK}`, ''); }
     else if (m === 'jewelry') setPosBarcodePrefix('DIA', 'diamond');
     else if (m === 'silver') setPosBarcodePrefix('SLV925', '');
     else if (m === 'rosary_gem') setPosBarcodePrefix('RSR', '');
