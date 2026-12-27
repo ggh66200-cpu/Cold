@@ -4662,6 +4662,60 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     display: none !important;
   }
 </style>
+<style id="enkimor-v278-mobile-polish-css">
+  /* ENKIMOR v278 — Clean Mobile Layout for Merchant Header & Cashier */
+  @media (max-width: 640px) {
+    /* 1. Top Header: prevent logo overlapping وضع الزبون and store badge clipping */
+    header,
+    .app-header,
+    #main-header {
+      padding: 8px 10px !important;
+      gap: 6px !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+    }
+    header img[alt*="ENKIMOR"],
+    header img[src*="icon.png"],
+    #main-header img {
+      width: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      min-height: 34px !important;
+      position: static !important;
+      margin: 0 !important;
+      flex-shrink: 0 !important;
+    }
+    /* Ensure store name pill truncates cleanly instead of overflowing screen */
+    header button,
+    #main-header button,
+    .ec-branch-pill {
+      max-width: 100% !important;
+      position: static !important;
+      font-size: 11.5px !important;
+      padding: 6px 10px !important;
+      white-space: nowrap !important;
+    }
+    /* 2. Cashier Nav Strip: smooth scroll, compact pills */
+    nav,
+    .nav-tabs {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+    }
+    nav::-webkit-scrollbar,
+    .nav-tabs::-webkit-scrollbar {
+      display: none !important;
+    }
+    /* 3. Cashier Category Switcher: balanced clean flex-wrap */
+    #pos-category-switcher,
+    .pos-cat-bar {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      gap: 6px !important;
+    }
+  }
+</style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip" onkeydown="if(typeof handleGlobalZeroKey==='function')handleGlobalZeroKey(event)">
 
@@ -8621,15 +8675,15 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   }, true);
 })();
 </script>
-<script id="enkimor-v277-autoupdate">
+<script id="enkimor-v278-autoupdate">
 (function() {
   if (!('serviceWorker' in navigator)) return;
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function() {
     if (reloaded) return;
-    if (sessionStorage.getItem('enkimor_sw_reloaded_v277') === '1') return;
+    if (sessionStorage.getItem('enkimor_sw_reloaded_v278') === '1') return;
     reloaded = true;
-    sessionStorage.setItem('enkimor_sw_reloaded_v277', '1');
+    sessionStorage.setItem('enkimor_sw_reloaded_v278', '1');
     window.location.reload();
   });
   function checkSwUpdate() {
