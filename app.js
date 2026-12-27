@@ -7771,10 +7771,10 @@ function setPosCategoryMode(mode) {
   const map = {
     gold: ['btn-pos-cat-gold', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     gold_diamond: ['btn-pos-cat-gold-diamond', 'bg-amber-400 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
-    jewelry: ['btn-pos-cat-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
-    silver: ['btn-pos-cat-silver', 'bg-slate-200 text-slate-950 font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-slate-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    jewelry: ['btn-pos-cat-jewelry', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    silver: ['btn-pos-cat-silver', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     rosary_gem: ['btn-pos-cat-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
-    luxury_watch: ['btn-pos-cat-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
+    luxury_watch: ['btn-pos-cat-watch', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
   };
   Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
     const el = document.getElementById(id);
@@ -7814,9 +7814,9 @@ function setScrapCategoryMode(mode) {
   if (inp) inp.value = m;
   const map = {
     gold: ['btn-scrap-cat-gold', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
-    jewelry: ['btn-scrap-cat-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
+    jewelry: ['btn-scrap-cat-jewelry', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
     rosary_gem: ['btn-scrap-cat-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer'],
-    luxury_watch: ['btn-scrap-cat-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
+    luxury_watch: ['btn-scrap-cat-watch', 'bg-gold text-darkbg font-black px-2.5 py-1 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1 rounded-lg cursor-pointer']
   };
   Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
     const el = document.getElementById(id);
@@ -7850,10 +7850,10 @@ function setInvQuickCategory(cat) {
   const map = {
     gold: ['btn-inv-quick-gold', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
     gold_diamond: ['btn-inv-quick-gold-diamond', 'bg-amber-400 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow border border-gold', 'text-amber-200 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer border border-gold/30'],
-    jewelry: ['btn-inv-quick-jewelry', 'bg-sky-500 text-white font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-sky-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
-    silver: ['btn-inv-quick-silver', 'bg-slate-200 text-slate-950 font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-slate-200 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    jewelry: ['btn-inv-quick-jewelry', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
+    silver: ['btn-inv-quick-silver', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
     rosary_gem: ['btn-inv-quick-rosary', 'bg-amber-500 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer'],
-    luxury_watch: ['btn-inv-quick-watch', 'bg-emerald-500 text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-emerald-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer']
+    luxury_watch: ['btn-inv-quick-watch', 'bg-gold text-darkbg font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow', 'text-amber-300 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer']
   };
   Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
     const el = document.getElementById(id);
@@ -7937,9 +7937,9 @@ function setLogsAuditSpecialty(mode) {
   if (inp) inp.value = m;
   const map = {
     gold: ['btn-logs-spec-gold', 'bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-gold/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
-    jewelry: ['btn-logs-spec-jewelry', 'bg-sky-500 text-white font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-sky-400/40 text-sky-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
+    jewelry: ['btn-logs-spec-jewelry', 'bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-gold/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
     rosary_gem: ['btn-logs-spec-rosary', 'bg-amber-500 text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-amber-400/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer'],
-    luxury_watch: ['btn-logs-spec-watch', 'bg-emerald-500 text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-emerald-400/40 text-emerald-300 font-bold px-3 py-2 rounded-xl cursor-pointer']
+    luxury_watch: ['btn-logs-spec-watch', 'bg-gold text-darkbg font-black px-3 py-2 rounded-xl cursor-pointer shadow', 'bg-cardbg border border-gold/40 text-amber-300 font-bold px-3 py-2 rounded-xl cursor-pointer']
   };
   Object.entries(map).forEach(([k, [id, actCls, inactCls]]) => {
     const el = document.getElementById(id);
