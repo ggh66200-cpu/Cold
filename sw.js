@@ -1,4 +1,4 @@
-const CACHE_NAME = "enkimor-gold-os-v275";
+const CACHE_NAME = "enkimor-gold-os-v276";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
   if (!isAsset) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "reload" })
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();

@@ -8621,6 +8621,28 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   }, true);
 })();
 </script>
+<script id="enkimor-v276-autoupdate">
+(function() {
+  if (!('serviceWorker' in navigator)) return;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    if (reloaded) return;
+    if (sessionStorage.getItem('enkimor_sw_reloaded_v276') === '1') return;
+    reloaded = true;
+    sessionStorage.setItem('enkimor_sw_reloaded_v276', '1');
+    window.location.reload();
+  });
+  function checkSwUpdate() {
+    navigator.serviceWorker.getRegistration().then(function(reg) {
+      if (reg) reg.update();
+    }).catch(function() {});
+  }
+  window.addEventListener('load', checkSwUpdate);
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') checkSwUpdate();
+  });
+})();
+</script>
 </body>
 </html>
 
