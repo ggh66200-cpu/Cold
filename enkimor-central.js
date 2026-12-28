@@ -351,24 +351,40 @@
   function switchToBranch(code) {
     const clean = String(code || "").trim().toUpperCase();
     if (!clean) return;
+    const branch = (state.branches || []).find((b) => String(b.tenant_code || "").trim().toUpperCase() === clean) || null;
+    const plan = (branch && branch.active_plan) ? String(branch.active_plan).trim().toLowerCase() : "";
+
     window.activeTenantCode = clean;
     if (typeof window.currentTenant !== "undefined") window.currentTenant = clean;
-    try { localStorage.setItem("enkimor_last_branch", clean); } catch (_) {}
 
-    if (typeof window.loadTenant === "function") {
-      window.loadTenant(clean);
-    } else if (typeof window.enterAppForTenant === "function") {
-      window.enterAppForTenant(clean);
-    } else if (typeof window.renderAll === "function") {
-      window.renderAll();
-    }
+    try {
+      localStorage.setItem("enkimor_last_branch", clean);
+      localStorage.setItem("aramky_active_tenant", clean);
+      ["localStorage", "sessionStorage"].forEach((stName) => {
+        const st = window[stName];
+        if (!st) return;
+        const raw = st.getItem("aramky_subscriber_session_v28");
+        if (raw) {
+          try {
+            const s = JSON.parse(raw);
+            s.tenant_code = clean;
+            s.tenantCode = clean;
+            if (branch && branch.store_name) s.store_name = branch.store_name;
+            if (plan) s.active_plan = plan;
+            st.setItem("aramky_subscriber_session_v28", JSON.stringify(s));
+          } catch (_) {}
+        }
+      });
+    } catch (_) {}
 
     state.dropdownOpen = false;
     renderSwitcher();
     closeDashboard();
+
     if (typeof window.showToast === "function") {
-      window.showToast(`تم التبديل الفوري إلى الفرع: ${clean}`, "success");
+      window.showToast(`جاري فتح الفرع: ${(branch && branch.store_name) || clean}`, "success");
     }
+    setTimeout(() => { window.location.reload(); }, 180);
   }
 
   function renderSwitcher() {
