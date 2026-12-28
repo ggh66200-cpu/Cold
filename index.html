@@ -4758,8 +4758,8 @@ html.day-mode #daily-summary-modal .dsm-textarea {
     unicode-bidi: isolate !important;
   }
 </style>
-<style id="enkimor-v286-gold-labels-css">
-  /* ENKIMOR v286 — Soft Royal Gold Labels on Gallery Category Tiles & Stores Header */
+<style id="enkimor-v288-gold-labels-css">
+  /* ENKIMOR v288 — Soft Royal Gold Labels on Gallery Category Tiles & Stores Header */
   body:not(.aramky-day-mode) #public-marketplace-modal .pub-cat-tab {
     color: #E8C97A !important;
   }
@@ -4768,6 +4768,25 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   }
   body:not(.aramky-day-mode) #public-marketplace-modal #pub-stores-collapse-btn span {
     color: #E8C97A !important;
+  }
+</style>
+<style id="enkimor-v288-kill-navy-hover-css">
+  /* ENKIMOR v288 — Eliminate stuck navy/slate-800 :hover on mobile touch tabs */
+  @media (hover: none) {
+    #app-sidebar .tab-btn:hover:not(.bg-gold) {
+      background-color: transparent !important;
+    }
+  }
+  #app-sidebar .tab-btn.bg-gold,
+  #app-sidebar .tab-btn.bg-gold:hover,
+  #app-sidebar .tab-btn.bg-gold:focus {
+    background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 55%, #C9A054 100%) !important;
+    color: #0A0A0C !important;
+    border-color: #F3E5AB !important;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.30) !important;
+  }
+  #app-sidebar .tab-btn.bg-gold * {
+    color: #0A0A0C !important;
   }
 </style>
 </head>
@@ -5417,15 +5436,15 @@ html.day-mode #daily-summary-modal .dsm-textarea {
   <button type="button" data-aramky-lang-btn="en" onclick="if(window.ARAMKY_I18N)window.ARAMKY_I18N.setLanguage('en')" style="min-height:28px;padding:2px 9px;border-radius:999px;font-size:11px;border:none;cursor:pointer;transition:all 0.2s;">EN</button>
 </div></div>
     <button type="button" onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 bg-gold text-darkbg font-bold shadow-lg"><i class="fa-solid fa-house-chimney w-5"></i> <span id="i18n-tab-dashboard">الرئيسية</span></button>
-    <button type="button" onclick="switchTab('trader')" id="btn-tab-trader" class="tab-btn hidden w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-emerald-300 hover:bg-slate-800"><i class="fa-solid fa-scale-unbalanced w-5"></i> <span>مركز التاجر (الجملة)</span></button>
-    <button type="button" onclick="switchTab('pos')" id="btn-tab-pos" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-cash-register w-5"></i> <span id="i18n-tab-pos">الكاشير</span></button>
-    <button type="button" onclick="switchTab('scrap')" id="btn-tab-scrap" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-scale-balanced w-5"></i> <span id="i18n-tab-scrap">شراء كسر</span></button>
-    <button type="button" onclick="switchTab('studio3d')" id="btn-tab-studio3d" class="hidden tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-cyan-300 hover:bg-slate-800"><i class="fa-solid fa-cube w-5"></i> <span>إنكيمور 3D ستوديو</span></button>
-    <button type="button" onclick="switchTab('inventory')" id="btn-tab-inventory" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-boxes-stacked w-5"></i> <span id="i18n-tab-inventory">المخزن</span></button>
-    <button type="button" onclick="switchTab('store-settings')" id="btn-tab-store-settings" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-store w-5"></i> <span id="i18n-tab-store-settings">إعدادات المعرض</span></button>
-    <button type="button" onclick="switchTab('debts')" id="btn-tab-debts" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-file-invoice-dollar w-5"></i> <span id="i18n-tab-debts">دفتر الديون</span></button>
-    <button type="button" onclick="switchTab('logs')" id="btn-tab-logs" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-slate-800"><i class="fa-solid fa-chart-pie w-5"></i> <span id="i18n-tab-logs">الأرباح والجرد</span></button>
-    <button type="button" data-expired-support-allow="true" onclick="switchTab('support')" id="btn-tab-support" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-blue-300 hover:bg-slate-800 border border-blue-500/30"><i class="fa-solid fa-headset w-5"></i> <span id="i18n-tab-support">الدعم الفني</span></button>
+    <button type="button" onclick="switchTab('trader')" id="btn-tab-trader" class="tab-btn hidden w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-emerald-300 hover:bg-gold/10"><i class="fa-solid fa-scale-unbalanced w-5"></i> <span>مركز التاجر (الجملة)</span></button>
+    <button type="button" onclick="switchTab('pos')" id="btn-tab-pos" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-cash-register w-5"></i> <span id="i18n-tab-pos">الكاشير</span></button>
+    <button type="button" onclick="switchTab('scrap')" id="btn-tab-scrap" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-scale-balanced w-5"></i> <span id="i18n-tab-scrap">شراء كسر</span></button>
+    <button type="button" onclick="switchTab('studio3d')" id="btn-tab-studio3d" class="hidden tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-cyan-300 hover:bg-gold/10"><i class="fa-solid fa-cube w-5"></i> <span>إنكيمور 3D ستوديو</span></button>
+    <button type="button" onclick="switchTab('inventory')" id="btn-tab-inventory" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-boxes-stacked w-5"></i> <span id="i18n-tab-inventory">المخزن</span></button>
+    <button type="button" onclick="switchTab('store-settings')" id="btn-tab-store-settings" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-store w-5"></i> <span id="i18n-tab-store-settings">إعدادات المعرض</span></button>
+    <button type="button" onclick="switchTab('debts')" id="btn-tab-debts" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-file-invoice-dollar w-5"></i> <span id="i18n-tab-debts">دفتر الديون</span></button>
+    <button type="button" onclick="switchTab('logs')" id="btn-tab-logs" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-slate-300 hover:bg-gold/10"><i class="fa-solid fa-chart-pie w-5"></i> <span id="i18n-tab-logs">الأرباح والجرد</span></button>
+    <button type="button" data-expired-support-allow="true" onclick="switchTab('support')" id="btn-tab-support" class="tab-btn w-full text-right px-4 py-3 rounded-2xl flex items-center gap-3 text-blue-300 hover:bg-gold/10 border border-blue-500/30"><i class="fa-solid fa-headset w-5"></i> <span id="i18n-tab-support">الدعم الفني</span></button>
   </aside>
 
   <section class="lg:col-span-3 space-y-5 min-w-0">
@@ -6718,7 +6737,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
             <button type="button" onclick="addImportCalcRow()" class="bg-[#C9A054]/15 hover:bg-[#C9A054]/25 border border-[#C9A054]/50 text-[#C9A054] font-black px-3.5 py-2 rounded-xl text-xs cursor-pointer">
               <i class="fa-solid fa-plus"></i> إضافة قطعة للشحنة
             </button>
-            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
+            <button type="button" onclick="resetImportCalcRows()" class="bg-slate-800/80 hover:bg-gold/10 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">
               تصفير الحاسبة
             </button>
           </div>
@@ -7003,7 +7022,7 @@ html.day-mode #daily-summary-modal .dsm-textarea {
                 <button type="button" id="btn-dmode-us-plus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبوني الذهب زيادة (+)', 'يطلبوني — زيادة الذهب (+)')" class="bg-amber-600/25 hover:bg-amber-600/35 border-2 border-amber-400/60 text-amber-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-coins text-sm text-amber-300"></i> <span>الذهب (+)</span>
                 </button>
-                <button type="button" id="btn-dmode-us-minus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبوني الذهب نقصان (-)', 'يطلبوني — نقصان الذهب (-)')" class="bg-slate-900/90 hover:bg-slate-800 border-2 border-rose-500/45 text-rose-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-dmode-us-minus-gold" data-gold-debt-only="1" onclick="selectLuxuryDebtType('يطلبوني الذهب نقصان (-)', 'يطلبوني — نقصان الذهب (-)')" class="bg-slate-900/90 hover:bg-gold/10 border-2 border-rose-500/45 text-rose-200 font-black py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
                   <i class="fa-solid fa-scale-balanced text-sm text-rose-300"></i> <span>الذهب (-)</span>
                 </button>
               </div>
