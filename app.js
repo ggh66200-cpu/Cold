@@ -10580,3 +10580,118 @@ function copyDailySummaryText() {
   });
 }
 window.copyDailySummaryText = copyDailySummaryText;
+
+
+/* === ENKIMOR v290: Lightweight Multi-Device & Cashier Session Tracker === */
+(function () {
+  if (window.__ENKIMOR_DEVICE_TRACKER_INIT__) return;
+  window.__ENKIMOR_DEVICE_TRACKER_INIT__ = true;
+
+  function getDeviceId() {
+    try {
+      let id = localStorage.getItem('enkimor_device_id_v1');
+      if (!id) {
+        id = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('enkimor_device_id_v1', id);
+      }
+      return id;
+    } catch (_) {
+      return 'dev_temp_' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function detectDeviceInfo() {
+    const ua = navigator.userAgent || '';
+    const isTablet = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    const isMobile = /Mobi|iPhone|iPod|Android/i.test(ua) && !isTablet;
+    const type = isTablet ? 'tablet' : (isMobile ? 'phone' : 'desktop');
+    let os = 'جهاز';
+    if (/iPhone/i.test(ua)) os = 'iPhone';
+    else if (/iPad/i.test(ua)) os = 'iPad';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac/i.test(ua)) os = 'Mac';
+    let br = 'Browser';
+    if (/Edg/i.test(ua)) br = 'Edge';
+    else if (/Chrome|CriOS/i.test(ua)) br = 'Chrome';
+    else if (/Safari/i.test(ua)) br = 'Safari';
+    else if (/Firefox/i.test(ua)) br = 'Firefox';
+    return { type, name: `${os} • ${br}` };
+  }
+
+  function getSupaCfg() {
+    try {
+      const cfg = (typeof getSupabaseConfig === 'function' ? getSupabaseConfig() : null)
+        || (window.supabaseClient && { url: window.supabaseClient.supabaseUrl, key: window.supabaseClient.supabaseKey })
+        || {};
+      const url = String(cfg.url || cfg.supabaseUrl || window.SUPABASE_URL || localStorage.getItem('aramky_supabase_url') || '').replace(/\/+$/, '');
+      const key = String(cfg.key || cfg.supabaseKey || window.SUPABASE_ANON_KEY || localStorage.getItem('aramky_supabase_key') || '');
+      return (url && key) ? { url, key } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getActiveTenant() {
+    try {
+      return String(localStorage.getItem('aramky_active_tenant') || window.currentTenant || window.activeTenantCode || '').trim().toUpperCase();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function pingSession(isLogout) {
+    try {
+      const tenant = getActiveTenant();
+      const cfg = getSupaCfg();
+      if (!tenant || !cfg) return;
+      const devId = getDeviceId();
+      const info = detectDeviceInfo();
+      const nowIso = new Date().toISOString();
+      const cashierName = String((window.tenantDb && window.tenantDb.meta && window.tenantDb.meta.cashierName) || localStorage.getItem('enkimor_cashier_name') || 'الرئيسي');
+      const role = String(localStorage.getItem('enkimor_device_role') || 'owner');
+
+      const body = isLogout
+        ? { status: 'offline', last_logout_at: nowIso, last_seen_at: nowIso }
+        : {
+            tenant_code: tenant,
+            device_id: devId,
+            device_type: info.type,
+            device_name: info.name,
+            cashier_name: cashierName,
+            role: role,
+            status: 'online',
+            last_login_at: nowIso,
+            last_seen_at: nowIso
+          };
+
+      const endpoint = isLogout
+        ? `${cfg.url}/rest/v1/device_sessions?tenant_code=eq.${encodeURIComponent(tenant)}&device_id=eq.${encodeURIComponent(devId)}`
+        : `${cfg.url}/rest/v1/device_sessions?on_conflict=tenant_code,device_id`;
+
+      fetch(endpoint, {
+        method: isLogout ? 'PATCH' : 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.key,
+          Authorization: `Bearer ${cfg.key}`,
+          Prefer: isLogout ? 'return=minimal' : 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(body)
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  window.ENKIMOR_DEVICE_TRACKER = {
+    login: () => pingSession(false),
+    logout: () => pingSession(true),
+    getDeviceId
+  };
+
+  setTimeout(() => pingSession(false), 1800);
+  window.addEventListener('pagehide', () => pingSession(true));
+  document.addEventListener('visibilitychange', () => {
+    pingSession(document.visibilityState !== 'visible');
+  });
+})();
