@@ -2245,10 +2245,22 @@ function setAdminSaveOverlay(visible, stepText, titleText) {
     if (!body) return;
     body.innerHTML = '<div style="padding:20px;text-align:center;color:#E8C97A;">جاري جلب بيانات الأجهزة والكاشيرات...</div>';
     try {
-      const rawCfg = localStorage.getItem('aramky_admin_supabase_cfg_v1') || localStorage.getItem('aramky_supabase_cfg_v1') || '';
-      const cfg = rawCfg ? JSON.parse(rawCfg) : {};
-      const url = String(cfg.supabaseUrl || (document.getElementById('cfg-supabase-url') && document.getElementById('cfg-supabase-url').value) || '').replace(/\/+$/, '');
-      const key = String(cfg.supabaseKey || (document.getElementById('cfg-supabase-key') && document.getElementById('cfg-supabase-key').value) || '');
+      const cfgObj = (typeof loadConfig === 'function' ? loadConfig() : null) || (typeof getSupabaseConfig === 'function' ? getSupabaseConfig() : null) || {};
+      let rawStored = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (k.toLowerCase().includes('supabase') || k.toLowerCase().includes('cfg')) {
+            const v = localStorage.getItem(k);
+            if (v && v.startsWith('{')) {
+              const p = JSON.parse(v);
+              if (p.supabaseUrl || p.url) { rawStored = p; break; }
+            }
+          }
+        }
+      } catch (_) {}
+      const url = String(cfgObj.supabaseUrl || cfgObj.url || rawStored.supabaseUrl || rawStored.url || (document.getElementById('cfg-supabase-url') && document.getElementById('cfg-supabase-url').value) || '').replace(/\/+$/, '');
+      const key = String(cfgObj.supabaseKey || cfgObj.key || rawStored.supabaseKey || rawStored.key || (document.getElementById('cfg-supabase-key') && document.getElementById('cfg-supabase-key').value) || '');
       if (!url || !key) {
         body.innerHTML = '<div style="padding:16px;color:#FCA5A5;">الرجاء التأكد من إعدادات رابط ومفتاح Supabase في لوحة الأدمن أولاً.</div>';
         return;

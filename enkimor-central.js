@@ -308,7 +308,7 @@
       }];
     }
     try {
-      const saved = JSON.parse(localStorage.getItem("enkimor_linked_branches") || "[]");
+      const saved = JSON.parse(localStorage.getItem("enkimor_linked_branches_" + String(activeCode || "").trim().toUpperCase()) || "[]");
       if (Array.isArray(saved)) {
         saved.forEach((sbItem) => {
           const c = String(sbItem.tenant_code || "").toUpperCase();
@@ -384,7 +384,13 @@
     if (typeof window.showToast === "function") {
       window.showToast(`جاري فتح الفرع: ${(branch && branch.store_name) || clean}`, "success");
     }
-    setTimeout(() => { window.location.reload(); }, 180);
+    try {
+      window.tenantDb = null;
+      localStorage.removeItem("aramky_cached_tenant_db");
+      localStorage.removeItem("aramky_tenant_cache_" + (localStorage.getItem("enkimor_prev_branch") || ""));
+      localStorage.setItem("enkimor_prev_branch", clean);
+    } catch (_) {}
+    setTimeout(() => { window.location.replace(window.location.pathname + "?branch=" + encodeURIComponent(clean)); }, 150);
   }
 
   function renderSwitcher() {
@@ -661,7 +667,7 @@
 
     // Save linked branch locally so owner can switch immediately
     try {
-      const key = "enkimor_linked_branches";
+      const key = "enkimor_linked_branches_" + String(localStorage.getItem("aramky_active_tenant") || window.currentTenant || window.activeTenantCode || "DEFAULT").trim().toUpperCase();
       const saved = JSON.parse(localStorage.getItem(key) || "[]");
       const exists = saved.find((b) => String(b.tenant_code || "").toUpperCase() === code);
       if (!exists) {
