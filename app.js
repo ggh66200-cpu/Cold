@@ -10621,11 +10621,36 @@ window.copyDailySummaryText = copyDailySummaryText;
 
   function getSupaCfg() {
     try {
-      const cfg = (typeof getSupabaseConfig === 'function' ? getSupabaseConfig() : null)
-        || (window.supabaseClient && { url: window.supabaseClient.supabaseUrl, key: window.supabaseClient.supabaseKey })
-        || {};
-      const url = String(cfg.url || cfg.supabaseUrl || window.SUPABASE_URL || localStorage.getItem('aramky_supabase_url') || '').replace(/\/+$/, '');
-      const key = String(cfg.key || cfg.supabaseKey || window.SUPABASE_ANON_KEY || localStorage.getItem('aramky_supabase_key') || '');
+      const coreCfg = (window.CORE && typeof window.CORE.getSupabaseConfig === 'function' ? window.CORE.getSupabaseConfig() : null)
+        || (window.ARAMKY_CORE && typeof window.ARAMKY_CORE.getSupabaseConfig === 'function' ? window.ARAMKY_CORE.getSupabaseConfig() : null)
+        || (window.CORE && window.CORE.supabaseConfig)
+        || null;
+      const client = window.supabaseClient || window.sb || (window.CORE && window.CORE.supabase) || null;
+      let stored = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (k.toLowerCase().includes('supabase') || k.toLowerCase().includes('cfg') || k.toLowerCase().includes('config')) {
+            const v = localStorage.getItem(k);
+            if (v && v.startsWith('{')) {
+              const p = JSON.parse(v);
+              if (p.supabaseUrl || p.url) { stored = p; break; }
+            }
+          }
+        }
+      } catch (_) {}
+      const url = String(
+        (coreCfg && (coreCfg.supabaseUrl || coreCfg.url))
+        || (client && client.supabaseUrl)
+        || stored.supabaseUrl || stored.url
+        || window.SUPABASE_URL || localStorage.getItem('aramky_supabase_url') || ''
+      ).replace(/\/+$/, '');
+      const key = String(
+        (coreCfg && (coreCfg.supabaseKey || coreCfg.key || coreCfg.anonKey))
+        || (client && client.supabaseKey)
+        || stored.supabaseKey || stored.key || stored.anonKey
+        || window.SUPABASE_ANON_KEY || localStorage.getItem('aramky_supabase_key') || ''
+      );
       return (url && key) ? { url, key } : null;
     } catch (_) {
       return null;
